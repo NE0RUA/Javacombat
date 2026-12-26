@@ -78,7 +78,7 @@ function openBriefing(u: CurriculumUnit) {
       <!-- Action Callouts -->
       <div class="relative z-10 mt-6 flex flex-wrap items-center gap-2.5">
         <button class="jc-btn-primary px-5 py-2.5 text-sm flex items-center gap-2" @click="sfx.click(); router.push('/tutorial')">
-          <Rocket class="w-4 h-4" /> 新手 3 分钟互动入门教程
+          <Rocket class="w-4 h-4" /> 新手零基础 8 步互动教程
         </button>
         <button class="jc-btn-secondary px-4 py-2.5 text-sm flex items-center gap-1.5 text-slate-100" @click="sfx.click(); router.push('/arena/arena-1-1')">
           <Swords class="w-4 h-4 text-emerald-400" /> 进入第一关 2D 战场
@@ -225,7 +225,7 @@ function openBriefing(u: CurriculumUnit) {
             <img :src="'/coco-assets/pages/play/duck_anya.png'" class="w-16 h-16 mx-auto rounded-2xl border-2 border-amber-400 mb-3 bg-slate-900 shadow-lg" />
             <h2 class="text-xl font-black mb-2 text-white">欢迎来到 JavaCombat！</h2>
             <p class="text-sm jc-muted leading-relaxed mb-5">
-              零基础也能 3 分钟上手：先在 <strong>2D 战场</strong>用积木或真 Java 控制英雄走位打怪，再去 <strong>RPG 试炼场</strong>刷透老师全部 12 套真题与 9 份单元测试，最后冲刺 <strong>模考高塔</strong>拿高分！
+              零基础也能轻松上手：先在 <strong>8 步启蒙学院</strong>认熟英文词、符号、if/else 与循环，再去 <strong>2D 战场</strong>用积木或真 Java 闯关，最后冲刺 <strong>RPG 试炼</strong>与 <strong>模考高塔</strong>拿高分！
             </p>
             <div class="grid grid-cols-3 gap-2.5 text-xs mb-6">
               <div class="miuix-inset p-2.5"><strong>11 关 2D 战场</strong><div class="jc-muted mt-1">所写即所见</div></div>
@@ -234,7 +234,7 @@ function openBriefing(u: CurriculumUnit) {
             </div>
             <div class="flex gap-3 justify-center">
               <button class="jc-btn-secondary px-4 py-2 text-sm" @click="dismissOnboarding('map')">先逛地图</button>
-              <button class="jc-btn-primary px-5 py-2 text-sm" @click="dismissOnboarding('tutorial')">开始 3 分钟交互教程</button>
+              <button class="jc-btn-primary px-5 py-2 text-sm" @click="dismissOnboarding('tutorial')">开始零基础 8 步教程</button>
             </div>
           </div>
         </div>

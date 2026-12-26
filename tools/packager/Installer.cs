@@ -11,11 +11,11 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("JavaCombat 安装")]
-[assembly: AssemblyDescription("JavaCombat v1.0")]
+[assembly: AssemblyDescription("JavaCombat v1.1")]
 [assembly: AssemblyCompany("JavaCombat Studio")]
 [assembly: AssemblyProduct("JavaCombat")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace JavaCombatInstaller
 {
@@ -239,8 +239,8 @@ namespace JavaCombatInstaller
                 {
                     if (key != null)
                     {
-                        key.SetValue("DisplayName", "JavaCombat v1.0");
-                        key.SetValue("DisplayVersion", "1.0.0");
+                        key.SetValue("DisplayName", "JavaCombat v1.1");
+                        key.SetValue("DisplayVersion", "1.1.0");
                         key.SetValue("Publisher", "JavaCombat Studio");
                         key.SetValue("InstallLocation", installDir);
                         key.SetValue("DisplayIcon", iconPath);
@@ -469,7 +469,7 @@ namespace JavaCombatInstaller
 
             _titleLabel = new Label
             {
-                Text = "JavaCombat v1.0",
+                Text = "JavaCombat v1.1",
                 Font = new Font("Microsoft YaHei UI", 14f, FontStyle.Bold),
                 AutoSize = true,
                 Anchor = AnchorStyles.Left,

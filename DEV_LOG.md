@@ -345,6 +345,26 @@
   - `release/JavaCombat-Setup-v1.0-Win64.exe`：**88.83 MB**（SHA-256: `0F86142D1A08A46B2BAE0FD2F997E7577EE957FDCB1BE2A8582C6D1356EE1F67`）
 - **截图修复**：`capture-readme-screenshots.js` 与 `generate-splash-bg.js` 截图前调用 `PATCH /api/profile { onboarded: 1 }` 跳过新手引导弹窗，重截 `docs/screenshots/world-map.png`（`533.2 KB`, `max_std=40.5`）与 `client/public/splash-bg.jpg`（`31.6 KB`，原始 `600.1 KB`, `std=[38.9, 34.5, 32.3]`），视觉复核零弹窗遮挡、零「爪哇」字样。
 
+### [2026-12-27] v1.1 版本发布 — 绝对零基础 8 步互动启蒙学院 & 31 条词典
+- **全新 8 步零基础新手教程** (`client/src/data/tutorialData.ts`, `client/src/views/TutorialView.vue`)：
+  1. `编程与电脑`：生活口令对照翻卡 + **英文输入法铁律**（`Shift` 切英文，对比英文 `;` vs 中文 `；`）。
+  2. `单词与符号`：**16 张高频英文单词卡**（门牌/数据/判断/循环 4 分类，含中文谐音读法、原意、生活比喻、1 行代码与「已记住」打卡）+ **10 组中英文符号避坑对照表**（`;`, `""`, `''`, `()`, `{}`, `.`, `=`, `==`, `!=`, `//`）。
+  3. `第一句代码`：`HelloJava` X 光逐词拆解 + 本机 JDK 27 实跑 + 故意删分号 `;` / 故意打中文全角分号 `；` 报错体验。
+  4. `手把手 2D`：金色脉冲指引 2D 舞台体验 `hero.动作();` 并实时生成 Java 指令日志。
+  5. `变量收纳盒`：5 种盒子（`int`, `double`, `char`, `String`, `boolean`）+ 6 个正反试装按钮 + `=` 与 `==` 直观对比。
+  6. `if / else 判断`：拖动血量滑块实时演练 `if / else if / else` 三分支与布尔值反馈，外加 `&& / || / !` 组合条件宝箱开关实验。
+  7. `for / while 循环`：`for (int i = 0; i < N; i++)` 三零件彩色解剖 + **单步执行轨迹 & 一键自动 2D 连跳**；`while (hp < 100)` 喝药模拟器；`break` vs `continue` 5 格炸弹走廊演示。
+  8. `实战小测毕业`：4 道信心小测（分号、`char` 单引号、`if/else` 判读、`for` 执行次数）与毕业直通第一关。
+- **随身助教 & 版本升级** (`BeginnerGuideWidget.vue`, `WorldMapView.vue`, `ArenaView.vue`, `package.json`, `client/package.json`, `server/index.js`, `GameHost.cs`, `app.manifest`, `Installer.cs`, `package-release.js`, `README.md`)：
+  - 随身词典从 19 条扩充至 **31 条**（补齐 `!=`, `//`, `System.out.println`, `boolean`, `true/false`, `else if`, `&&/||/!`, `while`, `i++`, `break`, `continue`, `return`）。
+  - 全项目版本号升级至 **`1.1.0` / `v1.1`**；兼容工作区移动后的 `Codecombat/app/assets/images/` 开发资源路径（`server/index.js`, `tools/build-desktop.js`, `tools/package-release.js`）。
+- **最新安装包**：
+  - `release/JavaCombat-Setup-v1.1-Win64.exe`：**88.84 MB**（`93155637` B，SHA-256: `313F1ED70EBF32265427D715343C73B00EDD63A99A1942EC1F1AE8D3BE02687B`）
+- **验证结果**：
+  - `npm test`：**PASS**（`judge.test.js` 25/25 + `api.test.js` 12/12）；`npm run build:client`：**PASS**（`9.88s`）。
+  - 视觉复核 `tutorial.png` / `world-map.png`：8 步胶囊整齐无遮挡、英文输入法铁律可见、主页面无弹窗无「爪哇」。
+  - 干净环境静默安装 `%TEMP%\JavaCombat V11Check`：`INSTALL_EXIT=0`，`HEALTH {"ok":true,"app":"JavaCombat","version":"1.1.0"}`，`BOOTSTRAP_TOTAL_641: OK`，`LEAKED_SQLITE=0`，`LEAKED_WV2_CACHE=False`，`DESKTOP_SMOKE: PASS`（`CHILD_PID_CLEANED: 13224 exited=True`）。
+
 ## 7. 启动与日常命令
 ```powershell
 cd f:\Gemini-work\javacombat\javacombat-studio

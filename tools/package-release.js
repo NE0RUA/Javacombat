@@ -14,7 +14,10 @@ const JDK_HOME = fs.existsSync('F:\\DEV\\JAVA\\bin\\jlink.exe')
 const JLINK_BIN = path.join(JDK_HOME, 'bin', 'jlink.exe')
 const NODE_EXE = process.execPath
 const CSC_BIN = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
-const COCO_SRC_ROOT = path.resolve(STUDIO_DIR, '..', 'app', 'assets', 'images')
+const COCO_SRC_ROOT = [
+  path.resolve(STUDIO_DIR, '..', 'Codecombat', 'app', 'assets', 'images'),
+  path.resolve(STUDIO_DIR, '..', 'app', 'assets', 'images'),
+].find(p => fs.existsSync(p)) || path.resolve(STUDIO_DIR, '..', 'Codecombat', 'app', 'assets', 'images')
 
 const REFERENCED_COCO_ASSETS = [
   'pages/play/duck_anya.png',
@@ -137,7 +140,7 @@ if %errorlevel%==0 (
 )
 
 echo ================================================================
-echo   JavaCombat v1.0 正在启动...
+echo   JavaCombat v1.1 正在启动...
 echo   已内置 Node.js + JDK 27 精简判题环境，无需额外配置
 echo   浏览器将自动打开；学习期间请保持此窗口开启，关闭窗口即退出。
 echo ================================================================
@@ -376,15 +379,17 @@ function main() {
   ], { stdio: 'inherit' })
 
   // 8. Concatenate stub + payload.zip + 24-byte footer -> final Setup EXE
-  const setupExe = path.join(RELEASE_DIR, 'JavaCombat-Setup-v1.0-Win64.exe')
+  const setupExe = path.join(RELEASE_DIR, 'JavaCombat-Setup-v1.1-Win64.exe')
   log('Assembling single-file installer EXE ...')
   appendPayloadWithFooter(stubExe, payloadZip, setupExe)
 
-  // 9. Ensure legacy portable ZIP is removed (EXE-only release)
-  const legacyZip = path.join(RELEASE_DIR, 'JavaCombat-v1.0-Win64-绿色版.zip')
-  if (fs.existsSync(legacyZip)) {
-    fs.rmSync(legacyZip, { force: true })
-    log(`Removed legacy portable ZIP: ${legacyZip}`)
+  // 9. Ensure legacy release artifacts are removed (single v1.1 EXE only)
+  for (const oldFile of ['JavaCombat-v1.0-Win64-绿色版.zip', 'JavaCombat-Setup-v1.0-Win64.exe']) {
+    const oldPath = path.join(RELEASE_DIR, oldFile)
+    if (fs.existsSync(oldPath)) {
+      fs.rmSync(oldPath, { force: true })
+      log(`Removed legacy release artifact: ${oldPath}`)
+    }
   }
 
   // 10. Clean staging

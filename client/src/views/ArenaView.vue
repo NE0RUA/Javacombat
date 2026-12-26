@@ -224,7 +224,7 @@ async function runJudge(customCode?: string) {
     <div v-if="level.id === 'arena-1-1'" class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 text-amber-200">
         <GraduationCap class="w-4 h-4 text-amber-400 shrink-0" />
-        <span><strong>零基础小贴士：</strong>第一次写 Java 没关系！可以先点右侧的「3 分钟互动入门教程」，或直接切换到「Lv.1 积木拼装」体验。</span>
+        <span><strong>零基础小贴士：</strong>第一次写 Java 没关系！可以先点右侧的「零基础 8 步互动教程」，或直接切换到「Lv.1 积木拼装」体验。</span>
       </div>
       <div class="flex gap-2">
         <button class="jc-btn-secondary px-2.5 py-1 text-xs" @click="tier = 1; sfx.click()">切到积木拼装</button>

@@ -6,7 +6,10 @@ const STUDIO_DIR = path.resolve(__dirname, '..')
 const DESKTOP_DIR = path.join(STUDIO_DIR, 'tools', 'desktop')
 const WV2_DIR = path.join(DESKTOP_DIR, 'webview2')
 const ICO_PATH = path.join(DESKTOP_DIR, 'javacombat.ico')
-const COCO_ICON_PNG = path.resolve(STUDIO_DIR, '..', 'app', 'assets', 'images', 'pages', 'play', 'duck_anya.png')
+const COCO_ICON_PNG = [
+  path.resolve(STUDIO_DIR, '..', 'Codecombat', 'app', 'assets', 'images', 'pages', 'play', 'duck_anya.png'),
+  path.resolve(STUDIO_DIR, '..', 'app', 'assets', 'images', 'pages', 'play', 'duck_anya.png'),
+].find(p => fs.existsSync(p)) || path.resolve(STUDIO_DIR, '..', 'Codecombat', 'app', 'assets', 'images', 'pages', 'play', 'duck_anya.png')
 const CSC_BIN = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe'
 
 const WV2_DLLS = [

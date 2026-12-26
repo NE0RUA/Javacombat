@@ -17,6 +17,9 @@ const DICTIONARY = [
   { term: '.', alias: '英文点号', analog: '中文里的“的”字', desc: '让某个对象执行它自己的本领，如 hero.moveRight() = 英雄.向右走()。', example: 'hero.collectGem();' },
   { term: '=', alias: '单个等号（赋值）', analog: '把东西装进右边盒子', desc: '把右边的值放进左边变量盒子，不是数学里的“是否相等”。', example: 'int hp = 100;' },
   { term: '==', alias: '双等号（比较）', analog: '问“两边一样吗？”', desc: '用来判断两个值是否相等，结果只有 true(是) 或 false(否)。', example: 'if (hp == 0)' },
+  { term: '!=', alias: '不等于', analog: '问“这两个不一样吗？”', desc: '键盘没有 ≠ 键，用英文感叹号加等号表示不等于，结果是 true 或 false。', example: 'if (pwd != 1234)' },
+  { term: '//', alias: '单行注释', analog: '贴在代码旁的便利贴', desc: '给人看的备注，电脑运行代码时会直接忽略 // 后面的文字。', example: '// 这行让英雄向右走' },
+  { term: 'System.out.println', alias: '打印并换行', analog: '让电脑大声说出这句话', desc: '把括号里的内容显示在屏幕控制台中，并自动换行。', example: 'System.out.println("你好");' },
   { term: 'public', alias: '公开', analog: '大门敞开谁都能访问', desc: '修饰类或方法，允许外部调用；一个文件里至多一个 public class。', example: 'public class Main' },
   { term: 'class', alias: '类', analog: '造房子的设计图纸', desc: 'Java 一切代码都写在 class 里。类是图纸，new 出来的对象才是真房子。', example: 'class Hero { }' },
   { term: 'static', alias: '静态', analog: '属于整个学校而非某个学生', desc: '不创建对象也能直接调用。main 方法必须带 static 才能直接启动。', example: 'public static void main' },
@@ -25,9 +28,18 @@ const DICTIONARY = [
   { term: 'int', alias: '整数类型', analog: '整数专用收纳盒', desc: '只存整数。高频考点：两个整数相除 5 / 2 结果是 2（舍去小数）。', example: 'int score = 95;' },
   { term: 'double / float', alias: '小数类型', analog: '小数专用收纳盒', desc: 'Java 小数默认是 double；要放进 float 盒必须在末尾加 f（3.14f）。', example: 'float pi = 3.14f;' },
   { term: 'char / String', alias: '字符 vs 字符串', analog: '单字便利贴 vs 一句话纸条', desc: 'char 只能用单引号 \'a\' 装 1 个字；String 必须用双引号 "你好" 装文字。', example: "char c = 'A';" },
+  { term: 'boolean', alias: '布尔（开关）', analog: '只有开/关两种状态的电灯', desc: '专门存真假判断的结果，取值只能是 true 或 false。', example: 'boolean hasKey = true;' },
+  { term: 'true / false', alias: '真 / 假', analog: '裁判举的绿牌和红牌', desc: '全小写拼写！if 与 while 括号里的条件算完只会变成 true 或 false。', example: 'if (ok == true)' },
   { term: 'new', alias: '新建对象', analog: '按图纸盖出真房子', desc: '每次执行 new 都会在堆内存里造出一个崭新的对象实例。', example: 'new Warrior("亚瑟")' },
   { term: 'if / else', alias: '分支判断', analog: '遇到岔路口二选一', desc: '括号里条件为真就走 if 房间，为假就走 else 房间。', example: 'if (a > 0) { } else { }' },
-  { term: 'for', alias: '循环', analog: '闹钟设定“重复做 N 次”', desc: '把重复动作包起来自动执行，避免复制粘贴几十行代码。', example: 'for (int i=0; i<3; i++)' },
+  { term: 'else if', alias: '否则如果', analog: '多岔路口的中间选项', desc: '用来判断第二、第三种情况；从上往下依次检查，命中一条就不再往下走。', example: 'else if (hp >= 30) { }' },
+  { term: '&& / || / !', alias: '并且 / 或者 / 取反', analog: '两个条件怎么组合', desc: '&& 两边都 true 才算 true；|| 满足一个就算 true；! 把 true 和 false 对调。', example: 'if (hasKey && hp > 0)' },
+  { term: 'for', alias: '计次循环', analog: '闹钟设定“重复做 N 次”', desc: '适合明确知道要重复几圈的场景：起点 → 门票检查 → 计圈加一。', example: 'for (int i=0; i<3; i++)' },
+  { term: 'while', alias: '条件循环', analog: '只要还饿就继续吃', desc: '适合不知道几轮、只知道停止条件的场景，每次开跑前先检查括号里是否为 true。', example: 'while (hp < 100) { }' },
+  { term: 'i++', alias: '自增 1', analog: '计圈器往下跳一格', desc: '等价于 i = i + 1，循环里最常用它来推进计数。', example: 'i++; // 0→1→2' },
+  { term: 'break', alias: '跳出循环', analog: '直接关掉电视不看了', desc: '立刻终止整个 for / while 循环，不再执行后续轮次。', example: 'if (bomb) break;' },
+  { term: 'continue', alias: '跳过本轮', analog: '跳过这集片头继续看', desc: '只跳过当前这一轮剩下的代码，立刻开始下一轮循环检查。', example: 'if (bomb) continue;' },
+  { term: 'return', alias: '返回结果', analog: '把算好的答案递回来', desc: '结束当前方法，并把后面的值交回给调用它的人。', example: 'return a + b;' },
   { term: 'extends / implements', alias: '继承 / 实现', analog: '拜师学艺 / 签职业合同', desc: 'extends 继承一个父类（单继承）；implements 实现一个或多个接口规范。', example: 'class Dog extends Pet' },
   { term: 'try / catch', alias: '异常捕获', analog: '走钢丝下方的安全网', desc: '把容易出错的代码放进 try，真出事时 catch 接住处理，程序不崩溃。', example: 'try {} catch (Exception e) {}' },
 ]
@@ -47,11 +59,11 @@ const pageGuide = computed(() => {
   const n = String(route.name || 'map')
   if (n === 'tutorial') {
     return {
-      title: '零基础 6 步启蒙学院',
+      title: '零基础 8 步启蒙学院',
       steps: [
-        '不用死记硬背，按 1 → 6 步边点边看就能秒懂 Java 最核心的 5 个概念。',
-        '第 2 步可以点击每个代码词片看人话翻译，还可以故意删掉分号体验中文报错！',
-        '随时可以点击上方步骤条自由跳回复习。',
+        '按 1 → 8 步循序渐进：先认英文词与键盘符号，再玩 2D 舞台、变量盒、if/else 决策台与 for/while 循环。',
+        '第 2 步可把每个英文单词标记「已记住」；第 3 步还能故意打中文分号体验人话报错！',
+        '随时点击上方步骤条自由跳回复习，或在「符号词典」搜任何单词。',
       ],
     }
   }
@@ -96,7 +108,7 @@ const pageGuide = computed(() => {
   return {
     title: '大陆地图 · 新手推荐路线',
     steps: [
-      '如果你完全没学过编程：先点「🎓 新手 3 分钟互动入门教程」，3 分钟建立编程直觉。',
+      '如果你完全没学过编程：先点「新手零基础 8 步互动教程」，连英文单词和键盘符号都会手把手带你认。',
       '正式刷关顺序：选一个圣殿 → 先看 60s「微课」→ 再玩「2D 战场」→ 再做「锻造」→ 最后「试炼」刷真题。',
       '右下角/左下角这个「零基础助教」随时点开都能查符号人话解释！',
     ],
@@ -200,7 +212,7 @@ function go(path: string) {
 
           <template v-else>
             <button class="w-full jc-btn-primary p-3.5 text-sm flex items-center justify-between" @click="go('/tutorial')">
-              <span class="flex items-center gap-2"><GraduationCap class="w-4 h-4" /> 重温 6 步零基础互动入门教程</span>
+              <span class="flex items-center gap-2"><GraduationCap class="w-4 h-4" /> 重温零基础 8 步互动启蒙学院</span>
               <span>→</span>
             </button>
             <button class="w-full jc-btn-secondary p-3.5 text-sm flex items-center justify-between" @click="go('/arena/arena-1-1')">

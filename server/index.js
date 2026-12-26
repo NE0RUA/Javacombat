@@ -17,6 +17,8 @@ function resolveAssetsDir() {
   }
   const bundled = path.join(STUDIO_DIR, 'assets', 'coco-assets')
   if (fs.existsSync(bundled)) return bundled
+  const relocated = path.resolve(STUDIO_DIR, '..', 'Codecombat', 'app', 'assets', 'images')
+  if (fs.existsSync(relocated)) return relocated
   return path.resolve(STUDIO_DIR, '..', 'app', 'assets', 'images')
 }
 
@@ -78,7 +80,7 @@ function createApp(dbPath) {
 
   // Health check for single-instance launcher
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, app: 'JavaCombat', version: '1.0.0' })
+    res.json({ ok: true, app: 'JavaCombat', version: '1.1.0' })
   })
 
   // Static mounts
