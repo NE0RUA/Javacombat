@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Shield silhouette -->
+    <path
+        android:pathData="M54,23L77,31L74,58C72.5,69 64.5,77.5 54,83C43.5,77.5 35.5,69 34,58L31,31Z"
+        android:fillColor="#13151E"
+        android:strokeWidth="2.8"
+        android:strokeColor="#FF9F0A"
+        android:strokeLineJoin="round" />
+    <!-- Code chevron left -->
+    <path
+        android:pathData="M46,44L38,52L46,60"
+        android:fillColor="#00000000"
+        android:strokeWidth="3.6"
+        android:strokeColor="#64D2FF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Code chevron right -->
+    <path
+        android:pathData="M62,44L70,52L62,60"
+        android:fillColor="#00000000"
+        android:strokeWidth="3.6"
+        android:strokeColor="#30D158"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Sword slash diagonal -->
+    <path
+        android:pathData="M58,41L50,64"
+        android:fillColor="#00000000"
+        android:strokeWidth="3.4"
+        android:strokeColor="#FF9F0A"
+        android:strokeLineCap="round" />
+    <!-- Spark diamond -->
+    <path
+        android:pathData="M54,28L57,33L54,38L51,33Z"
+        android:fillColor="#0A84FF" />
+</vector>
