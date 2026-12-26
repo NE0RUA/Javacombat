@@ -374,6 +374,21 @@
 - **最新安装包**：
   - `release/JavaCombat-Setup-v1.1-Win64.exe`：**88.85 MB**（SHA-256: `B0182E0F67D8D2E2875F816FF87817ACF1021B1E6AE15306BF7683BE9D5B966E`）
 
+### [2026-12-27] v1.1 Step 3 气泡提示、Step 5 拖拽收纳盒与全单元微课完备化（42+6 卡）
+- **Step 3 (`拼出第一句`) 交互调整** (`client/src/data/tutorialData.ts`, `client/src/views/TutorialView.vue`)：
+  - 移除单击自动填入，改为点击词片在其**上方**弹出 `.pop-tip` 气泡卡片（展示「📌 介绍 / ⚡ 作用 / ✍️ 用法」），需**按住词片拖入**下方对应槽位；拖拽开始或点击空白处/关闭按钮自动收起气泡。
+- **Step 5 (`变量收纳盒`) 纯拖拽分类重构** (`client/src/data/tutorialData.ts`, `client/src/views/TutorialView.vue`)：
+  - 改为仅支持**拖拽**将下方 8 张纯值/表达式卡片（`999`, `5 / 2`, `3.14`, `'A'`, `"亚瑟"`, `"100"`, `false`, `"a"`）拖入上方 5 个类型盒（`int`, `double`, `char`, `String`, `boolean`；已取消点击放入）。
+  - 放错触发对应盒子抖动、红框与 `explainVarDropError()` 精准原因提示（如整数相除截断、双引号 `"100"` 不是整数、`"a"` 与 `'A'` 区分）。
+- **全单元微课扩充至 42 张主线卡 + 6 张拓展卡** (`tools/ingest/build_curriculum.py`, `client/src/components/InteractiveMicroLab.vue`, `data/curriculum.json`)：
+  - 保留全部旧卡片 ID，新增 10 张主线微课卡：`u1-c4`（注释规范）、`u2-c6`（方法/Scanner/parseInt）、`u3-c5`（多类协作与空指针）、`u4-c6`（内部类与线程 Runnable）、`u4-c7`（83 道挑错与 81 道读程避坑指南）、`u5-c4`（异常追踪与业务校验）、`u6-c4`（Math/Random/日期 API）、`u8-c4`（IO 选型与三大模板）、`u11-c4`（DBUtils ResultSetHandler 全家族）、`u12-c4`（事件监听与鼠标分工）。
+  - 补全 9 个主线单元与 3 个拓展秘境的所有选择/判断/填空/简答/实训高频考点与陷阱；`InteractiveMicroLab.vue` 为 `u2-c6` 绑定 `types_ops` 交互示范。
+- **验证与最新安装包**：
+  - `python tools/ingest/build_curriculum.py`：`mainline=9 extensions=3 arenas=11 questions=641 labs=38`（42 主线卡 + 6 拓展卡）。
+  - `npm run build:client`：**PASS**（`10.96s`，0 错误）；`npm test`：**PASS**（`judge.test.js` 25/25 + `api.test.js` 12/12）。
+  - `release/JavaCombat-Setup-v1.1-Win64.exe`：**88.86 MB**（`93174757` B，SHA-256: `071524AA5BDEDF84D7F7DCBA14ED5367C20FCF46BB8F2F4D8F15E485599992B2`，`release/` 仅此 1 文件）。
+  - 品牌字样校验：`client/src`、`data`、`build_curriculum.py` 均 0 处旧音译。
+
 ## 7. 启动与日常命令
 ```powershell
 cd f:\Gemini-work\javacombat\javacombat-studio

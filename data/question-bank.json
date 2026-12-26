@@ -69,7 +69,7 @@
     "variantGroupId": "3869de4b0541",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p1_q03",
@@ -141,7 +141,7 @@
     "variantGroupId": "de0d85441ce2",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p1_q05",
@@ -429,7 +429,7 @@
     "variantGroupId": "3b7ae4fb1147",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p1_q13",
@@ -537,7 +537,7 @@
     "variantGroupId": "6adb0ce6cf70",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p1_q16",
@@ -573,7 +573,7 @@
     "variantGroupId": "8bbbdc2495eb",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "p1_q17",
@@ -609,7 +609,7 @@
     "variantGroupId": "32f9707bcee7",
     "isExtension": false,
     "kpId": "u11-c3",
-    "kpTitle": "JDBC 事务控制与 DBUtils BeanHandler"
+    "kpTitle": "JDBC 事务控制与资源释放"
   },
   {
     "id": "p1_q18",
@@ -717,7 +717,7 @@
     "variantGroupId": "a88fe7ef91d6",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p1_q21",
@@ -774,7 +774,7 @@
     "variantGroupId": "bf028d90c43a",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p1_q24",
@@ -793,7 +793,7 @@
     "variantGroupId": "0f7a6abca4bb",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p1_q25",
@@ -831,7 +831,7 @@
     "variantGroupId": "73bbdc9b9a5f",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p1_q27",
@@ -850,7 +850,7 @@
     "variantGroupId": "edbdebcf4ed3",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p1_q28",
@@ -897,7 +897,7 @@
     "variantGroupId": "8a121d402f53",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p1_q30",
@@ -925,7 +925,7 @@
     "variantGroupId": "1c31b41071b0",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p1_q31",
@@ -1009,7 +1009,7 @@
     "variantGroupId": "9c0c12397b6f",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p1_q34",
@@ -1037,7 +1037,7 @@
     "variantGroupId": "fbeb4c619bb9",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p1_q35",
@@ -1121,7 +1121,7 @@
     "variantGroupId": "0d485ab90035",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p1_q38",
@@ -1149,7 +1149,7 @@
     "variantGroupId": "44bacdfa4885",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p1_q39",
@@ -1173,7 +1173,7 @@
     "variantGroupId": "dd99f34423b8",
     "isExtension": false,
     "kpId": "u11-c3",
-    "kpTitle": "JDBC 事务控制与 DBUtils BeanHandler"
+    "kpTitle": "JDBC 事务控制与资源释放"
   },
   {
     "id": "p1_q40",
@@ -1197,7 +1197,7 @@
     "variantGroupId": "fe70bdd216fe",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "p1_q41",
@@ -1213,8 +1213,8 @@
     "explanation": "可点击前往「代码锻造坊」使用三阶脚手架与真实 JDK 27 编译运行验证。",
     "variantGroupId": "9c28ac5f9ca1",
     "isExtension": false,
-    "kpId": "u4-c4",
-    "kpTitle": "抽象类（abstract） vs 接口（interface）"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p1_q42",
@@ -1231,7 +1231,7 @@
     "variantGroupId": "d994343042bc",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p2_q01",
@@ -1267,7 +1267,7 @@
     "variantGroupId": "723f48cf5853",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p2_q02",
@@ -1338,8 +1338,8 @@
     "explanation": "正确答案：A。请结合选项逐项排查核心概念或语法边界。",
     "variantGroupId": "3f251fd4395f",
     "isExtension": false,
-    "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpId": "u2-c6",
+    "kpTitle": "方法定义、Scanner 输入与字符串转数值"
   },
   {
     "id": "p2_q04",
@@ -1375,7 +1375,7 @@
     "variantGroupId": "3869de4b0541",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p2_q05",
@@ -1410,8 +1410,8 @@
     "explanation": "正确答案：A。请结合选项逐项排查核心概念或语法边界。",
     "variantGroupId": "aae9dab297c7",
     "isExtension": false,
-    "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpId": "u2-c2",
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p2_q06",
@@ -1447,7 +1447,7 @@
     "variantGroupId": "32d8cdd1016c",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p2_q07",
@@ -1519,7 +1519,7 @@
     "variantGroupId": "df4f74c32e1b",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p2_q09",
@@ -1627,7 +1627,7 @@
     "variantGroupId": "9c41535922f7",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p2_q12",
@@ -1663,7 +1663,7 @@
     "variantGroupId": "e13ee568c468",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "p2_q13",
@@ -1699,7 +1699,7 @@
     "variantGroupId": "f6c4e730c13f",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p2_q14",
@@ -1807,7 +1807,7 @@
     "variantGroupId": "29cbb293c33a",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p2_q17",
@@ -1842,8 +1842,8 @@
     "explanation": "正确答案：C。请结合选项逐项排查核心概念或语法边界。",
     "variantGroupId": "c1c6692decce",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c4",
+    "kpTitle": "抽象类（abstract） vs 接口（interface）"
   },
   {
     "id": "p2_q18",
@@ -2008,7 +2008,7 @@
     "variantGroupId": "b9dfb56709d3",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p2_q24",
@@ -2027,7 +2027,7 @@
     "variantGroupId": "d4e0135785f9",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "p2_q25",
@@ -2046,7 +2046,7 @@
     "variantGroupId": "bdb522d4fdee",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p2_q26",
@@ -2065,7 +2065,7 @@
     "variantGroupId": "61a21f3bfa1a",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p2_q27",
@@ -2084,7 +2084,7 @@
     "variantGroupId": "930c5d4a53e0",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p2_q28",
@@ -2187,7 +2187,7 @@
     "variantGroupId": "d297d73d08de",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p2_q32",
@@ -2243,7 +2243,7 @@
     "variantGroupId": "44bacdfa4885",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p2_q34",
@@ -2271,7 +2271,7 @@
     "variantGroupId": "21cecd047e06",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p2_q35",
@@ -2299,7 +2299,7 @@
     "variantGroupId": "1c31b41071b0",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p2_q36",
@@ -2327,7 +2327,7 @@
     "variantGroupId": "77f663161acd",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p2_q37",
@@ -2432,7 +2432,7 @@
     "variantGroupId": "f896f52820ff",
     "isExtension": false,
     "kpId": "u11-c1",
-    "kpTitle": "JDBC 驱动加载与连接获取"
+    "kpTitle": "JDBC 驱动加载、URL 格式与连接获取"
   },
   {
     "id": "p2_q41",
@@ -2448,8 +2448,8 @@
     "explanation": "可点击前往「代码锻造坊」使用三阶脚手架与真实 JDK 27 编译运行验证。",
     "variantGroupId": "9c28ac5f9ca1",
     "isExtension": false,
-    "kpId": "u4-c4",
-    "kpTitle": "抽象类（abstract） vs 接口（interface）"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p2_q42",
@@ -2466,7 +2466,7 @@
     "variantGroupId": "d994343042bc",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p3_q01",
@@ -2501,8 +2501,8 @@
     "explanation": "正确答案：C。请结合选项逐项排查核心概念或语法边界。",
     "variantGroupId": "c1c6692decce",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c4",
+    "kpTitle": "抽象类（abstract） vs 接口（interface）"
   },
   {
     "id": "p3_q02",
@@ -2538,7 +2538,7 @@
     "variantGroupId": "29cbb293c33a",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p3_q03",
@@ -2574,7 +2574,7 @@
     "variantGroupId": "6c5a99e3c410",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q04",
@@ -2610,7 +2610,7 @@
     "variantGroupId": "e72c4b943517",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q05",
@@ -2646,7 +2646,7 @@
     "variantGroupId": "2f5a91f1b87e",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p3_q06",
@@ -2718,7 +2718,7 @@
     "variantGroupId": "da3b1065bc39",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q08",
@@ -2754,7 +2754,7 @@
     "variantGroupId": "de0d85441ce2",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q09",
@@ -2790,7 +2790,7 @@
     "variantGroupId": "405a572c8e6d",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q10",
@@ -2862,7 +2862,7 @@
     "variantGroupId": "f6c4e730c13f",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q12",
@@ -2970,7 +2970,7 @@
     "variantGroupId": "e930c31d1674",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q15",
@@ -3042,7 +3042,7 @@
     "variantGroupId": "f802320cdb6b",
     "isExtension": false,
     "kpId": "u11-c1",
-    "kpTitle": "JDBC 驱动加载与连接获取"
+    "kpTitle": "JDBC 驱动加载、URL 格式与连接获取"
   },
   {
     "id": "p3_q17",
@@ -3114,7 +3114,7 @@
     "variantGroupId": "9c41535922f7",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p3_q19",
@@ -3150,7 +3150,7 @@
     "variantGroupId": "10521ad4d87e",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p3_q20",
@@ -3225,7 +3225,7 @@
     "variantGroupId": "f8a795d21026",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p3_q23",
@@ -3263,7 +3263,7 @@
     "variantGroupId": "3ebb210d5e8a",
     "isExtension": false,
     "kpId": "u4-c5",
-    "kpTitle": "多态、动态绑定与类型转型"
+    "kpTitle": "多态、动态绑定与对象类型转型"
   },
   {
     "id": "p3_q25",
@@ -3282,7 +3282,7 @@
     "variantGroupId": "73bbdc9b9a5f",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q26",
@@ -3320,7 +3320,7 @@
     "variantGroupId": "6bb0f05291ad",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "p3_q28",
@@ -3377,7 +3377,7 @@
     "variantGroupId": "4a82165b6f02",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "p3_q31",
@@ -3460,8 +3460,8 @@
     "explanation": "本题表述正确，重点关注题干中的关键字与语法规则边界。",
     "variantGroupId": "56ff14b1ce87",
     "isExtension": false,
-    "kpId": "u3-c1",
-    "kpTitle": "类与对象、栈/堆内存与参数传递"
+    "kpId": "u3-c3",
+    "kpTitle": "构造方法与方法重载（Overload）"
   },
   {
     "id": "p3_q34",
@@ -3517,7 +3517,7 @@
     "variantGroupId": "14eff129e5db",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p3_q36",
@@ -3573,7 +3573,7 @@
     "variantGroupId": "31918f05870e",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p3_q38",
@@ -3681,7 +3681,7 @@
     "variantGroupId": "174b41b67cef",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p3_q42",
@@ -3775,7 +3775,7 @@
     "variantGroupId": "0adaa2a5e68b",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "p4_q02",
@@ -3811,7 +3811,7 @@
     "variantGroupId": "910e4b352347",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p4_q03",
@@ -3847,7 +3847,7 @@
     "variantGroupId": "a925b68d19c1",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p4_q04",
@@ -3882,8 +3882,8 @@
     "explanation": "正确答案：C。请仔细辨析核心语法规则。",
     "variantGroupId": "9bc21c6d1b9e",
     "isExtension": false,
-    "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpId": "u2-c4",
+    "kpTitle": "分支结构（if / switch）与循环控制"
   },
   {
     "id": "p4_q05",
@@ -3919,7 +3919,7 @@
     "variantGroupId": "30b06b26e4f9",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p4_q06",
@@ -3957,7 +3957,7 @@
     "variantGroupId": "b3afc45b8744",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "p4_q07",
@@ -3995,7 +3995,7 @@
     "variantGroupId": "eee495280594",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p4_q08",
@@ -4033,7 +4033,7 @@
     "variantGroupId": "abc948316030",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p4_q09",
@@ -4071,7 +4071,7 @@
     "variantGroupId": "9ddd9685277d",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p4_q10",
@@ -4106,8 +4106,8 @@
     "explanation": "正确答案：A。请仔细辨析核心语法规则。",
     "variantGroupId": "692b8505e3c0",
     "isExtension": false,
-    "kpId": "u3-c1",
-    "kpTitle": "类与对象、栈/堆内存与参数传递"
+    "kpId": "u3-c3",
+    "kpTitle": "构造方法与方法重载（Overload）"
   },
   {
     "id": "p4_q11",
@@ -4293,7 +4293,7 @@
     "variantGroupId": "5086ffabb0e8",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p4_q16",
@@ -4472,8 +4472,8 @@
     "explanation": "正确答案：A。请仔细辨析核心语法规则。",
     "variantGroupId": "dc86ce619b1c",
     "isExtension": false,
-    "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpId": "u12-c4",
+    "kpTitle": "Swing 事件监听机制与鼠标事件分工"
   },
   {
     "id": "p4_q21",
@@ -4508,8 +4508,8 @@
     "explanation": "正确答案：C。请仔细辨析核心语法规则。",
     "variantGroupId": "fb6402b1029c",
     "isExtension": false,
-    "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpId": "u8-c3",
+    "kpTitle": "字符流（Reader / Writer）与缓冲流"
   },
   {
     "id": "p4_q22",
@@ -4545,7 +4545,7 @@
     "variantGroupId": "910e4b352347",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p4_q23",
@@ -4580,8 +4580,8 @@
     "explanation": "正确答案：C。请仔细辨析核心语法规则。",
     "variantGroupId": "a4de6c4430c1",
     "isExtension": false,
-    "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpId": "u2-c3",
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p4_q24",
@@ -4691,7 +4691,7 @@
     "variantGroupId": "img_4_26",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p4_q27",
@@ -4729,7 +4729,7 @@
     "variantGroupId": "img_4_27",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p4_q28",
@@ -4757,7 +4757,7 @@
     "variantGroupId": "ed1c8573a9d3",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p4_q29",
@@ -4813,7 +4813,7 @@
     "variantGroupId": "9ac225b09c56",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p4_q31",
@@ -4841,7 +4841,7 @@
     "variantGroupId": "836d74e51f32",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p4_q32",
@@ -4896,8 +4896,8 @@
     "explanation": "本题表述正确 (√)。",
     "variantGroupId": "e0c7a2ae12c2",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p4_q34",
@@ -4953,7 +4953,7 @@
     "variantGroupId": "591b015db8b1",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p4_q36",
@@ -4981,7 +4981,7 @@
     "variantGroupId": "64e3af0de2eb",
     "isExtension": false,
     "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "p4_q37",
@@ -5008,8 +5008,8 @@
     "explanation": "本题表述正确 (√)。",
     "variantGroupId": "fb60b302b7bd",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p4_q38",
@@ -5029,8 +5029,8 @@
     "explanation": "正确运行输出为：5。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_4_38",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p4_q39",
@@ -5050,8 +5050,8 @@
     "explanation": "正确运行输出为：369。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_4_39",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p4_q40",
@@ -5071,8 +5071,8 @@
     "explanation": "正确运行输出为：10:15。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_4_40",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p4_q41",
@@ -5092,8 +5092,8 @@
     "explanation": "正确运行输出为：18。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_4_41",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p4_q42",
@@ -5113,8 +5113,8 @@
     "explanation": "正确运行输出为：100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_4_42",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p4_q43",
@@ -5134,8 +5134,8 @@
     "explanation": "正确运行输出为：99。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_4_43",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p4_q44",
@@ -5151,8 +5151,8 @@
     "explanation": "可点击前往「代码锻造坊」使用三阶脚手架与真实 JDK 27 编译运行验证。",
     "variantGroupId": "01b7d9a4fc18",
     "isExtension": false,
-    "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpId": "u8-c4",
+    "kpTitle": "IO 选型决策树与三大必考编码模板"
   },
   {
     "id": "p4_q45",
@@ -5168,8 +5168,8 @@
     "explanation": "可点击前往「代码锻造坊」使用三阶脚手架与真实 JDK 27 编译运行验证。",
     "variantGroupId": "36f3adb41706",
     "isExtension": false,
-    "kpId": "u4-c4",
-    "kpTitle": "抽象类（abstract） vs 接口（interface）"
+    "kpId": "u4-c1",
+    "kpTitle": "继承 extends、Object 根类与 super"
   },
   {
     "id": "p5_q01",
@@ -5205,7 +5205,7 @@
     "variantGroupId": "57dd3c1b236d",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p5_q02",
@@ -5241,7 +5241,7 @@
     "variantGroupId": "e72c4b943517",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p5_q03",
@@ -5532,8 +5532,8 @@
     "explanation": "正确答案：D。请仔细辨析核心语法规则。",
     "variantGroupId": "6370cf4d4f69",
     "isExtension": false,
-    "kpId": "u4-c4",
-    "kpTitle": "抽象类（abstract） vs 接口（interface）"
+    "kpId": "u4-c3",
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p5_q11",
@@ -5569,7 +5569,7 @@
     "variantGroupId": "7fa951b1a241",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p5_q12",
@@ -5745,7 +5745,7 @@
     "variantGroupId": "7fe370a42681",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p5_q17",
@@ -5816,8 +5816,8 @@
     "explanation": "正确答案：A。请仔细辨析核心语法规则。",
     "variantGroupId": "692b8505e3c0",
     "isExtension": false,
-    "kpId": "u3-c1",
-    "kpTitle": "类与对象、栈/堆内存与参数传递"
+    "kpId": "u3-c3",
+    "kpTitle": "构造方法与方法重载（Overload）"
   },
   {
     "id": "p5_q19",
@@ -5926,8 +5926,8 @@
     "explanation": "正确答案：C。请仔细辨析核心语法规则。",
     "variantGroupId": "9bc21c6d1b9e",
     "isExtension": false,
-    "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpId": "u2-c4",
+    "kpTitle": "分支结构（if / switch）与循环控制"
   },
   {
     "id": "p5_q22",
@@ -6070,8 +6070,8 @@
     "explanation": "正确答案：A。请仔细辨析核心语法规则。",
     "variantGroupId": "dc86ce619b1c",
     "isExtension": false,
-    "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpId": "u12-c4",
+    "kpTitle": "Swing 事件监听机制与鼠标事件分工"
   },
   {
     "id": "p5_q26",
@@ -6109,7 +6109,7 @@
     "variantGroupId": "img_5_26",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p5_q27",
@@ -6147,7 +6147,7 @@
     "variantGroupId": "img_5_27",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p5_q28",
@@ -6174,8 +6174,8 @@
     "explanation": "本题表述正确 (√)。",
     "variantGroupId": "5fd991b946e2",
     "isExtension": false,
-    "kpId": "u3-c4",
-    "kpTitle": "this 引用与 static 静态成员"
+    "kpId": "u3-c1",
+    "kpTitle": "类与对象、栈/堆内存与参数传递"
   },
   {
     "id": "p5_q29",
@@ -6286,8 +6286,8 @@
     "explanation": "本题表述错误 (×)。",
     "variantGroupId": "d69fc038d5d7",
     "isExtension": false,
-    "kpId": "u3-c1",
-    "kpTitle": "类与对象、栈/堆内存与参数传递"
+    "kpId": "u3-c3",
+    "kpTitle": "构造方法与方法重载（Overload）"
   },
   {
     "id": "p5_q33",
@@ -6314,8 +6314,8 @@
     "explanation": "本题表述正确 (√)。",
     "variantGroupId": "e0c7a2ae12c2",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p5_q34",
@@ -6371,7 +6371,7 @@
     "variantGroupId": "591b015db8b1",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p5_q36",
@@ -6399,7 +6399,7 @@
     "variantGroupId": "64e3af0de2eb",
     "isExtension": false,
     "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "p5_q37",
@@ -6426,8 +6426,8 @@
     "explanation": "本题表述正确 (√)。",
     "variantGroupId": "963542d7de44",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p5_q38",
@@ -6447,8 +6447,8 @@
     "explanation": "正确运行输出为：2。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_5_38",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p5_q39",
@@ -6468,8 +6468,8 @@
     "explanation": "正确运行输出为：9876。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_5_39",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p5_q40",
@@ -6489,8 +6489,8 @@
     "explanation": "正确运行输出为：5:15。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_5_40",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p5_q41",
@@ -6510,8 +6510,8 @@
     "explanation": "正确运行输出为：给出下列【代码】注释标注的代码的输出结果。（110）。。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_5_41",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p5_q42",
@@ -6531,8 +6531,8 @@
     "explanation": "正确运行输出为：3。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_5_42",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p5_q43",
@@ -6552,8 +6552,8 @@
     "explanation": "正确运行输出为：1000。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_5_43",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p5_q44",
@@ -6569,8 +6569,8 @@
     "explanation": "可点击前往「代码锻造坊」使用三阶脚手架与真实 JDK 27 编译运行验证。",
     "variantGroupId": "76dfde07a208",
     "isExtension": false,
-    "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpId": "u8-c4",
+    "kpTitle": "IO 选型决策树与三大必考编码模板"
   },
   {
     "id": "p5_q45",
@@ -6615,7 +6615,7 @@
     "variantGroupId": "4eaa183b80ed",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p6_q02",
@@ -6643,7 +6643,7 @@
     "variantGroupId": "f4d2a70683b9",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "p6_q03",
@@ -6671,7 +6671,7 @@
     "variantGroupId": "5c11f7140228",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p6_q04",
@@ -6727,7 +6727,7 @@
     "variantGroupId": "ac3c04a1971f",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p6_q06",
@@ -6765,7 +6765,7 @@
     "variantGroupId": "img_6_6",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q07",
@@ -6803,7 +6803,7 @@
     "variantGroupId": "img_6_7",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q08",
@@ -6841,7 +6841,7 @@
     "variantGroupId": "img_6_8",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q09",
@@ -6879,7 +6879,7 @@
     "variantGroupId": "img_6_9",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q10",
@@ -6917,7 +6917,7 @@
     "variantGroupId": "img_6_10",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q11",
@@ -6955,7 +6955,7 @@
     "variantGroupId": "img_6_11",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q12",
@@ -6993,7 +6993,7 @@
     "variantGroupId": "img_6_12",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q13",
@@ -7031,7 +7031,7 @@
     "variantGroupId": "img_6_13",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q14",
@@ -7069,7 +7069,7 @@
     "variantGroupId": "img_6_14",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q15",
@@ -7107,7 +7107,7 @@
     "variantGroupId": "img_6_15",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q16",
@@ -7145,7 +7145,7 @@
     "variantGroupId": "img_6_16",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q17",
@@ -7183,7 +7183,7 @@
     "variantGroupId": "img_6_17",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q18",
@@ -7221,7 +7221,7 @@
     "variantGroupId": "img_6_18",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q19",
@@ -7259,7 +7259,7 @@
     "variantGroupId": "img_6_19",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q20",
@@ -7297,7 +7297,7 @@
     "variantGroupId": "img_6_20",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q21",
@@ -7335,7 +7335,7 @@
     "variantGroupId": "img_6_21",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q22",
@@ -7373,7 +7373,7 @@
     "variantGroupId": "img_6_22",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q23",
@@ -7411,7 +7411,7 @@
     "variantGroupId": "img_6_23",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q24",
@@ -7449,7 +7449,7 @@
     "variantGroupId": "img_6_24",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q25",
@@ -7487,7 +7487,7 @@
     "variantGroupId": "img_6_25",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p6_q26",
@@ -7507,8 +7507,8 @@
     "explanation": "正确运行输出为：a。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_26",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q27",
@@ -7528,8 +7528,8 @@
     "explanation": "正确运行输出为：NBA。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_27",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q28",
@@ -7549,8 +7549,8 @@
     "explanation": "正确运行输出为：2。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_28",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q29",
@@ -7570,8 +7570,8 @@
     "explanation": "正确运行输出为：28910。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_29",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q30",
@@ -7591,8 +7591,8 @@
     "explanation": "正确运行输出为：3:20。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_30",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q31",
@@ -7612,8 +7612,8 @@
     "explanation": "正确运行输出为：110。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_31",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q32",
@@ -7633,8 +7633,8 @@
     "explanation": "正确运行输出为：20:100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_32",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q33",
@@ -7654,8 +7654,8 @@
     "explanation": "正确运行输出为：100:65。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_33",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q34",
@@ -7675,8 +7675,8 @@
     "explanation": "正确运行输出为：6:100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_34",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q35",
@@ -7696,8 +7696,8 @@
     "explanation": "正确运行输出为：15:8。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_35",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q36",
@@ -7717,8 +7717,8 @@
     "explanation": "正确运行输出为：7:10。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_36",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q37",
@@ -7738,8 +7738,8 @@
     "explanation": "正确运行输出为：99。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_37",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q38",
@@ -7759,8 +7759,8 @@
     "explanation": "正确运行输出为：true。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_38",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q39",
@@ -7780,8 +7780,8 @@
     "explanation": "正确运行输出为：false:true。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_39",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q40",
@@ -7801,8 +7801,8 @@
     "explanation": "正确运行输出为：苹果。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_40",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q41",
@@ -7822,8 +7822,8 @@
     "explanation": "正确运行输出为：BCD。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_41",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q42",
@@ -7843,8 +7843,8 @@
     "explanation": "正确运行输出为：4:abcd。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_42",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q43",
@@ -7864,8 +7864,8 @@
     "explanation": "正确运行输出为：99:12。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_43",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q44",
@@ -7885,8 +7885,8 @@
     "explanation": "正确运行输出为：abcde:fbcde。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_44",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q45",
@@ -7906,8 +7906,8 @@
     "explanation": "正确运行输出为：大家好。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_6_45",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p6_q46",
@@ -7952,7 +7952,7 @@
     "variantGroupId": "d49884d1103e",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p7_q02",
@@ -7980,7 +7980,7 @@
     "variantGroupId": "19583d94caa8",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p7_q03",
@@ -8008,7 +8008,7 @@
     "variantGroupId": "3c77442d36e1",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p7_q04",
@@ -8036,7 +8036,7 @@
     "variantGroupId": "dc82a3150f55",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p7_q05",
@@ -8102,7 +8102,7 @@
     "variantGroupId": "img_7_6",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q07",
@@ -8140,7 +8140,7 @@
     "variantGroupId": "img_7_7",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q08",
@@ -8178,7 +8178,7 @@
     "variantGroupId": "img_7_8",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q09",
@@ -8216,7 +8216,7 @@
     "variantGroupId": "img_7_9",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q10",
@@ -8254,7 +8254,7 @@
     "variantGroupId": "img_7_10",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q11",
@@ -8292,7 +8292,7 @@
     "variantGroupId": "img_7_11",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q12",
@@ -8330,7 +8330,7 @@
     "variantGroupId": "img_7_12",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q13",
@@ -8368,7 +8368,7 @@
     "variantGroupId": "img_7_13",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q14",
@@ -8406,7 +8406,7 @@
     "variantGroupId": "img_7_14",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q15",
@@ -8444,7 +8444,7 @@
     "variantGroupId": "img_7_15",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q16",
@@ -8482,7 +8482,7 @@
     "variantGroupId": "img_7_16",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q17",
@@ -8520,7 +8520,7 @@
     "variantGroupId": "img_7_17",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q18",
@@ -8558,7 +8558,7 @@
     "variantGroupId": "img_7_18",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q19",
@@ -8596,7 +8596,7 @@
     "variantGroupId": "img_7_19",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q20",
@@ -8634,7 +8634,7 @@
     "variantGroupId": "img_7_20",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q21",
@@ -8672,7 +8672,7 @@
     "variantGroupId": "img_7_21",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q22",
@@ -8710,7 +8710,7 @@
     "variantGroupId": "img_7_22",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q23",
@@ -8748,7 +8748,7 @@
     "variantGroupId": "img_7_23",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q24",
@@ -8786,7 +8786,7 @@
     "variantGroupId": "img_7_24",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q25",
@@ -8824,7 +8824,7 @@
     "variantGroupId": "img_7_25",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p7_q26",
@@ -8844,8 +8844,8 @@
     "explanation": "正确运行输出为：A。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_26",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q27",
@@ -8865,8 +8865,8 @@
     "explanation": "正确运行输出为：5。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_27",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q28",
@@ -8886,8 +8886,8 @@
     "explanation": "正确运行输出为：6。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_28",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q29",
@@ -8907,8 +8907,8 @@
     "explanation": "正确运行输出为：boy。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_29",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q30",
@@ -8928,8 +8928,8 @@
     "explanation": "正确运行输出为：孙:孙:176:166。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_30",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q31",
@@ -8949,8 +8949,8 @@
     "explanation": "正确运行输出为：103.14。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_31",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q32",
@@ -8970,8 +8970,8 @@
     "explanation": "正确运行输出为：22。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_32",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q33",
@@ -8991,8 +8991,8 @@
     "explanation": "正确运行输出为：6。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_33",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q34",
@@ -9012,8 +9012,8 @@
     "explanation": "正确运行输出为：6:100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_34",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q35",
@@ -9033,8 +9033,8 @@
     "explanation": "正确运行输出为：100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_35",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q36",
@@ -9054,8 +9054,8 @@
     "explanation": "正确运行输出为：7:10。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_36",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q37",
@@ -9075,8 +9075,8 @@
     "explanation": "正确运行输出为：1000。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_37",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q38",
@@ -9096,8 +9096,8 @@
     "explanation": "正确运行输出为：false。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_38",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q39",
@@ -9117,8 +9117,8 @@
     "explanation": "正确运行输出为：false:true。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_39",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q40",
@@ -9138,8 +9138,8 @@
     "explanation": "正确运行输出为：yes。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_40",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q41",
@@ -9159,8 +9159,8 @@
     "explanation": "正确运行输出为：CDEF:CD。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_41",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q42",
@@ -9180,8 +9180,8 @@
     "explanation": "正确运行输出为：4:你好he。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_42",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q43",
@@ -9201,8 +9201,8 @@
     "explanation": "正确运行输出为：B。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_43",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q44",
@@ -9222,8 +9222,8 @@
     "explanation": "正确运行输出为：6:ABCDEF。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_44",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q45",
@@ -9243,8 +9243,8 @@
     "explanation": "正确运行输出为：987:8065。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_7_45",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p7_q46",
@@ -9260,8 +9260,8 @@
     "explanation": "可点击前往「代码锻造坊」使用三阶脚手架与真实 JDK 27 编译运行验证。",
     "variantGroupId": "83e0a46e52d7",
     "isExtension": false,
-    "kpId": "u3-c1",
-    "kpTitle": "类与对象、栈/堆内存与参数传递"
+    "kpId": "u3-c5",
+    "kpTitle": "多类协作建模与空指针防坑"
   },
   {
     "id": "p8_q01",
@@ -9289,7 +9289,7 @@
     "variantGroupId": "a99864530ee7",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p8_q02",
@@ -9317,7 +9317,7 @@
     "variantGroupId": "bb4c7186c188",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p8_q03",
@@ -9345,7 +9345,7 @@
     "variantGroupId": "54bb4e4c86a1",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p8_q04",
@@ -9373,7 +9373,7 @@
     "variantGroupId": "e820905582bb",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p8_q05",
@@ -9429,7 +9429,7 @@
     "variantGroupId": "8c43871d8f38",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q07",
@@ -9457,7 +9457,7 @@
     "variantGroupId": "3577c91fcf38",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q08",
@@ -9484,8 +9484,8 @@
     "explanation": "本题表述正确 (√)。",
     "variantGroupId": "7f75c026c6e2",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p8_q09",
@@ -9513,7 +9513,7 @@
     "variantGroupId": "171898c555f7",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p8_q10",
@@ -9541,7 +9541,7 @@
     "variantGroupId": "53d21f73f40a",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p8_q11",
@@ -9579,7 +9579,7 @@
     "variantGroupId": "img_8_11",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q12",
@@ -9617,7 +9617,7 @@
     "variantGroupId": "img_8_12",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q13",
@@ -9655,7 +9655,7 @@
     "variantGroupId": "img_8_13",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q14",
@@ -9693,7 +9693,7 @@
     "variantGroupId": "img_8_14",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q15",
@@ -9731,7 +9731,7 @@
     "variantGroupId": "img_8_15",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q16",
@@ -9769,7 +9769,7 @@
     "variantGroupId": "img_8_16",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q17",
@@ -9807,7 +9807,7 @@
     "variantGroupId": "img_8_17",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q18",
@@ -9845,7 +9845,7 @@
     "variantGroupId": "img_8_18",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q19",
@@ -9883,7 +9883,7 @@
     "variantGroupId": "img_8_19",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q20",
@@ -9921,7 +9921,7 @@
     "variantGroupId": "img_8_20",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q21",
@@ -9959,7 +9959,7 @@
     "variantGroupId": "img_8_21",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q22",
@@ -9997,7 +9997,7 @@
     "variantGroupId": "img_8_22",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q23",
@@ -10035,7 +10035,7 @@
     "variantGroupId": "img_8_23",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q24",
@@ -10073,7 +10073,7 @@
     "variantGroupId": "img_8_24",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q25",
@@ -10111,7 +10111,7 @@
     "variantGroupId": "img_8_25",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q26",
@@ -10149,7 +10149,7 @@
     "variantGroupId": "img_8_26",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q27",
@@ -10187,7 +10187,7 @@
     "variantGroupId": "img_8_27",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q28",
@@ -10225,7 +10225,7 @@
     "variantGroupId": "img_8_28",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q29",
@@ -10263,7 +10263,7 @@
     "variantGroupId": "img_8_29",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q30",
@@ -10301,7 +10301,7 @@
     "variantGroupId": "img_8_30",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p8_q31",
@@ -10321,8 +10321,8 @@
     "explanation": "正确运行输出为：100100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_31",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q32",
@@ -10342,8 +10342,8 @@
     "explanation": "正确运行输出为：truehello100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_32",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q33",
@@ -10363,8 +10363,8 @@
     "explanation": "正确运行输出为：-99:100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_33",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q34",
@@ -10384,8 +10384,8 @@
     "explanation": "正确运行输出为：18。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_34",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q35",
@@ -10405,8 +10405,8 @@
     "explanation": "正确运行输出为：5:15。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_35",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q36",
@@ -10426,8 +10426,8 @@
     "explanation": "正确运行输出为：100:20。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_36",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q37",
@@ -10447,8 +10447,8 @@
     "explanation": "正确运行输出为：100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_37",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q38",
@@ -10468,8 +10468,8 @@
     "explanation": "正确运行输出为：10:20。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_38",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q39",
@@ -10489,8 +10489,8 @@
     "explanation": "正确运行输出为：8:15。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_39",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q40",
@@ -10510,8 +10510,8 @@
     "explanation": "正确运行输出为：18:18。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_40",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q41",
@@ -10531,8 +10531,8 @@
     "explanation": "正确运行输出为：100:200。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_41",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q42",
@@ -10552,8 +10552,8 @@
     "explanation": "正确运行输出为：true:true。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_42",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q43",
@@ -10574,8 +10574,8 @@
     "explanation": "正确运行输出为：8:你。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_43",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q44",
@@ -10595,8 +10595,8 @@
     "explanation": "正确运行输出为：4:4。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_44",
     "isExtension": false,
-    "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpId": "u8-c4",
+    "kpTitle": "IO 选型决策树与三大必考编码模板"
   },
   {
     "id": "p8_q45",
@@ -10616,8 +10616,8 @@
     "explanation": "正确运行输出为：7:10。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_8_45",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p8_q46",
@@ -10654,8 +10654,8 @@
     "explanation": "可点击前往「代码锻造坊」使用三阶脚手架与真实 JDK 27 编译运行验证。",
     "variantGroupId": "0a93d3a83452",
     "isExtension": false,
-    "kpId": "u4-c4",
-    "kpTitle": "抽象类（abstract） vs 接口（interface）"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q01",
@@ -10711,7 +10711,7 @@
     "variantGroupId": "852e6b8dcf73",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p9_q03",
@@ -10739,7 +10739,7 @@
     "variantGroupId": "8a7e9deb1017",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p9_q04",
@@ -10767,7 +10767,7 @@
     "variantGroupId": "dbc1240a7fb7",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p9_q05",
@@ -10823,7 +10823,7 @@
     "variantGroupId": "2b11527ef0ff",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p9_q07",
@@ -10850,8 +10850,8 @@
     "explanation": "本题表述错误 (×)。",
     "variantGroupId": "6bb3bbe6504c",
     "isExtension": false,
-    "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpId": "u2-c3",
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p9_q08",
@@ -10973,7 +10973,7 @@
     "variantGroupId": "img_9_11",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q12",
@@ -11011,7 +11011,7 @@
     "variantGroupId": "img_9_12",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q13",
@@ -11049,7 +11049,7 @@
     "variantGroupId": "img_9_13",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q14",
@@ -11087,7 +11087,7 @@
     "variantGroupId": "img_9_14",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q15",
@@ -11125,7 +11125,7 @@
     "variantGroupId": "img_9_15",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q16",
@@ -11163,7 +11163,7 @@
     "variantGroupId": "img_9_16",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q17",
@@ -11201,7 +11201,7 @@
     "variantGroupId": "img_9_17",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q18",
@@ -11239,7 +11239,7 @@
     "variantGroupId": "img_9_18",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "p9_q19",
@@ -11277,7 +11277,7 @@
     "variantGroupId": "img_9_19",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q20",
@@ -11315,7 +11315,7 @@
     "variantGroupId": "img_9_20",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q21",
@@ -11353,7 +11353,7 @@
     "variantGroupId": "img_9_21",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q22",
@@ -11391,7 +11391,7 @@
     "variantGroupId": "img_9_22",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q23",
@@ -11429,7 +11429,7 @@
     "variantGroupId": "img_9_23",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q24",
@@ -11467,7 +11467,7 @@
     "variantGroupId": "img_9_24",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q25",
@@ -11505,7 +11505,7 @@
     "variantGroupId": "img_9_25",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q26",
@@ -11543,7 +11543,7 @@
     "variantGroupId": "img_9_26",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q27",
@@ -11581,7 +11581,7 @@
     "variantGroupId": "img_9_27",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q28",
@@ -11619,7 +11619,7 @@
     "variantGroupId": "img_9_28",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q29",
@@ -11657,7 +11657,7 @@
     "variantGroupId": "img_9_29",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q30",
@@ -11695,7 +11695,7 @@
     "variantGroupId": "img_9_30",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "p9_q31",
@@ -11715,8 +11715,8 @@
     "explanation": "正确运行输出为：3。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_31",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q32",
@@ -11736,8 +11736,8 @@
     "explanation": "正确运行输出为：falsehello10。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_32",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q33",
@@ -11758,8 +11758,8 @@
     "explanation": "正确运行输出为：10:100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_33",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q34",
@@ -11779,8 +11779,8 @@
     "explanation": "正确运行输出为：369。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_34",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q35",
@@ -11800,8 +11800,8 @@
     "explanation": "正确运行输出为：50:100。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_35",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q36",
@@ -11821,8 +11821,8 @@
     "explanation": "正确运行输出为：10:15。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_36",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q37",
@@ -11842,8 +11842,8 @@
     "explanation": "正确运行输出为：100:88:188。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_37",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q38",
@@ -11863,8 +11863,8 @@
     "explanation": "正确运行输出为：10。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_38",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q39",
@@ -11884,8 +11884,8 @@
     "explanation": "正确运行输出为：121:121。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_39",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q40",
@@ -11905,8 +11905,8 @@
     "explanation": "正确运行输出为：10:20:20。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_40",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q41",
@@ -11926,8 +11926,8 @@
     "explanation": "正确运行输出为：18。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_41",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q42",
@@ -11947,8 +11947,8 @@
     "explanation": "正确运行输出为：10:18。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_42",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q43",
@@ -11968,8 +11968,8 @@
     "explanation": "正确运行输出为：8:8。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_43",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q44",
@@ -11989,8 +11989,8 @@
     "explanation": "正确运行输出为：D:C。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_44",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q45",
@@ -12010,8 +12010,8 @@
     "explanation": "正确运行输出为：4:0。建议在草稿纸上逐步记录变量值与方法调用栈。",
     "variantGroupId": "trace_9_45",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c7",
+    "kpTitle": "挑错题（83 题）与读程题（81 题）避坑指南"
   },
   {
     "id": "p9_q46",
@@ -12030,7 +12030,7 @@
     "variantGroupId": "2bc3893f94f2",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p9_q47",
@@ -12068,7 +12068,7 @@
     "variantGroupId": "8fdfd1d01fda",
     "isExtension": false,
     "kpId": "u1-c3",
-    "kpTitle": "源文件结构与 main 入口铁律"
+    "kpTitle": "源文件结构、main 入口铁律与基础输出"
   },
   {
     "id": "p10_q02",
@@ -12087,7 +12087,7 @@
     "variantGroupId": "9ea18806eeb6",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p10_q03",
@@ -12200,7 +12200,7 @@
     "variantGroupId": "3324bd570670",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p10_q08",
@@ -12307,8 +12307,8 @@
     "explanation": "正确答案：A。",
     "variantGroupId": "806861003428",
     "isExtension": false,
-    "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpId": "u2-c6",
+    "kpTitle": "方法定义、Scanner 输入与字符串转数值"
   },
   {
     "id": "p10_q11",
@@ -12344,7 +12344,7 @@
     "variantGroupId": "286f8bc48af6",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p10_q12",
@@ -12416,7 +12416,7 @@
     "variantGroupId": "486ea0a6749c",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p10_q14",
@@ -12451,8 +12451,8 @@
     "explanation": "正确答案：C。",
     "variantGroupId": "1d6d6038b74d",
     "isExtension": false,
-    "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpId": "u2-c2",
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p10_q15",
@@ -12488,7 +12488,7 @@
     "variantGroupId": "1a6d1cc56b25",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p10_q16",
@@ -12524,7 +12524,7 @@
     "variantGroupId": "4b20f17dc0fa",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p10_q17",
@@ -12719,8 +12719,8 @@
     "explanation": "本题表述错误。",
     "variantGroupId": "9dc650d7895c",
     "isExtension": false,
-    "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpId": "u2-c3",
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p10_q24",
@@ -12776,7 +12776,7 @@
     "variantGroupId": "08f7673d1b6a",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p10_q26",
@@ -12847,8 +12847,8 @@
     "explanation": "程序运行输出为：13。",
     "variantGroupId": "d4b59d64a1e0",
     "isExtension": false,
-    "kpId": "u6-c2",
-    "kpTitle": "String 不可变、常量池与 == vs equals()"
+    "kpId": "u6-c3",
+    "kpTitle": "String 常用方法与 StringBuffer / Builder"
   },
   {
     "id": "p10_q29",
@@ -12968,7 +12968,7 @@
     "variantGroupId": "51203c958e2a",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p11_q02",
@@ -13004,7 +13004,7 @@
     "variantGroupId": "03c27128b70e",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "p11_q03",
@@ -13040,7 +13040,7 @@
     "variantGroupId": "2462c06b9801",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p11_q04",
@@ -13076,7 +13076,7 @@
     "variantGroupId": "b4ef41ec0c5d",
     "isExtension": false,
     "kpId": "u1-c3",
-    "kpTitle": "源文件结构与 main 入口铁律"
+    "kpTitle": "源文件结构、main 入口铁律与基础输出"
   },
   {
     "id": "p11_q05",
@@ -13112,7 +13112,7 @@
     "variantGroupId": "fe79059d7091",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p11_q06",
@@ -13184,7 +13184,7 @@
     "variantGroupId": "e72c4b943517",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p11_q08",
@@ -13220,7 +13220,7 @@
     "variantGroupId": "990fed5176f4",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p11_q09",
@@ -13332,7 +13332,7 @@
     "variantGroupId": "adb723fff176",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "p11_q13",
@@ -13392,7 +13392,7 @@
     "variantGroupId": "e68cb30b7a14",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p11_q16",
@@ -13433,7 +13433,7 @@
     "variantGroupId": "0c258c9aced5",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p11_q18",
@@ -13478,7 +13478,7 @@
     "variantGroupId": "b42ba5b33053",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "p11_q20",
@@ -13554,7 +13554,7 @@
     "variantGroupId": "05afd3ce4739",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p11_q23",
@@ -13637,8 +13637,8 @@
     "explanation": "Thread.run() 默认空实现；通常通过继承 Thread 重写 run() 或实现 Runnable 接口定义线程任务。",
     "variantGroupId": "007b1918a412",
     "isExtension": false,
-    "kpId": "u4-c1",
-    "kpTitle": "继承 extends、Object 根类与 super"
+    "kpId": "u4-c6",
+    "kpTitle": "内部类、匿名内部类与线程 Runnable"
   },
   {
     "id": "p11_q26",
@@ -13666,7 +13666,7 @@
     "variantGroupId": "36ea28c98ce7",
     "isExtension": false,
     "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpTitle": "java.lang 自动导包、Unicode 与包装类"
   },
   {
     "id": "p11_q27",
@@ -13693,8 +13693,8 @@
     "explanation": "鼠标移动/拖动事件由 MouseMotionListener 处理，滚轮事件由 MouseWheelListener 处理，并非全由 MouseListener 处理。",
     "variantGroupId": "316124a5e468",
     "isExtension": false,
-    "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpId": "u12-c4",
+    "kpTitle": "Swing 事件监听机制与鼠标事件分工"
   },
   {
     "id": "p11_q28",
@@ -13898,7 +13898,7 @@
     "variantGroupId": "14fa356b248f",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p12_q03",
@@ -13934,7 +13934,7 @@
     "variantGroupId": "25ab1a8e0ab7",
     "isExtension": false,
     "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "p12_q04",
@@ -13970,7 +13970,7 @@
     "variantGroupId": "b8d21d58c1bb",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p12_q05",
@@ -14006,7 +14006,7 @@
     "variantGroupId": "990fed5176f4",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p12_q06",
@@ -14114,7 +14114,7 @@
     "variantGroupId": "6c5a99e3c410",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p12_q09",
@@ -14150,7 +14150,7 @@
     "variantGroupId": "1ae4a45ba03c",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p12_q10",
@@ -14186,7 +14186,7 @@
     "variantGroupId": "f6c4e730c13f",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p12_q11",
@@ -14206,7 +14206,7 @@
     "variantGroupId": "51203c958e2a",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "p12_q12",
@@ -14227,7 +14227,7 @@
     "variantGroupId": "adb723fff176",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "p12_q13",
@@ -14287,7 +14287,7 @@
     "variantGroupId": "e68cb30b7a14",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "p12_q16",
@@ -14328,7 +14328,7 @@
     "variantGroupId": "0c258c9aced5",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p12_q18",
@@ -14415,7 +14415,7 @@
     "variantGroupId": "3e2f1b3d464e",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p12_q22",
@@ -14443,7 +14443,7 @@
     "variantGroupId": "58bd9b2e8708",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "p12_q23",
@@ -14499,7 +14499,7 @@
     "variantGroupId": "f2aaa27d102a",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "p12_q25",
@@ -14734,7 +14734,7 @@
     "variantGroupId": "98c7d1486d14",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_fill_2",
@@ -14753,7 +14753,7 @@
     "variantGroupId": "23f507c69b8a",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_fill_3",
@@ -14772,7 +14772,7 @@
     "variantGroupId": "528d11ba479d",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_fill_4",
@@ -14791,7 +14791,7 @@
     "variantGroupId": "63611fce1a65",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_fill_5",
@@ -14866,7 +14866,7 @@
     "variantGroupId": "41754bafacf2",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_tf_3",
@@ -14893,8 +14893,8 @@
     "explanation": "本题答案：正确 (√)。",
     "variantGroupId": "aa04ead9bde2",
     "isExtension": false,
-    "kpId": "u1-c1",
-    "kpTitle": "Java 起源、特点与三大技术平台"
+    "kpId": "u1-c3",
+    "kpTitle": "源文件结构、main 入口铁律与基础输出"
   },
   {
     "id": "ut1_tf_4",
@@ -14921,8 +14921,8 @@
     "explanation": "本题答案：错误 (×)。",
     "variantGroupId": "8eb9890faf13",
     "isExtension": false,
-    "kpId": "u1-c1",
-    "kpTitle": "Java 起源、特点与三大技术平台"
+    "kpId": "u1-c3",
+    "kpTitle": "源文件结构、main 入口铁律与基础输出"
   },
   {
     "id": "ut1_tf_5",
@@ -14950,7 +14950,7 @@
     "variantGroupId": "aa025f607a2d",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_mcq_1",
@@ -14985,8 +14985,8 @@
     "explanation": "正确答案：D（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "59d5078dc97e",
     "isExtension": false,
-    "kpId": "u1-c1",
-    "kpTitle": "Java 起源、特点与三大技术平台"
+    "kpId": "u1-c4",
+    "kpTitle": "三种注释规范与编码习惯"
   },
   {
     "id": "ut1_mcq_2",
@@ -15058,7 +15058,7 @@
     "variantGroupId": "d10fdbd20208",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_mcq_4",
@@ -15094,7 +15094,7 @@
     "variantGroupId": "bc6ca6f45127",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut1_mcq_5",
@@ -15130,7 +15130,7 @@
     "variantGroupId": "77cb35989596",
     "isExtension": false,
     "kpId": "u1-c2",
-    "kpTitle": "JDK / JRE / JVM 与编译运行全流程"
+    "kpTitle": "JDK / JRE / JVM、环境变量与编译运行全流程"
   },
   {
     "id": "ut11_fill_1",
@@ -15149,7 +15149,7 @@
     "variantGroupId": "ea84be324322",
     "isExtension": false,
     "kpId": "u11-c1",
-    "kpTitle": "JDBC 驱动加载与连接获取"
+    "kpTitle": "JDBC 驱动加载、URL 格式与连接获取"
   },
   {
     "id": "ut11_fill_2",
@@ -15168,7 +15168,7 @@
     "variantGroupId": "64cf1501f1fa",
     "isExtension": false,
     "kpId": "u11-c1",
-    "kpTitle": "JDBC 驱动加载与连接获取"
+    "kpTitle": "JDBC 驱动加载、URL 格式与连接获取"
   },
   {
     "id": "ut11_fill_3",
@@ -15224,8 +15224,8 @@
     "explanation": "参考答案：BeanHandler（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "f298b780a98a",
     "isExtension": false,
-    "kpId": "u11-c3",
-    "kpTitle": "JDBC 事务控制与 DBUtils BeanHandler"
+    "kpId": "u11-c4",
+    "kpTitle": "DBUtils 与 ResultSetHandler 全家族"
   },
   {
     "id": "ut11_tf_1",
@@ -15253,7 +15253,7 @@
     "variantGroupId": "f929fed1591d",
     "isExtension": false,
     "kpId": "u11-c1",
-    "kpTitle": "JDBC 驱动加载与连接获取"
+    "kpTitle": "JDBC 驱动加载、URL 格式与连接获取"
   },
   {
     "id": "ut11_tf_2",
@@ -15508,8 +15508,8 @@
     "explanation": "正确答案：C（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "6d8eeef9354a",
     "isExtension": false,
-    "kpId": "u11-c3",
-    "kpTitle": "JDBC 事务控制与 DBUtils BeanHandler"
+    "kpId": "u11-c4",
+    "kpTitle": "DBUtils 与 ResultSetHandler 全家族"
   },
   {
     "id": "ut11_mcq_5",
@@ -15545,7 +15545,7 @@
     "variantGroupId": "448845e8c6b7",
     "isExtension": false,
     "kpId": "u11-c1",
-    "kpTitle": "JDBC 驱动加载与连接获取"
+    "kpTitle": "JDBC 驱动加载、URL 格式与连接获取"
   },
   {
     "id": "ut12_fill_1",
@@ -15602,7 +15602,7 @@
     "variantGroupId": "df5e4f59ea54",
     "isExtension": false,
     "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "ut12_fill_4",
@@ -15639,8 +15639,8 @@
     "explanation": "参考答案：事件源（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "1c51ca3f1c4c",
     "isExtension": false,
-    "kpId": "u12-c1",
-    "kpTitle": "Swing 规范、顶层容器与尺寸设置"
+    "kpId": "u12-c4",
+    "kpTitle": "Swing 事件监听机制与鼠标事件分工"
   },
   {
     "id": "ut12_tf_1",
@@ -15751,8 +15751,8 @@
     "explanation": "本题答案：正确 (√)。",
     "variantGroupId": "5ecb36739e21",
     "isExtension": false,
-    "kpId": "u12-c1",
-    "kpTitle": "Swing 规范、顶层容器与尺寸设置"
+    "kpId": "u12-c3",
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "ut12_tf_5",
@@ -15779,8 +15779,8 @@
     "explanation": "本题答案：错误 (×)。",
     "variantGroupId": "387eaac950b5",
     "isExtension": false,
-    "kpId": "u12-c1",
-    "kpTitle": "Swing 规范、顶层容器与尺寸设置"
+    "kpId": "u12-c3",
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "ut12_mcq_1",
@@ -15815,8 +15815,8 @@
     "explanation": "正确答案：D（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "239ebf455b6b",
     "isExtension": false,
-    "kpId": "u12-c1",
-    "kpTitle": "Swing 规范、顶层容器与尺寸设置"
+    "kpId": "u12-c3",
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "ut12_mcq_2",
@@ -15851,8 +15851,8 @@
     "explanation": "正确答案：C（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "41ba6ed9bb7b",
     "isExtension": false,
-    "kpId": "u12-c1",
-    "kpTitle": "Swing 规范、顶层容器与尺寸设置"
+    "kpId": "u12-c4",
+    "kpTitle": "Swing 事件监听机制与鼠标事件分工"
   },
   {
     "id": "ut12_mcq_3",
@@ -15887,8 +15887,8 @@
     "explanation": "正确答案：D（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "fed9bfe3f90b",
     "isExtension": false,
-    "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpId": "u12-c4",
+    "kpTitle": "Swing 事件监听机制与鼠标事件分工"
   },
   {
     "id": "ut12_mcq_4",
@@ -15960,7 +15960,7 @@
     "variantGroupId": "98fbba3fb3dc",
     "isExtension": false,
     "kpId": "u12-c3",
-    "kpTitle": "常用组件与事件监听三要素"
+    "kpTitle": "Swing 常用基本组件大全"
   },
   {
     "id": "ut2_fill_1",
@@ -15998,7 +15998,7 @@
     "variantGroupId": "c1c7202a75d8",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "ut2_fill_3",
@@ -16017,7 +16017,7 @@
     "variantGroupId": "b5b67d90592b",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "ut2_fill_4",
@@ -16036,7 +16036,7 @@
     "variantGroupId": "2360a2e20155",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "ut2_fill_5",
@@ -16083,7 +16083,7 @@
     "variantGroupId": "9015f412b169",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "ut2_tf_2",
@@ -16139,7 +16139,7 @@
     "variantGroupId": "bed57eb7978e",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "ut2_tf_4",
@@ -16231,7 +16231,7 @@
     "variantGroupId": "76c919b1c4d1",
     "isExtension": false,
     "kpId": "u2-c1",
-    "kpTitle": "标识符、关键字、注释与导包"
+    "kpTitle": "标识符、关键字、保留字与导包"
   },
   {
     "id": "ut2_mcq_2",
@@ -16267,7 +16267,7 @@
     "variantGroupId": "9a8fd50ef384",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "ut2_mcq_3",
@@ -16303,7 +16303,7 @@
     "variantGroupId": "37fdb9727c24",
     "isExtension": false,
     "kpId": "u2-c3",
-    "kpTitle": "运算符高频陷阱与表达式求值"
+    "kpTitle": "运算符优先级、自增追踪与表达式陷阱"
   },
   {
     "id": "ut2_mcq_4",
@@ -16339,7 +16339,7 @@
     "variantGroupId": "e5d9bcda5870",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "ut2_mcq_5",
@@ -16375,7 +16375,7 @@
     "variantGroupId": "da556b63275e",
     "isExtension": false,
     "kpId": "u2-c2",
-    "kpTitle": "8 大基本数据类型与类型转换"
+    "kpTitle": "8 大基本数据类型、引用类型与转换"
   },
   {
     "id": "ut3_fill_1",
@@ -16469,8 +16469,8 @@
     "explanation": "参考答案：this（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "4059eab1f676",
     "isExtension": false,
-    "kpId": "u3-c4",
-    "kpTitle": "this 引用与 static 静态成员"
+    "kpId": "u3-c1",
+    "kpTitle": "类与对象、栈/堆内存与参数传递"
   },
   {
     "id": "ut3_tf_1",
@@ -16525,8 +16525,8 @@
     "explanation": "本题答案：正确 (√)。",
     "variantGroupId": "d4600be879d9",
     "isExtension": false,
-    "kpId": "u3-c2",
-    "kpTitle": "封装、private 与四大访问控制符"
+    "kpId": "u3-c1",
+    "kpTitle": "类与对象、栈/堆内存与参数传递"
   },
   {
     "id": "ut3_tf_3",
@@ -16645,8 +16645,8 @@
     "explanation": "正确答案：C（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "f3876706d4d2",
     "isExtension": false,
-    "kpId": "u3-c3",
-    "kpTitle": "构造方法与方法重载（Overload）"
+    "kpId": "u3-c1",
+    "kpTitle": "类与对象、栈/堆内存与参数传递"
   },
   {
     "id": "ut3_mcq_2",
@@ -16885,7 +16885,7 @@
     "variantGroupId": "eff1fab28f11",
     "isExtension": false,
     "kpId": "u4-c5",
-    "kpTitle": "多态、动态绑定与类型转型"
+    "kpTitle": "多态、动态绑定与对象类型转型"
   },
   {
     "id": "ut4_tf_1",
@@ -16997,7 +16997,7 @@
     "variantGroupId": "c26c30f211bd",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "ut4_tf_5",
@@ -17025,7 +17025,7 @@
     "variantGroupId": "ccaba1578df2",
     "isExtension": false,
     "kpId": "u4-c3",
-    "kpTitle": "final 关键字三大封锁规则"
+    "kpTitle": "final 规则与修饰符混用禁区"
   },
   {
     "id": "ut4_mcq_1",
@@ -17224,7 +17224,7 @@
     "variantGroupId": "3bf546c8309a",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_fill_2",
@@ -17243,7 +17243,7 @@
     "variantGroupId": "b25d95046cdb",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_fill_3",
@@ -17261,8 +17261,8 @@
     "explanation": "参考答案：编译时（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "f531a74a35cb",
     "isExtension": false,
-    "kpId": "u5-c2",
-    "kpTitle": "try-catch-finally 执行与顺序铁律"
+    "kpId": "u5-c1",
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_fill_4",
@@ -17328,7 +17328,7 @@
     "variantGroupId": "67245b1ba92b",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_tf_2",
@@ -17356,7 +17356,7 @@
     "variantGroupId": "801f207b601d",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_tf_3",
@@ -17440,7 +17440,7 @@
     "variantGroupId": "e9abef9f18fb",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_mcq_1",
@@ -17512,7 +17512,7 @@
     "variantGroupId": "91e518fbb0ae",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_mcq_3",
@@ -17584,7 +17584,7 @@
     "variantGroupId": "bab10c64fb22",
     "isExtension": false,
     "kpId": "u5-c1",
-    "kpTitle": "Throwable 家族与常见运行时异常"
+    "kpTitle": "Throwable 家族与受检/运行时异常"
   },
   {
     "id": "ut5_mcq_5",
@@ -17638,8 +17638,8 @@
     "explanation": "参考答案：长度（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "e5c26550dd81",
     "isExtension": false,
-    "kpId": "u6-c2",
-    "kpTitle": "String 不可变、常量池与 == vs equals()"
+    "kpId": "u6-c3",
+    "kpTitle": "String 常用方法与 StringBuffer / Builder"
   },
   {
     "id": "ut6_fill_2",
@@ -17676,8 +17676,8 @@
     "explanation": "参考答案：LocalDateTime（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "1a1eb761a0a1",
     "isExtension": false,
-    "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpId": "u6-c4",
+    "kpTitle": "Math、Random 与日期时间 API"
   },
   {
     "id": "ut6_fill_4",
@@ -17695,8 +17695,8 @@
     "explanation": "参考答案：Random（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "af61910d2797",
     "isExtension": false,
-    "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpId": "u6-c4",
+    "kpTitle": "Math、Random 与日期时间 API"
   },
   {
     "id": "ut6_fill_5",
@@ -17714,8 +17714,8 @@
     "explanation": "参考答案：格式化（来自《Java程序设计任务驱动教程》单元测试答案）。",
     "variantGroupId": "4cefc63793f5",
     "isExtension": false,
-    "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpId": "u6-c4",
+    "kpTitle": "Math、Random 与日期时间 API"
   },
   {
     "id": "ut6_tf_1",
@@ -17770,8 +17770,8 @@
     "explanation": "本题答案：错误 (×)。",
     "variantGroupId": "e6ee9ebf2c5d",
     "isExtension": false,
-    "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpId": "u6-c4",
+    "kpTitle": "Math、Random 与日期时间 API"
   },
   {
     "id": "ut6_tf_3",
@@ -17798,8 +17798,8 @@
     "explanation": "本题答案：正确 (√)。",
     "variantGroupId": "af765e83e87d",
     "isExtension": false,
-    "kpId": "u6-c1",
-    "kpTitle": "java.lang 自动导包、包装类与常用工具"
+    "kpId": "u6-c4",
+    "kpTitle": "Math、Random 与日期时间 API"
   },
   {
     "id": "ut6_tf_4",
@@ -18054,7 +18054,7 @@
     "variantGroupId": "293722e6c27a",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_fill_2",
@@ -18073,7 +18073,7 @@
     "variantGroupId": "18fcf288d39b",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "ut8_fill_3",
@@ -18111,7 +18111,7 @@
     "variantGroupId": "ee594d9eda37",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "ut8_fill_5",
@@ -18132,7 +18132,7 @@
     "variantGroupId": "7f4199e812f2",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_tf_1",
@@ -18160,7 +18160,7 @@
     "variantGroupId": "6d2e46f93430",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_tf_2",
@@ -18188,7 +18188,7 @@
     "variantGroupId": "299ad1f18255",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_tf_3",
@@ -18216,7 +18216,7 @@
     "variantGroupId": "b8fef03d66dd",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "ut8_tf_4",
@@ -18244,7 +18244,7 @@
     "variantGroupId": "65fad56504d2",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_tf_5",
@@ -18272,7 +18272,7 @@
     "variantGroupId": "931c9fc83f80",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_mcq_1",
@@ -18308,7 +18308,7 @@
     "variantGroupId": "1f250d0d575b",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_mcq_2",
@@ -18344,7 +18344,7 @@
     "variantGroupId": "3e319ee05592",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_mcq_3",
@@ -18416,7 +18416,7 @@
     "variantGroupId": "8e91dd07e090",
     "isExtension": false,
     "kpId": "u8-c2",
-    "kpTitle": "字节流（InputStream / OutputStream）"
+    "kpTitle": "字节流（InputStream / OutputStream）与缓冲"
   },
   {
     "id": "ut8_mcq_5",
@@ -18452,7 +18452,7 @@
     "variantGroupId": "381b20cae304",
     "isExtension": false,
     "kpId": "u8-c1",
-    "kpTitle": "java.io 包与 File 非流类"
+    "kpTitle": "java.io 包、流的概念与 File 非流类"
   },
   {
     "id": "ext1_q01",
@@ -18488,7 +18488,7 @@
     "variantGroupId": "ext1_q01",
     "isExtension": true,
     "kpId": "e1-c1",
-    "kpTitle": "ArrayList<E> 动态数组与长度三兄弟"
+    "kpTitle": "ArrayList<E> 动态数组、HashSet 与长度三兄弟"
   },
   {
     "id": "ext1_q02",
@@ -18552,7 +18552,7 @@
     "variantGroupId": "ext2_q01",
     "isExtension": true,
     "kpId": "e2-c1",
-    "kpTitle": "try-with-resources 自动关闭资源"
+    "kpTitle": "try-with-resources 与 Optional 防空"
   },
   {
     "id": "ext2_q02",
@@ -18588,7 +18588,7 @@
     "variantGroupId": "ext2_q02",
     "isExtension": true,
     "kpId": "e2-c2",
-    "kpTitle": "Lambda 表达式与 record 数据类"
+    "kpTitle": "Lambda、Stream 流水线与 record 数据类"
   },
   {
     "id": "ext3_q01",
@@ -18624,7 +18624,7 @@
     "variantGroupId": "ext3_q01",
     "isExtension": true,
     "kpId": "e3-c1",
-    "kpTitle": "5 秒破译 JDK 报错栈口诀"
+    "kpTitle": "5 秒破译 JDK 报错栈与调试清单"
   },
   {
     "id": "ext3_q02",
@@ -18645,6 +18645,6 @@
     "variantGroupId": "ext3_q02",
     "isExtension": true,
     "kpId": "e3-c2",
-    "kpTitle": "二分查找 O(log n) 核心前提"
+    "kpTitle": "二分查找 O(log n) 与双指针直觉"
   }
 ]

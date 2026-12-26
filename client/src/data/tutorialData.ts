@@ -51,6 +51,9 @@ export interface HelloChip {
   cnTag: string
   color: string
   desc: string
+  intro: string
+  role: string
+  usage: string
 }
 
 export interface HelloSlot {
@@ -60,13 +63,24 @@ export interface HelloSlot {
   hint: string
 }
 
+export type VarBoxId = 'int' | 'double' | 'char' | 'String' | 'boolean'
+
 export interface VarBoxDef {
-  id: 'int' | 'double' | 'char' | 'String' | 'boolean'
+  id: VarBoxId
   label: string
   short: string
   desc: string
   color: string
   initValue: string
+}
+
+export interface VarDragItem {
+  id: string
+  code: string
+  hintTag: string
+  target: VarBoxId
+  displayVal?: string
+  okMsg: string
 }
 
 export interface ForPartDef {
@@ -474,7 +488,7 @@ export const HELLO_TOKENS: HelloToken[] = [
   { text: ';', desc: '“英文句号”：告诉电脑这句话说完了！漏写或打成中文 ； 必报错。', color: 'text-rose-400' },
 ]
 
-// Step 3 guided drag-and-drop / click-to-place chips & slots
+// Step 3 guided drag-and-drop chips & slots (click shows tips above chip)
 export const HELLO_CHIPS: HelloChip[] = [
   {
     id: 'println',
@@ -482,6 +496,9 @@ export const HELLO_CHIPS: HelloChip[] = [
     cnTag: '打印并换行',
     color: 'text-cyan-300',
     desc: '“系统.输出.打印并换行”：把括号里的文字显示到屏幕上。',
+    intro: 'System（系统）+ .out（输出通道）+ .println（打印并换行）组成的输出口令。',
+    role: '把括号里的内容显示在控制台屏幕上，并自动换到下一行。',
+    usage: '写在 main 大括号内，后接 ("文字"); —— 注意英文双引号与末尾英文分号 ;。',
   },
   {
     id: 'class',
@@ -489,6 +506,9 @@ export const HELLO_CHIPS: HelloChip[] = [
     cnTag: '类（房子）',
     color: 'text-sky-400',
     desc: '“类（房子图纸）”：Java 所有代码都必须住在 class 房子里。',
+    intro: '读作“克拉丝”，意思是“类（代码的房子图纸）”。',
+    role: 'Java 规定所有代码不能露宿街头，必须住在 class 房子里。',
+    usage: '紧跟在 public 后、类名前，并用大括号 { } 围起整个类体。',
   },
   {
     id: 'main',
@@ -496,6 +516,9 @@ export const HELLO_CHIPS: HelloChip[] = [
     cnTag: '正门入口',
     color: 'text-emerald-400',
     desc: '“主入口正门”：无论写多少行，Java 永远从 main 里开跑。',
+    intro: '读作“梅恩”，意思是“主要的、程序检票正门”。',
+    role: '无论代码写多少行，Java 永远从 main 里的第一行开始执行。',
+    usage: '紧跟 public static void 后，后面必接 (String[] args) { ... }，全小写不可改名。',
   },
   {
     id: 'public',
@@ -503,6 +526,9 @@ export const HELLO_CHIPS: HelloChip[] = [
     cnTag: '公开的',
     color: 'text-sky-300',
     desc: '“公开的”：大门敞开，允许电脑从外面访问并运行它。',
+    intro: '读作“帕布利克”，意思是“公开的、对外可见”。',
+    role: '把程序大门敞开，让电脑/JVM 能从外部找到并运行它。',
+    usage: '写在 class 最前面，如 public class HelloJava；一个文件至多一个 public class。',
   },
   {
     id: 'psv',
@@ -510,6 +536,9 @@ export const HELLO_CHIPS: HelloChip[] = [
     cnTag: '入口三连词',
     color: 'text-purple-300',
     desc: 'main 正门的标准开场三件套：公开 + 无需造对象 + 不返回结果。',
+    intro: '程序入口的“固定开场三连词”（公开 + 静态 + 无返回值）。',
+    role: 'public 允许外部进入，static 无需先造对象即可启动，void 表示干完活不返回数据。',
+    usage: '固定写在 main 之前，零基础阶段当作标准口令整块记住：public static void main(...)。',
   },
   {
     id: 'hello',
@@ -517,6 +546,9 @@ export const HELLO_CHIPS: HelloChip[] = [
     cnTag: '房子名字',
     color: 'text-amber-300',
     desc: '你自己给房子起的名字（public class 要求和文件名一模一样）。',
+    intro: '你给这栋类房子起的英文名字（类名）。',
+    role: '标识程序的身份，编译和运行时电脑靠它定位文件。',
+    usage: '紧跟在 class 后，采用大驼峰命名；若是 public class，必须与 .java 文件名完全一致。',
   },
 ]
 
@@ -566,6 +598,90 @@ export const VAR_BOXES: VarBoxDef[] = [
   { id: 'String', label: 'String（文字盒）', short: '文字', desc: '双引号 " " 装任意长短的一句话。', color: '#a855f7', initValue: '"亚瑟"' },
   { id: 'boolean', label: 'boolean（开关盒）', short: '真假', desc: '只有 true（是）和 false（否）两种值。', color: '#fb7185', initValue: 'true' },
 ]
+
+export const VAR_DRAG_ITEMS: VarDragItem[] = [
+  {
+    id: 'v-999',
+    code: '999',
+    hintTag: '英雄血量',
+    target: 'int',
+    okMsg: '装入成功！999 是不带小数点的整数，稳稳放进 int 整数盒。',
+  },
+  {
+    id: 'v-div',
+    code: '5 / 2',
+    hintTag: '整数相除',
+    target: 'int',
+    displayVal: '2 (5/2)',
+    okMsg: '装入成功！两个整数相除 5 / 2 结果直接舍去小数得整数 2，期末高频考点！',
+  },
+  {
+    id: 'v-pi',
+    code: '3.14',
+    hintTag: '圆周率',
+    target: 'double',
+    okMsg: '装入成功！Java 小数默认是 double 双精度小数盒（放 float 须写 3.14f）。',
+  },
+  {
+    id: 'v-char',
+    code: "'A'",
+    hintTag: '单个等级字母',
+    target: 'char',
+    okMsg: "装入成功！英文单引号 '' 包着 1 个字符，正好放进 char 单字符盒。",
+  },
+  {
+    id: 'v-str-name',
+    code: '"亚瑟"',
+    hintTag: '英雄名字',
+    target: 'String',
+    okMsg: '装入成功！英文双引号 "" 包起来的一串文字，必须放进 String 文字盒。',
+  },
+  {
+    id: 'v-str-num',
+    code: '"100"',
+    hintTag: '带双引号的 100',
+    target: 'String',
+    okMsg: '太敏锐了！只要套了双引号 "100"，在 Java 里就是文字 String 而不是数字 int！',
+  },
+  {
+    id: 'v-bool',
+    code: 'false',
+    hintTag: '开关状态',
+    target: 'boolean',
+    okMsg: '装入成功！不带引号的 true / false 专属于 boolean 开关盒。',
+  },
+  {
+    id: 'v-str-a',
+    code: '"a"',
+    hintTag: '双引号里的 a',
+    target: 'String',
+    okMsg: '识破陷阱！哪怕里面只有 1 个字母，用了双引号 "a" 就一定是 String，不是 char！',
+  },
+]
+
+export function explainVarDropError(item: VarDragItem, wrongBoxId: VarBoxId): string {
+  if (item.id === 'v-pi' && wrongBoxId === 'int') {
+    return '放错啦！3.14 带有小数点，而 int 整数盒只能装整数，强行塞入会导致丢失精度报错！小数应放进 double 盒子。'
+  }
+  if (item.id === 'v-div' && wrongBoxId === 'double') {
+    return '常见陷阱！5 / 2 的两边都是整数，Java 整数相除会直接截断小数得到整数 2（想得到 2.5 必须写 5.0 / 2），所以它的结果类型是 int！'
+  }
+  if (item.id === 'v-str-num' && wrongBoxId === 'int') {
+    return '放错啦！"100" 外面套了双引号，在 Java 里属于 String 文字串而不是数字，int 整数盒拒收！'
+  }
+  if (item.id === 'v-str-a' && wrongBoxId === 'char') {
+    return '放错啦！char 单字符盒只认英文单引号 \'a\'；哪怕只有 1 个字母，用了双引号 "a" 也一定是 String 文字串！'
+  }
+  if (item.id === 'v-char' && wrongBoxId === 'String') {
+    return '放错啦！\'A\' 外面是英文单引号，属于 char 单字符；String 文字盒必须使用英文双引号 "A"！'
+  }
+  if (item.id === 'v-bool' && wrongBoxId === 'String') {
+    return '放错啦！false 没有加双引号，它是 Java 的布尔开关值 boolean，不是 String 文字串！'
+  }
+  const rightBox = VAR_BOXES.find(b => b.id === item.target)!
+  const wrongBox = VAR_BOXES.find(b => b.id === wrongBoxId)!
+  return `放错盒子啦！${item.code} 属于「${rightBox.short}（${rightBox.id}）」，而 ${wrongBox.label} 只能装「${wrongBox.short}」（如 ${wrongBox.initValue}），类型不匹配编译器会报错拒收！`
+}
 
 export const FOR_PARTS: ForPartDef[] = [
   {

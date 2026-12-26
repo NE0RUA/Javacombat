@@ -17,11 +17,14 @@ import {
   HELLO_CHIPS,
   HELLO_SLOTS,
   VAR_BOXES,
+  VAR_DRAG_ITEMS,
+  explainVarDropError,
   FOR_PARTS,
   COMPARE_OPS,
   GRAD_QUIZ,
   type VocabCategory,
   type HelloChip,
+  type VarBoxId,
   type ForPartDef,
 } from '../data/tutorialData'
 import ArenaCanvas, { type ArenaAnimEvent } from '../components/ArenaCanvas.vue'
@@ -40,6 +43,7 @@ function goStep(target: number) {
   stopForTimer()
   stopWhileTimer()
   stopCtrlTimer()
+  activeTipChipId.value = null
   step.value = clamped
   sfx.pageTurn()
 }
@@ -189,7 +193,7 @@ const activeSlotIdx = ref<number>(0)
 const dragOverSlot = ref<number | null>(null)
 const draggingChipId = ref<string | null>(null)
 const shakingSlot = ref<number | null>(null)
-const hoveredChip = ref<HelloChip | null>(null)
+const activeTipChipId = ref<string | null>(null)
 const s3Hint = ref('')
 
 const helloMsg = ref('你好，Java 世界！')
@@ -201,6 +205,15 @@ const helloDiag = ref<ErrorDiagnostic | null>(null)
 function getChip(id: string | null | undefined): HelloChip | undefined {
   if (!id) return undefined
   return HELLO_CHIPS.find(c => c.id === id)
+}
+
+function toggleChipTip(chipId: string) {
+  activeTipChipId.value = activeTipChipId.value === chipId ? null : chipId
+  sfx.tick()
+}
+
+function closeChipTip() {
+  activeTipChipId.value = null
 }
 
 const usedChipIds = computed(() => new Set(placedSlots.value.filter(Boolean) as string[]))
@@ -236,7 +249,7 @@ function tryPlaceChip(chipId: string, targetSlotIdx: number) {
     copy[targetSlotIdx] = chipId
     placedSlots.value = copy
     s3Hint.value = ''
-    hoveredChip.value = getChip(chipId) || null
+    activeTipChipId.value = null
     helloOutput.value = ''
     helloDiag.value = null
     syncNextActiveSlot()
@@ -255,9 +268,9 @@ function tryPlaceChip(chipId: string, targetSlotIdx: number) {
 
 function onChipDragStart(e: DragEvent, chipId: string) {
   draggingChipId.value = chipId
+  activeTipChipId.value = null
   e.dataTransfer?.setData('text/plain', chipId)
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
-  hoveredChip.value = getChip(chipId) || null
   sfx.tick()
 }
 
@@ -272,14 +285,6 @@ function onSlotDrop(e: DragEvent, slotIdx: number) {
   draggingChipId.value = null
   if (!chipId) return
   tryPlaceChip(chipId, slotIdx)
-}
-
-function placeChipIntoActiveSlot(chipId: string) {
-  const target = activeSlotIdx.value >= 0 && !placedSlots.value[activeSlotIdx.value]
-    ? activeSlotIdx.value
-    : placedSlots.value.findIndex(v => !v)
-  if (target < 0) return
-  tryPlaceChip(chipId, target)
 }
 
 function removePlacedSlot(slotIdx: number) {
@@ -302,7 +307,7 @@ function resetStep3Builder() {
   helloOutput.value = ''
   helloDiag.value = null
   helloPassed.value = false
-  hoveredChip.value = null
+  activeTipChipId.value = null
   sfx.tick()
 }
 
@@ -310,6 +315,7 @@ function autoFillStep3Builder() {
   placedSlots.value = HELLO_SLOTS.map(s => s.expectedId)
   activeSlotIdx.value = -1
   s3Hint.value = ''
+  activeTipChipId.value = null
   sfx.spell()
 }
 
@@ -442,27 +448,89 @@ function s4Cmd(cmd: 'right' | 'gem' | 'attack') {
 }
 
 // ---------- Step 5: 5-Type Variable Box Lab ----------
-const activeBox = ref<string>('int')
+// ---------- Step 5: 5-Type Variable Box Drag-and-Drop Lab ----------
+const activeBox = ref<VarBoxId>('int')
 const boxValues = ref<Record<string, string>>(
   Object.fromEntries(VAR_BOXES.map(b => [b.id, b.initValue])),
 )
 const boxFeedback = ref<{ ok: boolean; msg: string } | null>(null)
-const boxShake = ref(false)
 const boxFlash = ref('')
+const s5SortedIds = ref<string[]>([])
+const s5PlacedByBox = ref<Record<string, string[]>>({
+  int: [],
+  double: [],
+  char: [],
+  String: [],
+  boolean: [],
+})
+const s5DraggingId = ref<string | null>(null)
+const s5DragOverBox = ref<VarBoxId | null>(null)
+const s5ShakingBox = ref<VarBoxId | null>(null)
 
-function testPut(val: string, target: string, ok: boolean, msg: string) {
-  activeBox.value = target
-  boxFeedback.value = { ok, msg }
-  if (ok) {
-    boxValues.value = { ...boxValues.value, [target]: val }
-    boxFlash.value = target
-    sfx.gem()
-    window.setTimeout(() => { boxFlash.value = '' }, 500)
+const s5RemainingItems = computed(() =>
+  VAR_DRAG_ITEMS.filter(item => !s5SortedIds.value.includes(item.id)),
+)
+const s5AllSorted = computed(() => s5SortedIds.value.length === VAR_DRAG_ITEMS.length)
+
+function onVarDragStart(e: DragEvent, itemId: string) {
+  s5DraggingId.value = itemId
+  e.dataTransfer?.setData('text/plain', itemId)
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+  sfx.tick()
+}
+
+function onVarDragEnd() {
+  s5DraggingId.value = null
+  s5DragOverBox.value = null
+}
+
+function tryDropVarItem(itemId: string, boxId: VarBoxId) {
+  const item = VAR_DRAG_ITEMS.find(v => v.id === itemId)
+  if (!item || s5SortedIds.value.includes(item.id)) return
+  activeBox.value = boxId
+  if (item.target === boxId) {
+    s5SortedIds.value = [...s5SortedIds.value, item.id]
+    const shown = item.displayVal || item.code
+    s5PlacedByBox.value = {
+      ...s5PlacedByBox.value,
+      [boxId]: [...(s5PlacedByBox.value[boxId] || []), shown],
+    }
+    boxValues.value = { ...boxValues.value, [boxId]: shown }
+    boxFeedback.value = { ok: true, msg: item.okMsg }
+    boxFlash.value = boxId
+    if (s5SortedIds.value.length === VAR_DRAG_ITEMS.length) sfx.victory()
+    else sfx.gem()
+    window.setTimeout(() => {
+      if (boxFlash.value === boxId) boxFlash.value = ''
+    }, 520)
   } else {
+    boxFeedback.value = { ok: false, msg: explainVarDropError(item, boxId) }
+    s5ShakingBox.value = boxId
     sfx.error()
-    boxShake.value = true
-    window.setTimeout(() => { boxShake.value = false }, 420)
+    window.setTimeout(() => {
+      if (s5ShakingBox.value === boxId) s5ShakingBox.value = null
+    }, 450)
   }
+}
+
+function onVarBoxDrop(e: DragEvent, boxId: VarBoxId) {
+  const itemId = e.dataTransfer?.getData('text/plain') || s5DraggingId.value
+  s5DragOverBox.value = null
+  s5DraggingId.value = null
+  if (!itemId) return
+  tryDropVarItem(itemId, boxId)
+}
+
+function resetStep5Lab() {
+  s5SortedIds.value = []
+  s5PlacedByBox.value = { int: [], double: [], char: [], String: [], boolean: [] }
+  boxValues.value = Object.fromEntries(VAR_BOXES.map(b => [b.id, b.initValue]))
+  boxFeedback.value = null
+  s5DraggingId.value = null
+  s5DragOverBox.value = null
+  s5ShakingBox.value = null
+  boxFlash.value = ''
+  sfx.tick()
 }
 
 // ---------- Step 6: Interactive if / else if / else + Logic Gate Lab ----------
@@ -1097,13 +1165,13 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- Step 3: Apprentice Drag-and-Drop / Click-to-Place HelloJava Builder -->
-      <section v-else-if="step === 3" key="s3" class="jc-card p-6 space-y-4">
+      <section v-else-if="step === 3" key="s3" class="jc-card p-6 space-y-4 overflow-visible" @click="closeChipTip">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="text-lg font-extrabold flex items-center gap-2 text-white">
               <Hand class="w-5 h-5 text-amber-400" /> 第 3 步：像学徒积木一样，亲手拼出第一段真 Java！
             </h2>
-            <p class="text-xs jc-muted mt-1">先不偷看答案——把上方发光词片<strong>拖进下方空位</strong>（或直接单击自动填入），进位缩进与标点先由系统帮你补好。</p>
+            <p class="text-xs jc-muted mt-1">先不偷看答案——<strong>点击词片</strong>在上方弹出它的介绍 / 作用 / 用法；看懂后<strong>按住拖进下方空位</strong>，进位缩进与标点先由系统帮你补好。</p>
           </div>
           <div class="flex gap-2 shrink-0">
             <button class="jc-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1" @click="resetStep3Builder">
@@ -1127,30 +1195,68 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Top Draggable Glowing Token Tray -->
-        <div class="jc-card-subtle p-4 space-y-2.5">
-          <div class="text-[11px] jc-muted flex items-center justify-between">
-            <span>发光词片池（按住拖拽到下方槽位，或直接点击填入高亮空位）</span>
-            <span v-if="hoveredChip" class="text-sky-300 truncate max-w-[55%]">{{ hoveredChip.text }}：{{ hoveredChip.desc }}</span>
+        <div class="jc-card-subtle relative overflow-visible p-4 space-y-2.5">
+          <div class="text-[11px] jc-muted flex flex-wrap items-center justify-between gap-2">
+            <span>发光词片池（点击词片查看小 Tips，按住拖拽到下方槽位完成拼装）</span>
+            <span class="text-sky-300/90">不会放？点一下词片看「介绍 · 作用 · 用法」</span>
           </div>
 
-          <div v-if="availableChips.length" class="flex flex-wrap gap-2.5">
-            <button
+          <div v-if="availableChips.length" class="flex flex-wrap gap-2.5 pt-1">
+            <div
               v-for="chip in availableChips"
               :key="chip.id"
-              draggable="true"
-              class="px-3.5 py-2 rounded-xl border-2 bg-slate-950/90 text-left cursor-grab active:cursor-grabbing"
-              style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.2s var(--ease-ios), box-shadow 0.2s var(--ease-ios);"
-              :class="nextExpectedChipId === chip.id
-                ? 'border-amber-400 animate-guide-pulse shadow-[0_0_18px_rgba(255,159,10,0.28)]'
-                : 'border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5'"
-              @dragstart="onChipDragStart($event, chip.id)"
-              @dragend="onChipDragEnd"
-              @mouseenter="hoveredChip = chip"
-              @click="placeChipIntoActiveSlot(chip.id)"
+              class="relative inline-flex"
             >
-              <div class="font-mono text-xs sm:text-sm font-black" :class="chip.color">{{ chip.text }}</div>
-              <div class="text-[10px] jc-muted mt-0.5">{{ chip.cnTag }}</div>
-            </button>
+              <!-- Popover Tips directly ABOVE the clicked chip -->
+              <Transition name="pop-tip">
+                <div
+                  v-if="activeTipChipId === chip.id"
+                  class="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 z-40 w-64 sm:w-72 rounded-2xl border border-sky-400/55 bg-[#0d1220]/98 p-3.5 shadow-[0_14px_38px_rgba(0,0,0,0.7)] backdrop-blur-xl text-left"
+                  @click.stop
+                >
+                  <div class="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-white/10">
+                    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span class="font-mono text-xs font-black" :class="chip.color">{{ chip.text }}</span>
+                      <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">{{ chip.cnTag }}</span>
+                    </div>
+                    <button
+                      class="w-5 h-5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300 text-xs flex items-center justify-center shrink-0"
+                      title="关闭提示"
+                      @click.stop="closeChipTip"
+                    >×</button>
+                  </div>
+                  <div class="space-y-1.5 text-[11px] leading-relaxed text-slate-200">
+                    <div><span class="font-bold text-amber-300">📌 介绍：</span>{{ chip.intro }}</div>
+                    <div><span class="font-bold text-emerald-300">⚡ 作用：</span>{{ chip.role }}</div>
+                    <div><span class="font-bold text-sky-300">✍️ 用法：</span>{{ chip.usage }}</div>
+                  </div>
+                  <div class="mt-2 pt-1.5 border-t border-white/10 text-[10px] text-amber-200/85">
+                    按住下方词片拖入对应槽位即可放置
+                  </div>
+                  <!-- Caret arrow -->
+                  <span class="absolute top-full left-1/2 -translate-x-1/2 -mt-1.5 w-3 h-3 rotate-45 bg-[#0d1220] border-r border-b border-sky-400/55" />
+                </div>
+              </Transition>
+
+              <button
+                draggable="true"
+                class="px-3.5 py-2 rounded-xl border-2 bg-slate-950/90 text-left cursor-grab active:cursor-grabbing"
+                style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.2s var(--ease-ios), box-shadow 0.2s var(--ease-ios);"
+                :class="[
+                  activeTipChipId === chip.id
+                    ? 'border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.35)] -translate-y-0.5'
+                    : (nextExpectedChipId === chip.id
+                      ? 'border-amber-400 animate-guide-pulse shadow-[0_0_18px_rgba(255,159,10,0.28)]'
+                      : 'border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5'),
+                ]"
+                @dragstart="onChipDragStart($event, chip.id)"
+                @dragend="onChipDragEnd"
+                @click.stop="toggleChipTip(chip.id)"
+              >
+                <div class="font-mono text-xs sm:text-sm font-black" :class="chip.color">{{ chip.text }}</div>
+                <div class="text-[10px] jc-muted mt-0.5">{{ chip.cnTag }}</div>
+              </button>
+            </div>
           </div>
           <div v-else class="text-xs text-emerald-300 font-bold py-1">
             所有词片都放好啦！点击已放好的词片可以取回修改。
@@ -1381,48 +1487,96 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
-      <!-- Step 5: 5-Type Variable Box Lab + = vs == -->
+      <!-- Step 5: 5-Type Variable Box Drag-and-Drop Lab + = vs == -->
       <section v-else-if="step === 5" key="s5" class="jc-card p-6 space-y-5">
-        <div>
-          <h2 class="text-lg font-extrabold text-white">第 5 步：变量收纳盒（5 种最常用盒子 + 高频报错体验）</h2>
-          <p class="text-sm jc-muted mt-1">变量就是贴着标签的收纳盒，<strong>什么类型的盒子只能装对应的东西</strong>，装错编译器立刻弹回报错！</p>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-white">第 5 步：变量收纳盒（亲手拖入分类 + 高频报错体验）</h2>
+            <p class="text-sm jc-muted mt-1">变量就是贴着标签的收纳盒。把下方<strong>待收纳数据卡片拖进上方正确的盒子</strong>，装错会当场弹回并告诉你原因！</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-sky-500/15 border border-sky-500/35 text-sky-300">
+              已收纳 {{ s5SortedIds.length }} / {{ VAR_DRAG_ITEMS.length }}
+            </span>
+            <button class="jc-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1" @click="resetStep5Lab">
+              <RotateCcw class="w-3.5 h-3.5" /> 重置重练
+            </button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" :class="boxShake ? 'animate-shake' : ''">
+        <!-- 5 Drop-Target Variable Boxes -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <div
             v-for="b in VAR_BOXES"
             :key="b.id"
-            class="jc-card-subtle p-3.5 border-2"
-            style="transition: border-color 0.24s var(--ease-ios), box-shadow 0.28s var(--ease-ios);"
+            class="jc-card-subtle p-3.5 border-2 flex flex-col justify-between min-h-[146px]"
+            style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.24s var(--ease-ios), box-shadow 0.28s var(--ease-ios), background-color 0.2s var(--ease-ios);"
+            :class="[
+              s5ShakingBox === b.id ? 'animate-shake' : '',
+              s5DragOverBox === b.id ? 'scale-[1.04] border-dashed bg-sky-500/10' : '',
+            ]"
             :style="{
-              borderColor: activeBox === b.id ? b.color : 'var(--border-color)',
-              boxShadow: boxFlash === b.id ? `0 0 22px ${b.color}` : 'none',
+              borderColor: s5ShakingBox === b.id
+                ? '#fb7185'
+                : (s5DragOverBox === b.id || activeBox === b.id ? b.color : 'var(--border-color)'),
+              boxShadow: boxFlash === b.id
+                ? `0 0 24px ${b.color}`
+                : (s5DragOverBox === b.id ? `0 0 18px ${b.color}55` : 'none'),
             }"
+            @dragover.prevent="s5DragOverBox = b.id"
+            @dragleave="s5DragOverBox === b.id && (s5DragOverBox = null)"
+            @drop.prevent="onVarBoxDrop($event, b.id)"
           >
-            <div class="text-xs font-extrabold" :style="{ color: b.color }">{{ b.label }}</div>
-            <div class="my-2.5 py-2 rounded-lg bg-slate-950/80 text-center font-mono text-sm font-black text-white border border-white/10">
-              {{ boxValues[b.id] }}
+            <div>
+              <div class="text-xs font-extrabold" :style="{ color: b.color }">{{ b.label }}</div>
+              <div class="my-2 py-2 rounded-lg bg-slate-950/80 text-center font-mono text-sm font-black text-white border border-white/10">
+                {{ boxValues[b.id] }}
+              </div>
+              <div v-if="s5PlacedByBox[b.id]?.length" class="flex flex-wrap gap-1 mb-1.5">
+                <span
+                  v-for="(pv, pi) in s5PlacedByBox[b.id]"
+                  :key="pi"
+                  class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                >✓ {{ pv }}</span>
+              </div>
             </div>
             <p class="text-[11px] jc-muted leading-snug">{{ b.desc }}</p>
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-2">
-          <button class="jc-btn-secondary px-3 py-2 text-xs font-mono" @click="testPut('999', 'int', true, '装入成功！999 是整数，稳稳放进 int 盒子。')">int hp = 999;</button>
-          <button class="jc-btn-secondary px-3 py-2 text-xs font-mono" @click="testPut('false', 'boolean', true, '装入成功！开关盒 boolean 专门存 true / false。')">boolean hasKey = false;</button>
-          <button class="jc-btn-secondary px-3 py-2 text-xs font-mono" @click="testPut('2', 'int', true, '装入成功！两个整数相除 5 / 2 = 2（小数直接舍去），期末高频考点！')">int r = 5 / 2;</button>
-          <button class="jc-btn-secondary px-3 py-2 text-xs font-mono text-rose-200" @click="testPut('3.14', 'double', false, '弹回报错！小数默认是 double，放进 float 必须加 f：3.14f！')">float pi = 3.14;</button>
-          <button class="jc-btn-secondary px-3 py-2 text-xs font-mono text-rose-200" @click="testPut('a', 'char', false, '弹回报错！双引号 &quot;a&quot; 是 String，char 必须用单引号 \'a\'！')">char ch = "a";</button>
-          <button class="jc-btn-secondary px-3 py-2 text-xs font-mono text-rose-200" @click="testPut('100', 'int', false, '弹回报错！加了双引号的 &quot;100&quot; 是文字而不是数字，不能装进 int 盒子！')">int x = "100";</button>
+        <!-- Bottom Draggable Options Tray -->
+        <div class="jc-card-subtle p-4 space-y-2.5">
+          <div class="text-[11px] jc-muted flex flex-wrap items-center justify-between gap-2">
+            <span>待收纳的数据卡片 — 按住拖入上方对应盒子</span>
+          </div>
+
+          <div v-if="!s5AllSorted" class="flex flex-wrap gap-2.5">
+            <button
+              v-for="item in s5RemainingItems"
+              :key="item.id"
+              draggable="true"
+              class="px-3.5 py-2.5 rounded-xl border-2 bg-slate-950/90 text-left cursor-grab active:cursor-grabbing border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5"
+              style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.2s var(--ease-ios), box-shadow 0.2s var(--ease-ios);"
+              @dragstart="onVarDragStart($event, item.id)"
+              @dragend="onVarDragEnd"
+            >
+              <div class="font-mono text-sm font-black text-white">{{ item.code }}</div>
+              <div class="text-[10px] jc-muted mt-0.5">{{ item.hintTag }}</div>
+            </button>
+          </div>
+          <div v-else class="py-2 text-sm font-extrabold text-emerald-300 flex items-center gap-2">
+            <CheckCircle2 class="w-4 h-4" />
+            <span>全部 8 张数据卡片都分类收纳正确！你已经避开了 Java 期末最高频的类型陷阱！</span>
+          </div>
         </div>
 
         <div
           v-if="boxFeedback"
-          class="p-3.5 rounded-xl border text-sm font-semibold animate-pop flex items-center gap-2"
+          class="p-3.5 rounded-xl border text-sm font-semibold animate-pop flex items-start gap-2"
           :class="boxFeedback.ok ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-rose-500/15 border-rose-500/40 text-rose-300'"
         >
-          <CheckCircle2 v-if="boxFeedback.ok" class="w-4 h-4 shrink-0" />
-          <XCircle v-else class="w-4 h-4 shrink-0" />
+          <CheckCircle2 v-if="boxFeedback.ok" class="w-4 h-4 shrink-0 mt-0.5" />
+          <XCircle v-else class="w-4 h-4 shrink-0 mt-0.5" />
           <span>{{ boxFeedback.msg }}</span>
         </div>
 
@@ -1740,3 +1894,22 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.pop-tip-enter-active {
+  transition: opacity 0.2s var(--ease-ios), transform 0.26s var(--ease-ios-spring);
+}
+.pop-tip-leave-active {
+  transition: opacity 0.16s var(--ease-ios), transform 0.16s var(--ease-ios);
+}
+.pop-tip-enter-from,
+.pop-tip-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.92);
+}
+.pop-tip-enter-to,
+.pop-tip-leave-from {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+</style>

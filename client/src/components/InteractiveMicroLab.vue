@@ -11,7 +11,7 @@ const props = defineProps<{
 
 const labMode = computed(() => {
   const id = props.card.id || ''
-  if (id === 'u2-c1' || id === 'u2-c2' || id === 'u2-c3') return 'types_ops'
+  if (id === 'u2-c1' || id === 'u2-c2' || id === 'u2-c3' || id === 'u2-c6') return 'types_ops'
   if (id === 'u2-c4') return 'control_flow'
   if (id === 'e3-c2') return 'binary_search'
   return props.card.diagramType || 'jvm_flow'
@@ -349,7 +349,7 @@ watch(() => props.card.id, (id) => {
   stopAuto()
   if (id === 'u2-c1') typeTab.value = 'ident'
   else if (id === 'u2-c2') typeTab.value = 'types'
-  else if (id === 'u2-c3') typeTab.value = 'ops'
+  else if (id === 'u2-c3' || id === 'u2-c6') typeTab.value = 'ops'
 }, { immediate: true })
 </script>
 
