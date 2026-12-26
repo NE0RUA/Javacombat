@@ -1,0 +1,932 @@
+[
+  {
+    "id": "arena-1-1",
+    "unitId": 1,
+    "order": 1,
+    "title": "初火传送门",
+    "subtitle": "输出咒语与基础移动",
+    "difficulty": 1,
+    "xp": 80,
+    "optimalLines": 8,
+    "goal": "输出欢迎语，向右走 3 步收集宝石并抵达金色传送门。",
+    "grid": [
+      "#######",
+      "#S.*.*G",
+      "#######"
+    ],
+    "doors": [],
+    "enemies": [],
+    "hints": [
+      "Java 每条语句结尾都必须加上英文分号 ;",
+      "使用 hero.moveRight(); 向右走，hero.collectGem(); 拾取脚下宝石。"
+    ],
+    "starterCode": "public class HeroAction {\n    public void run(Hero hero) {\n        System.out.println(\"欢迎进入Java 世界！\");\n        hero.moveRight();\n        // TODO: 继续向右移动并收集宝石直到终点 G\n    }\n}",
+    "solutionCode": "public class HeroAction {\n    public void run(Hero hero) {\n        System.out.println(\"欢迎进入Java 世界！\");\n        hero.moveRight();\n        hero.moveRight();\n        hero.collectGem();\n        hero.moveRight();\n        hero.moveRight();\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "a1b1",
+          "code": "System.out.println(\"欢迎进入Java 世界！\");",
+          "display": "System.out.println(\"____\");",
+          "indent": 2,
+          "blankAnswer": "欢迎进入Java 世界！",
+          "distractor": false
+        },
+        {
+          "id": "a1b2",
+          "code": "hero.moveRight(2);",
+          "display": "hero.moveRight(____);",
+          "indent": 2,
+          "blankAnswer": "2",
+          "distractor": false
+        },
+        {
+          "id": "a1b3",
+          "code": "hero.collectGem();",
+          "display": "hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a1b4",
+          "code": "hero.moveRight(2);",
+          "display": "hero.moveRight(2);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a1b5",
+          "code": "hero.collectGem();",
+          "display": "hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a1b6",
+          "code": "hero.moveRight();",
+          "display": "hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "a1d1",
+          "code": "hero.moveRight()",
+          "display": "hero.moveRight()",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "缺少语句末尾英文分号 ;"
+        }
+      ],
+      "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-1-2",
+    "unitId": 1,
+    "order": 2,
+    "title": "编译符文阵",
+    "subtitle": "绕过障碍并击败史莱姆",
+    "difficulty": 1,
+    "xp": 90,
+    "optimalLines": 10,
+    "goal": "向上绕过墙壁，收集宝石，击败史莱姆守卫并进入传送门。",
+    "grid": [
+      "#######",
+      "#..*E.#",
+      "#S.#..G",
+      "#######"
+    ],
+    "doors": [],
+    "enemies": [
+      {
+        "x": 4,
+        "y": 1,
+        "name": "语法史莱姆",
+        "hp": 1,
+        "kind": "slime"
+      }
+    ],
+    "hints": [
+      "使用 hero.moveUp() / hero.moveDown() / hero.moveRight() 控制方向。",
+      "走到史莱姆相邻格子时调用 hero.attack(); 即可消灭它！"
+    ],
+    "starterCode": "public class HeroAction {\n    public void run(Hero hero) {\n        // 先向上走绕过墙壁\n        hero.moveUp();\n        hero.moveRight(2);\n        // TODO: 捡宝石、消灭史莱姆、到达终点 G\n    }\n}",
+    "solutionCode": "public class HeroAction {\n    public void run(Hero hero) {\n        hero.moveUp();\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.attack(\"right\");\n        hero.moveRight(2);\n        hero.moveDown();\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "a2b1",
+          "code": "hero.moveUp();",
+          "display": "hero.moveUp();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a2b2",
+          "code": "hero.moveRight(2);",
+          "display": "hero.moveRight(2);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a2b3",
+          "code": "hero.collectGem();",
+          "display": "hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a2b4",
+          "code": "hero.attack(\"right\");",
+          "display": "hero.attack(\"____\");",
+          "indent": 2,
+          "blankAnswer": "right",
+          "distractor": false
+        },
+        {
+          "id": "a2b5",
+          "code": "hero.moveRight(2);",
+          "display": "hero.moveRight(2);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a2b6",
+          "code": "hero.moveDown();",
+          "display": "hero.moveDown();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "a2b7",
+          "code": "hero.moveRight();",
+          "display": "hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "a2d1",
+          "code": "hero.attack('right');",
+          "display": "hero.attack('right');",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "Java 字符串必须用双引号 \"...\"，单引号只能放单个 char！"
+        }
+      ],
+      "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-2-1",
+    "unitId": 2,
+    "order": 1,
+    "title": "回文密门",
+    "subtitle": "变量运算与 if-else 判断",
+    "difficulty": 1,
+    "xp": 100,
+    "optimalLines": 14,
+    "goal": "用整除 / 和取余 % 拆解数字 1221，判断是回文数后调用 hero.unlockDoor(1221) 开启密门并通关。",
+    "grid": [
+      "#######",
+      "#S..D*G",
+      "#######"
+    ],
+    "doors": [
+      {
+        "x": 4,
+        "y": 1,
+        "code": 1221
+      }
+    ],
+    "enemies": [],
+    "hints": [
+      "千位: n / 1000，百位: (n / 100) % 10，十位: (n / 10) % 10，个位: n % 10。",
+      "整数除法 5/2 结果是 2，这是期末高频判断题考点！"
+    ],
+    "starterCode": "public class HeroAction {\n    public void run(Hero hero) {\n        int n = 1221;\n        int qian = n / 1000;\n        int bai = (n / 100) % 10;\n        int shi = (n / 10) % 10;\n        int ge = n % 10;\n        hero.logVar(\"n\", n);\n        // TODO: 用 if 判断 qian == ge && bai == shi，成立则解锁密门并走到终点\n        hero.moveRight(2);\n    }\n}",
+    "solutionCode": "public class HeroAction {\n    public void run(Hero hero) {\n        int n = 1221;\n        int qian = n / 1000;\n        int bai = (n / 100) % 10;\n        int shi = (n / 10) % 10;\n        int ge = n % 10;\n        hero.logVar(\"qian\", qian);\n        hero.logVar(\"ge\", ge);\n        hero.moveRight(2);\n        if (qian == ge && bai == shi) {\n            hero.unlockDoor(n);\n            hero.say(\"回文数验证通过!\");\n        }\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "b21_1",
+          "code": "int n = 1221;",
+          "display": "int n = 1221;",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b21_2",
+          "code": "int qian = n / 1000; int ge = n % 10;",
+          "display": "int qian = n / 1000; int ge = n % ____;",
+          "indent": 2,
+          "blankAnswer": "10",
+          "distractor": false
+        },
+        {
+          "id": "b21_3",
+          "code": "hero.moveRight(2);",
+          "display": "hero.moveRight(2);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b21_4",
+          "code": "if (qian == ge) { hero.unlockDoor(n); }",
+          "display": "if (qian ____ ge) { hero.unlockDoor(n); }",
+          "indent": 2,
+          "blankAnswer": "==",
+          "distractor": false
+        },
+        {
+          "id": "b21_5",
+          "code": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "display": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "d21_1",
+          "code": "if (qian = ge) { hero.unlockDoor(n); }",
+          "display": "if (qian = ge) { hero.unlockDoor(n); }",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "判断相等必须用双等号 ==，单等号 = 是赋值！"
+        }
+      ],
+      "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-2-2",
+    "unitId": 2,
+    "order": 2,
+    "title": "循环长廊",
+    "subtitle": "for 循环连斩与宝石收割",
+    "difficulty": 2,
+    "xp": 110,
+    "optimalLines": 9,
+    "goal": "用 for 循环走完长廊，收集全部 4 颗宝石并抵达终点（<= 9 行获三星）。",
+    "grid": [
+      "########",
+      "#S****G#",
+      "########"
+    ],
+    "doors": [],
+    "enemies": [],
+    "hints": [
+      "重复执行 4 次：向右一步 → collectGem()。",
+      "使用 hero.logVar(\"i\", i); 可以在右侧实时观察循环变量变化！"
+    ],
+    "starterCode": "public class HeroAction {\n    public void run(Hero hero) {\n        for (int i = 0; i < 4; i++) {\n            hero.logVar(\"i\", i);\n            // TODO: 向右移动并收集宝石\n        }\n        hero.moveRight();\n    }\n}",
+    "solutionCode": "public class HeroAction {\n    public void run(Hero hero) {\n        for (int i = 0; i < 4; i++) {\n            hero.logVar(\"i\", i);\n            hero.moveRight();\n            hero.collectGem();\n        }\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "b22_1",
+          "code": "for (int i = 0; i < 4; i++) {",
+          "display": "for (int i = 0; i < ____; i++) {",
+          "indent": 2,
+          "blankAnswer": "4",
+          "distractor": false
+        },
+        {
+          "id": "b22_2",
+          "code": "    hero.moveRight();",
+          "display": "hero.moveRight();",
+          "indent": 3,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b22_3",
+          "code": "    hero.collectGem();",
+          "display": "hero.collectGem();",
+          "indent": 3,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b22_4",
+          "code": "}",
+          "display": "}",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b22_5",
+          "code": "hero.moveRight();",
+          "display": "hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "d22_1",
+          "code": "for (int i = 0; i <= 4; i++) {",
+          "display": "for (int i = 0; i <= 4; i++) {",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "0 到 4（含）会循环 5 次，导致多走一步撞墙！"
+        }
+      ],
+      "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-2-3",
+    "unitId": 2,
+    "order": 3,
+    "title": "二维方阵扫荡",
+    "subtitle": "数组与嵌套循环感知",
+    "difficulty": 2,
+    "xp": 120,
+    "optimalLines": 15,
+    "goal": "用二维数组思维结合 while/for 循环按蛇形路线收割宝石并抵达右下角终点。",
+    "grid": [
+      "#######",
+      "#S***##",
+      "#..*.##",
+      "#..**G#",
+      "#######"
+    ],
+    "doors": [],
+    "enemies": [],
+    "hints": [
+      "复习考点：int[] a, b[]; 表示 a 是一维数组，b 是二维数组。",
+      "先横向扫 3 格，下移 2 格，再收集终点前宝石。"
+    ],
+    "starterCode": "public class HeroAction {\n    public void run(Hero hero) {\n        int[][] counts = {{1, 1, 1}, {0, 0, 1}};\n        hero.logVar(\"rows\", counts.length);\n        hero.logVar(\"cols\", counts[0].length);\n        // TODO: 用 for 循环收集上方 3 颗宝石，向下收集后抵达 G\n    }\n}",
+    "solutionCode": "public class HeroAction {\n    public void run(Hero hero) {\n        int[][] counts = {{1, 1, 1}, {0, 0, 1}};\n        hero.logVar(\"rows\", counts.length);\n        hero.logVar(\"cols\", counts[0].length);\n        for (int i = 0; i < 3; i++) {\n            hero.moveRight();\n            hero.collectGem();\n        }\n        hero.moveDown();\n        hero.moveLeft();\n        hero.collectGem();\n        hero.moveDown();\n        hero.collectGem();\n        hero.moveRight();\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "b23_1",
+          "code": "for (int i = 0; i < 3; i++) { hero.moveRight(); hero.collectGem(); }",
+          "display": "for (int i = 0; i < ____; i++) { hero.moveRight(); hero.collectGem(); }",
+          "indent": 2,
+          "blankAnswer": "3",
+          "distractor": false
+        },
+        {
+          "id": "b23_2",
+          "code": "hero.moveDown(); hero.moveLeft(); hero.collectGem();",
+          "display": "hero.moveDown(); hero.moveLeft(); hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b23_3",
+          "code": "hero.moveDown(); hero.collectGem();",
+          "display": "hero.moveDown(); hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b23_4",
+          "code": "hero.moveRight(); hero.collectGem(); hero.moveRight();",
+          "display": "hero.moveRight(); hero.collectGem(); hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "d23_1",
+          "code": "int len = counts.length();",
+          "display": "int len = counts.length();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "数组的 length 是属性不是方法，不要加括号 ()！String 才是 length()。"
+        }
+      ],
+      "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-3-1",
+    "unitId": 3,
+    "order": 1,
+    "title": "锻造战士类",
+    "subtitle": "类、属性、构造方法与 this",
+    "difficulty": 2,
+    "xp": 130,
+    "optimalLines": 22,
+    "goal": "定义 Warrior 类（含 name、power 属性与构造方法），实例化对象并让英雄借助战士之力击败守卫通关。",
+    "grid": [
+      "#######",
+      "#S.*EG#",
+      "#######"
+    ],
+    "doors": [],
+    "enemies": [
+      {
+        "x": 4,
+        "y": 1,
+        "name": "铁甲傀儡",
+        "hp": 2,
+        "kind": "golem"
+      }
+    ],
+    "hints": [
+      "构造方法名必须与类名完全相同，且没有返回值类型（连 void 也不能写）。",
+      "使用 this.name = name; 区分成员变量与形参。"
+    ],
+    "starterCode": "class Warrior {\n    String name;\n    int power;\n    Warrior(String name, int power) {\n        this.name = name;\n        this.power = power;\n    }\n    void charge(Hero hero) {\n        hero.say(name + \" 冲锋! 攻击力=\" + power);\n        for (int i = 0; i < power; i++) {\n            hero.attack(\"right\");\n        }\n    }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        hero.moveRight(2);\n        hero.collectGem();\n        // TODO: 用 new 创建 Warrior 对象并调用 charge(hero)\n        hero.moveRight(2);\n    }\n}",
+    "solutionCode": "class Warrior {\n    String name;\n    int power;\n    Warrior(String name, int power) {\n        this.name = name;\n        this.power = power;\n    }\n    void charge(Hero hero) {\n        hero.say(name + \" 冲锋! 攻击力=\" + power);\n        for (int i = 0; i < power; i++) {\n            hero.attack(\"right\");\n        }\n    }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        hero.moveRight(2);\n        hero.collectGem();\n        Warrior w = new Warrior(\"亚瑟\", 2);\n        w.charge(hero);\n        hero.moveRight(2);\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "b31_1",
+          "code": "Warrior w = new Warrior(\"亚瑟\", 2);",
+          "display": "Warrior w = ____ Warrior(\"亚瑟\", 2);",
+          "indent": 2,
+          "blankAnswer": "new",
+          "distractor": false
+        },
+        {
+          "id": "b31_2",
+          "code": "hero.moveRight(2); hero.collectGem();",
+          "display": "hero.moveRight(2); hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b31_3",
+          "code": "w.charge(hero);",
+          "display": "w.charge(hero);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b31_4",
+          "code": "hero.moveRight(2);",
+          "display": "hero.moveRight(2);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "d31_1",
+          "code": "Warrior w = Warrior(\"亚瑟\", 2);",
+          "display": "Warrior w = Warrior(\"亚瑟\", 2);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "Java 创建对象必须使用 new 关键字。"
+        }
+      ],
+      "wrapperPrefix": "class Warrior { String name; int power; Warrior(String n, int p) { this.name=n; this.power=p; } void charge(Hero h) { h.say(name); for(int i=0;i<power;i++) h.attack(\"right\"); } }\npublic class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-3-2",
+    "unitId": 3,
+    "order": 2,
+    "title": "皇家金库守卫",
+    "subtitle": "private 封装与安全存取款",
+    "difficulty": 2,
+    "xp": 130,
+    "optimalLines": 24,
+    "goal": "封装 VaultAccount（private balance），充值并查询余额作为密码开启金库密门。",
+    "grid": [
+      "#######",
+      "#S.*D*G",
+      "#######"
+    ],
+    "doors": [
+      {
+        "x": 4,
+        "y": 1,
+        "code": 150
+      }
+    ],
+    "enemies": [],
+    "hints": [
+      "将 balance 设为 private，只允许通过 deposit() / withdraw() 修改余额。",
+      "初始 100，存入 80，取出 30，最终余额 150 正好是门锁密码！"
+    ],
+    "starterCode": "class VaultAccount {\n    private int balance;\n    VaultAccount(int init) { this.balance = init; }\n    void deposit(int amt) { if (amt > 0) balance += amt; }\n    void withdraw(int amt) { if (amt > 0 && amt <= balance) balance -= amt; }\n    int getBalance() { return balance; }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        VaultAccount acc = new VaultAccount(100);\n        // TODO: 存入 80，取出 30，用余额开启密门\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "solutionCode": "class VaultAccount {\n    private int balance;\n    VaultAccount(int init) { this.balance = init; }\n    void deposit(int amt) { if (amt > 0) balance += amt; }\n    void withdraw(int amt) { if (amt > 0 && amt <= balance) balance -= amt; }\n    int getBalance() { return balance; }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        VaultAccount acc = new VaultAccount(100);\n        acc.deposit(80);\n        acc.withdraw(30);\n        hero.logVar(\"balance\", acc.getBalance());\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.unlockDoor(acc.getBalance());\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "b32_1",
+          "code": "VaultAccount acc = new VaultAccount(100);",
+          "display": "VaultAccount acc = new VaultAccount(100);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b32_2",
+          "code": "acc.deposit(80); acc.withdraw(30);",
+          "display": "acc.deposit(80); acc.withdraw(____);",
+          "indent": 2,
+          "blankAnswer": "30",
+          "distractor": false
+        },
+        {
+          "id": "b32_3",
+          "code": "hero.moveRight(2); hero.collectGem();",
+          "display": "hero.moveRight(2); hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b32_4",
+          "code": "hero.unlockDoor(acc.getBalance());",
+          "display": "hero.unlockDoor(acc.____());",
+          "indent": 2,
+          "blankAnswer": "getBalance",
+          "distractor": false
+        },
+        {
+          "id": "b32_5",
+          "code": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "display": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "d32_1",
+          "code": "hero.unlockDoor(acc.balance);",
+          "display": "hero.unlockDoor(acc.balance);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "balance 是 private 私有属性，外部不能直接访问，须通过 getBalance()！"
+        }
+      ],
+      "wrapperPrefix": "class VaultAccount { private int balance; VaultAccount(int i){balance=i;} void deposit(int a){balance+=a;} void withdraw(int a){balance-=a;} int getBalance(){return balance;} }\npublic class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-4-1",
+    "unitId": 4,
+    "order": 1,
+    "title": "血脉继承战",
+    "subtitle": "extends 继承、super 与 @Override 重写",
+    "difficulty": 3,
+    "xp": 140,
+    "optimalLines": 26,
+    "goal": "创建子类 Knight extends Fighter，使用 super 调用父类构造并重写 strike() 双倍斩击守卫。",
+    "grid": [
+      "#######",
+      "#S.*E*G",
+      "#######"
+    ],
+    "doors": [],
+    "enemies": [
+      {
+        "x": 4,
+        "y": 1,
+        "name": "暗影骑士",
+        "hp": 2,
+        "kind": "knight"
+      }
+    ],
+    "hints": [
+      "子类构造方法第一行通常用 super(...) 调用父类构造。",
+      "Java 的类只能单继承（一个直接父类），但接口支持多继承。"
+    ],
+    "starterCode": "class Fighter {\n    String title;\n    Fighter(String title) { this.title = title; }\n    void strike(Hero hero) { hero.attack(\"right\"); }\n}\n\nclass Knight extends Fighter {\n    Knight(String title) { super(title); }\n    @Override\n    void strike(Hero hero) {\n        // TODO: 调用 super.strike(hero) 两次完成双倍斩击\n    }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        hero.moveRight(2);\n        hero.collectGem();\n        Fighter f = new Knight(\"圣光骑士\"); // 向上转型\n        f.strike(hero);\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "solutionCode": "class Fighter {\n    String title;\n    Fighter(String title) { this.title = title; }\n    void strike(Hero hero) { hero.attack(\"right\"); }\n}\n\nclass Knight extends Fighter {\n    Knight(String title) { super(title); }\n    @Override\n    void strike(Hero hero) {\n        hero.say(title + \" 二连斩!\");\n        super.strike(hero);\n        super.strike(hero);\n    }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        hero.moveRight(2);\n        hero.collectGem();\n        Fighter f = new Knight(\"圣光骑士\");\n        f.strike(hero);\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "b41_1",
+          "code": "hero.moveRight(2); hero.collectGem();",
+          "display": "hero.moveRight(2); hero.collectGem();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b41_2",
+          "code": "Fighter f = new Knight(\"圣光骑士\");",
+          "display": "Fighter f = new ____(\"圣光骑士\");",
+          "indent": 2,
+          "blankAnswer": "Knight",
+          "distractor": false
+        },
+        {
+          "id": "b41_3",
+          "code": "f.strike(hero);",
+          "display": "f.strike(hero);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b41_4",
+          "code": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "display": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "d41_1",
+          "code": "class Knight extends Fighter, Hero {}",
+          "display": "class Knight extends Fighter, Hero {}",
+          "indent": 0,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "Java 的类只支持单继承，不能同时 extends 两个类！"
+        }
+      ],
+      "wrapperPrefix": "class Fighter{String title;Fighter(String t){title=t;}void strike(Hero h){h.attack(\"right\");}} class Knight extends Fighter{Knight(String t){super(t);} @Override void strike(Hero h){h.say(title); super.strike(h); super.strike(h);}}\npublic class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-4-2",
+    "unitId": 4,
+    "order": 2,
+    "title": "多态元素军团",
+    "subtitle": "抽象类 Companion 与接口 Elemental",
+    "difficulty": 3,
+    "xp": 150,
+    "optimalLines": 28,
+    "goal": "定义 FireDragon 与 IceWolf 继承 Companion 并实现 Elemental 接口，放进同一个数组多态调用 summon() 击败双 Boss。",
+    "grid": [
+      "########",
+      "#S.*E*EG",
+      "########"
+    ],
+    "doors": [],
+    "enemies": [
+      {
+        "x": 4,
+        "y": 1,
+        "name": "冰霜魔像",
+        "hp": 1,
+        "kind": "slime"
+      },
+      {
+        "x": 6,
+        "y": 1,
+        "name": "烈焰巨兽",
+        "hp": 1,
+        "kind": "boss"
+      }
+    ],
+    "hints": [
+      "SDK 已提供抽象类 Companion 和接口 Elemental（含 void cast(Hero hero)）。",
+      "使用多态数组 Companion[] team = { new FireDragon(), new IceWolf() }; 循环召唤！"
+    ],
+    "starterCode": "import javacombat.arena.*;\n\nclass FireDragon extends Companion implements Elemental {\n    public FireDragon() { super(\"火龙\", \"fire\"); }\n    public void skill(Hero hero) { cast(hero); }\n    public void cast(Hero hero) { hero.say(\"烈焰吐息!\"); hero.attack(\"right\"); }\n}\n\nclass IceWolf extends Companion implements Elemental {\n    public IceWolf() { super(\"冰狼\", \"ice\"); }\n    public void skill(Hero hero) { cast(hero); }\n    public void cast(Hero hero) { hero.say(\"寒冰爪击!\"); hero.attack(\"right\"); }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        Companion[] team = { new FireDragon(), new IceWolf() };\n        hero.moveRight(2);\n        hero.collectGem();\n        // TODO: 召唤 team[0] 击败第一个敌人，前进捡宝石再召唤 team[1]\n        hero.summon(team[0]);\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.summon(team[1]);\n        hero.moveRight(2);\n    }\n}",
+    "solutionCode": "import javacombat.arena.*;\n\nclass FireDragon extends Companion implements Elemental {\n    public FireDragon() { super(\"火龙\", \"fire\"); }\n    public void skill(Hero hero) { cast(hero); }\n    public void cast(Hero hero) { hero.say(\"烈焰吐息!\"); hero.attack(\"right\"); }\n}\n\nclass IceWolf extends Companion implements Elemental {\n    public IceWolf() { super(\"冰狼\", \"ice\"); }\n    public void skill(Hero hero) { cast(hero); }\n    public void cast(Hero hero) { hero.say(\"寒冰爪击!\"); hero.attack(\"right\"); }\n}\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        Companion[] team = { new FireDragon(), new IceWolf() };\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.summon(team[0]);\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.summon(team[1]);\n        hero.moveRight(2);\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "b42_1",
+          "code": "Companion[] team = { new FireDragon(), new IceWolf() };",
+          "display": "Companion[] team = { new FireDragon(), new IceWolf() };",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b42_2",
+          "code": "hero.moveRight(2); hero.collectGem(); hero.summon(team[0]);",
+          "display": "hero.moveRight(2); hero.collectGem(); hero.summon(team[____]);",
+          "indent": 2,
+          "blankAnswer": "0",
+          "distractor": false
+        },
+        {
+          "id": "b42_3",
+          "code": "hero.moveRight(2); hero.collectGem(); hero.summon(team[1]);",
+          "display": "hero.moveRight(2); hero.collectGem(); hero.summon(team[1]);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b42_4",
+          "code": "hero.moveRight(2);",
+          "display": "hero.moveRight(2);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "d42_1",
+          "code": "Companion c = new Companion(\"默认\", \"none\");",
+          "display": "Companion c = new Companion(\"默认\", \"none\");",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "抽象类不能直接用 new 实例化！"
+        }
+      ],
+      "wrapperPrefix": "import javacombat.arena.*;\nclass FireDragon extends Companion implements Elemental{public FireDragon(){super(\"火龙\",\"fire\");} public void skill(Hero h){cast(h);} public void cast(Hero h){h.attack(\"right\");}}\nclass IceWolf extends Companion implements Elemental{public IceWolf(){super(\"冰狼\",\"ice\");} public void skill(Hero h){cast(h);} public void cast(Hero h){h.attack(\"right\");}}\npublic class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": false
+  },
+  {
+    "id": "arena-e1-1",
+    "unitId": 101,
+    "order": 1,
+    "title": "[拓展] 次元背包 ArrayList",
+    "subtitle": "集合泛型动态存取",
+    "difficulty": 2,
+    "xp": 110,
+    "optimalLines": 16,
+    "goal": "使用 ArrayList<String> 动态记录沿途收集的 3 件战利品并输出数量。",
+    "grid": [
+      "#######",
+      "#S***G#",
+      "#######"
+    ],
+    "doors": [],
+    "enemies": [],
+    "hints": [
+      "记得 import java.util.ArrayList;",
+      "数组 length 固定，ArrayList 用 add() 添加、size() 获取长度。"
+    ],
+    "starterCode": "import java.util.ArrayList;\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        ArrayList<String> bag = new ArrayList<>();\n        for (int i = 0; i < 3; i++) {\n            hero.moveRight();\n            hero.collectGem();\n            bag.add(\"宝石#\" + (i + 1));\n        }\n        hero.say(\"背包总数: \" + bag.size());\n        hero.moveRight();\n    }\n}",
+    "solutionCode": "import java.util.ArrayList;\n\npublic class HeroAction {\n    public void run(Hero hero) {\n        ArrayList<String> bag = new ArrayList<>();\n        for (int i = 0; i < 3; i++) {\n            hero.moveRight();\n            hero.collectGem();\n            bag.add(\"宝石#\" + (i + 1));\n        }\n        hero.say(\"背包总数: \" + bag.size());\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "e1_1",
+          "code": "ArrayList<String> bag = new ArrayList<>();",
+          "display": "ArrayList<String> bag = new ArrayList<>();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "e1_2",
+          "code": "for (int i = 0; i < 3; i++) { hero.moveRight(); hero.collectGem(); bag.add(\"宝石\"); }",
+          "display": "for (int i = 0; i < 3; i++) { hero.moveRight(); hero.collectGem(); bag.____(\"宝石\"); }",
+          "indent": 2,
+          "blankAnswer": "add",
+          "distractor": false
+        },
+        {
+          "id": "e1_3",
+          "code": "hero.say(\"总数:\" + bag.size()); hero.moveRight();",
+          "display": "hero.say(\"总数:\" + bag.____()); hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": "size",
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "e1_d1",
+          "code": "int n = bag.length;",
+          "display": "int n = bag.length;",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "ArrayList 获取元素个数的方法是 size()，不是 length 属性！"
+        }
+      ],
+      "wrapperPrefix": "import java.util.ArrayList;\npublic class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": true
+  },
+  {
+    "id": "arena-e3-1",
+    "unitId": 103,
+    "order": 1,
+    "title": "[拓展] 二分法定位能量晶核",
+    "subtitle": "经典 O(log n) 算法思维",
+    "difficulty": 3,
+    "xp": 130,
+    "optimalLines": 22,
+    "goal": "在有序能量数组中使用二分查找找出目标值 42，用它开启晶核密门通关。",
+    "grid": [
+      "#######",
+      "#S.*D*G",
+      "#######"
+    ],
+    "doors": [
+      {
+        "x": 4,
+        "y": 1,
+        "code": 42
+      }
+    ],
+    "enemies": [],
+    "hints": [
+      "mid = left + (right - left) / 2 可以避免整数相加溢出。",
+      "找到目标 arr[mid] == 42 后调用 hero.unlockDoor(arr[mid]);。"
+    ],
+    "starterCode": "public class HeroAction {\n    public void run(Hero hero) {\n        int[] energy = {7, 15, 23, 31, 42, 56, 88};\n        int target = 42;\n        int left = 0, right = energy.length - 1;\n        int found = -1;\n        while (left <= right) {\n            int mid = left + (right - left) / 2;\n            hero.logVar(\"mid\", mid);\n            if (energy[mid] == target) { found = energy[mid]; break; }\n            else if (energy[mid] < target) left = mid + 1;\n            else right = mid - 1;\n        }\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.unlockDoor(found);\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "solutionCode": "public class HeroAction {\n    public void run(Hero hero) {\n        int[] energy = {7, 15, 23, 31, 42, 56, 88};\n        int target = 42;\n        int left = 0, right = energy.length - 1;\n        int found = -1;\n        while (left <= right) {\n            int mid = left + (right - left) / 2;\n            hero.logVar(\"mid\", mid);\n            if (energy[mid] == target) { found = energy[mid]; break; }\n            else if (energy[mid] < target) left = mid + 1;\n            else right = mid - 1;\n        }\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.unlockDoor(found);\n        hero.moveRight(2);\n        hero.collectGem();\n        hero.moveRight();\n    }\n}",
+    "parsons": {
+      "blocks": [
+        {
+          "id": "e3_1",
+          "code": "int left = 0, right = energy.length - 1;",
+          "display": "int left = 0, right = energy.length - 1;",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "e3_2",
+          "code": "while (left <= right) { int mid = left + (right - left) / 2; ... }",
+          "display": "while (left ____ right) { /* 折半缩小区间 */ }",
+          "indent": 2,
+          "blankAnswer": "<=",
+          "distractor": false
+        },
+        {
+          "id": "e3_3",
+          "code": "hero.moveRight(2); hero.collectGem(); hero.unlockDoor(found);",
+          "display": "hero.moveRight(2); hero.collectGem(); hero.unlockDoor(found);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "e3_4",
+          "code": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "display": "hero.moveRight(2); hero.collectGem(); hero.moveRight();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        }
+      ],
+      "distractors": [
+        {
+          "id": "e3_d1",
+          "code": "int mid = (left + right) % 2;",
+          "display": "int mid = (left + right) % 2;",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "求中点应该除以 2（/ 2），而不是取余 % 2！"
+        }
+      ],
+      "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
+      "wrapperSuffix": "    }\n}"
+    },
+    "isExtension": true
+  }
+]

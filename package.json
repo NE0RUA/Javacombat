@@ -1,0 +1,25 @@
+{
+  "name": "javacombat-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JavaCombat — 面向零基础入门与期末备考的双轨混合 Java 闯关学习系统",
+  "main": "server/index.js",
+  "scripts": {
+    "ingest": "python tools/ingest/build_bank.py && python tools/ingest/verify_bank.py && python tools/ingest/build_curriculum.py",
+    "build:sdk": "node tools/build-sdk.js",
+    "build:client": "npm --prefix client run build",
+    "build:desktop": "node tools/build-desktop.js",
+    "dev": "node server/index.js",
+    "start": "node server/index.js",
+    "test": "node server/tests/judge.test.js && node server/tests/api.test.js",
+    "verify:bank": "python tools/ingest/verify_bank.py",
+    "package": "node tools/package-release.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

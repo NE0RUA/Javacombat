@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+client/node_modules/
+
+# Build outputs & packaged artifacts (distributed via GitHub Releases)
+client/dist/
+release/
+JavaCombat.exe
+*.dll
+temp_runs/
+
+# Local user data & WebView2 cache
+data/progress.sqlite*
+data/webview2-cache/
+user-data/
+
+# Downloaded SDK binaries & generated local icon cache
+tools/desktop/webview2/
+tools/desktop/javacombat.ico
+
+# Logs & OS junk
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+*.tmp

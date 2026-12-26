@@ -1,0 +1,34 @@
+{
+  "totalQuestions": 635,
+  "totalPapers": 21,
+  "examPapers": 12,
+  "unitTestPapers": 9,
+  "unitTestQuestions": 135,
+  "totalLabs": 36,
+  "unitLabs": 21,
+  "examCodingLabs": 15,
+  "mediaFiles": 180,
+  "byType": {
+    "mcq": 185,
+    "fill": 97,
+    "tf": 155,
+    "short_answer": 10,
+    "coding": 17,
+    "bug_hunt": 84,
+    "code_trace": 87
+  },
+  "byUnit": {
+    "3": 73,
+    "2": 100,
+    "4": 248,
+    "6": 37,
+    "5": 38,
+    "12": 31,
+    "11": 22,
+    "8": 58,
+    "1": 28
+  },
+  "uniqueVariantGroups": 592,
+  "missingAnswersCount": 0,
+  "missingAnswersSample": []
+}
