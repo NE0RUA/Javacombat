@@ -1,5 +1,11 @@
 package com.javacombat.app.ui.grimoire
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,9 +23,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -40,27 +49,31 @@ import com.javacombat.app.data.FsrsEngine
 import com.javacombat.app.model.QUESTION_TYPE_LABELS
 import com.javacombat.app.ui.app.AppViewModel
 import com.javacombat.app.ui.theme.AnimatedCounterText
+import com.javacombat.app.ui.theme.AppIcons
 import com.javacombat.app.ui.theme.EmptyStateCard
 import com.javacombat.app.ui.theme.ObsidianButton
 import com.javacombat.app.ui.theme.ObsidianCard
 import com.javacombat.app.ui.theme.ObsidianColors
+import com.javacombat.app.ui.theme.ObsidianMotion
 import com.javacombat.app.ui.theme.PillTag
 import com.javacombat.app.ui.theme.ReadinessArcGauge
 import com.javacombat.app.ui.theme.RichText
+import com.javacombat.app.ui.theme.rememberBlurBackdrop
+import com.javacombat.app.ui.theme.staggeredEntrance
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Help
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
 fun GrimoireScreen(viewModel: AppViewModel) {
@@ -72,51 +85,83 @@ fun GrimoireScreen(viewModel: AppViewModel) {
     val view = LocalView.current
 
     val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
+    val topBackdrop = rememberBlurBackdrop(ObsidianColors.Background)
+    val contentScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
     var innerTab by remember { mutableIntStateOf(0) } // 0 错题队列, 1 收藏考点, 2 薄弱排行
     var showClearConfirm by remember { mutableStateOf(false) }
     var showFullMatrix by remember { mutableStateOf(false) }
     val expandedKps = remember { mutableStateListOf<String>() }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            TopAppBar(
-                title = "封印魔典",
-                subtitle = "FSRS 记忆雷达 · 错题与收藏",
-                color = Color.Transparent,
-                titleColor = ObsidianColors.TextPrimary,
-                largeTitleColor = ObsidianColors.TextPrimary,
-                subtitleColor = ObsidianColors.TextMuted,
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    IconButton(
-                        onClick = {
-                            viewModel.sound.play(SoundEngine.Sfx.MODAL_OPEN)
-                            showClearConfirm = true
-                        },
-                        enabled = dueQuestions.isNotEmpty() || wrongKps.isNotEmpty(),
-                    ) {
-                        Icon(
-                            MiuixIcons.Delete,
-                            contentDescription = "清空错题记录",
-                            tint = if (dueQuestions.isNotEmpty() || wrongKps.isNotEmpty()) ObsidianColors.Red else ObsidianColors.TextTertiary,
-                        )
-                    }
-                    IconButton(onClick = { viewModel.setAssistantVisible(true, view) }) {
-                        Icon(MiuixIcons.Help, contentDescription = "助教", tint = ObsidianColors.Amber)
-                    }
-                },
-            )
-
-            LazyColumn(
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            popupHost = {},
+            topBar = {
+                GlassTopAppBar(
+                    title = "封印魔典",
+                    largeTitle = "封印魔典",
+                    subtitle = "FSRS 记忆雷达 · 错题与收藏",
+                    isContentScrolled = contentScrolled,
+                    expandable = true,
+                    progressiveBlur = true,
+                    backdrop = topBackdrop,
+                    scrollBehavior = scrollBehavior,
+                    bandOverhang = 24.dp,
+                    defaultWindowInsetsPadding = true,
+                    actions = {
+                        GlassIconButton(
+                            onClick = {
+                                if (dueQuestions.isNotEmpty() || wrongKps.isNotEmpty()) {
+                                    viewModel.sound.play(SoundEngine.Sfx.MODAL_OPEN)
+                                    showClearConfirm = true
+                                }
+                            },
+                        ) {
+                            Icon(
+                                AppIcons.Delete,
+                                contentDescription = "清空错题记录",
+                                tint = if (dueQuestions.isNotEmpty() || wrongKps.isNotEmpty()) ObsidianColors.Red else ObsidianColors.TextTertiary,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        GlassIconButton(onClick = { viewModel.setAssistantVisible(true, view) }) {
+                            Icon(AppIcons.Help, contentDescription = "助教", tint = ObsidianColors.Amber)
+                        }
+                    },
+                )
+            },
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .then(if (topBackdrop != null) Modifier.layerBackdrop(topBackdrop) else Modifier),
             ) {
-                // Top KPI Card with ReadinessArcGauge & AnimatedCounterText
-                item {
-                    ObsidianCard(cornerRadius = 22.dp, contentPadding = PaddingValues(14.dp)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .overScrollVertical()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = innerPadding.calculateTopPadding() + 8.dp,
+                        bottom = 10.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Top KPI Card with ReadinessArcGauge & AnimatedCounterText
+                    item {
+                        ObsidianCard(
+                            modifier = Modifier.staggeredEntrance(0),
+                            cornerRadius = 22.dp,
+                            contentPadding = PaddingValues(14.dp),
+                        ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -140,7 +185,11 @@ fun GrimoireScreen(viewModel: AppViewModel) {
 
                 // 9-Unit Mastery Heatmap Matrix (3x3 summary + toggleable 9x7 detail grid)
                 item {
-                    ObsidianCard(cornerRadius = 22.dp, contentPadding = PaddingValues(14.dp)) {
+                    ObsidianCard(
+                        modifier = Modifier.staggeredEntrance(1),
+                        cornerRadius = 22.dp,
+                        contentPadding = PaddingValues(14.dp),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -158,7 +207,15 @@ fun GrimoireScreen(viewModel: AppViewModel) {
                             )
                         }
                         Spacer(Modifier.height(10.dp))
-                        if (!showFullMatrix) {
+                        AnimatedContent(
+                            targetState = showFullMatrix,
+                            transitionSpec = {
+                                (scaleIn(ObsidianMotion.standardTween(260), initialScale = 0.96f) + fadeIn(ObsidianMotion.standardTween(220))) togetherWith
+                                    (scaleOut(ObsidianMotion.standardTween(190), targetScale = 0.96f) + fadeOut(ObsidianMotion.standardTween(160)))
+                            },
+                            label = "heatmapSwitch",
+                        ) { full ->
+                        if (!full) {
                             val chunks = radar.units.chunked(3)
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 chunks.forEach { row ->
@@ -260,6 +317,7 @@ fun GrimoireScreen(viewModel: AppViewModel) {
                                 }
                             }
                         }
+                        }
                     }
                 }
 
@@ -272,7 +330,9 @@ fun GrimoireScreen(viewModel: AppViewModel) {
                             innerTab = it
                             viewModel.sound.play(SoundEngine.Sfx.TICK)
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(2),
                         minWidth = 86.dp,
                         maxWidth = 140.dp,
                     )
@@ -430,9 +490,10 @@ fun GrimoireScreen(viewModel: AppViewModel) {
                     Spacer(
                         modifier = Modifier
                             .navigationBarsPadding()
-                            .height(84.dp),
+                            .height(96.dp),
                     )
                 }
+            }
             }
         }
 
@@ -444,7 +505,7 @@ fun GrimoireScreen(viewModel: AppViewModel) {
             onDismissRequest = { showClearConfirm = false },
             endAction = {
                 IconButton(onClick = { showClearConfirm = false }) {
-                    Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                    Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
                 }
             },
         ) {

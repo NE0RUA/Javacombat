@@ -1,7 +1,7 @@
 [versions]
-agp = "9.4.1"
-kotlin = "2.4.20"
-miuix = "0.9.4"
+agp = "9.5.3"
+kotlin = "2.5.0"
+miuix = "0.9.5-rc06"
 androidxActivity = "1.13.1"
 androidxCore = "1.15.0"
 androidxLifecycle = "2.8.7"
@@ -13,7 +13,9 @@ junit = "4.13.2"
 [libraries]
 miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
 miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
+miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
+miuix-icons-symbol = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol-android", version.ref = "miuix" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidxLifecycle" }

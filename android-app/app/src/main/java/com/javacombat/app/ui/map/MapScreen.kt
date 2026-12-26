@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,9 +39,9 @@ import com.javacombat.app.audio.SoundEngine
 import com.javacombat.app.data.FsrsEngine
 import com.javacombat.app.model.CodingLab
 import com.javacombat.app.model.CurriculumUnit
-import com.javacombat.app.model.ExamPaper
 import com.javacombat.app.ui.app.AppViewModel
 import com.javacombat.app.ui.theme.AnimatedCounterText
+import com.javacombat.app.ui.theme.AppIcons
 import com.javacombat.app.ui.theme.CodeBlockCard
 import com.javacombat.app.ui.theme.HairlineDivider
 import com.javacombat.app.ui.theme.ObsidianButton
@@ -48,26 +51,26 @@ import com.javacombat.app.ui.theme.ObsidianProgressBar
 import com.javacombat.app.ui.theme.PillTag
 import com.javacombat.app.ui.theme.ReadinessArcGauge
 import com.javacombat.app.ui.theme.parseHexColor
+import com.javacombat.app.ui.theme.rememberBlurBackdrop
+import com.javacombat.app.ui.theme.shimmerSheen
+import com.javacombat.app.ui.theme.staggeredEntrance
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.VolumeOff
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
 fun MapScreen(viewModel: AppViewModel) {
@@ -84,6 +87,11 @@ fun MapScreen(viewModel: AppViewModel) {
     val view = LocalView.current
 
     val scrollBehavior = MiuixScrollBehavior()
+    val listState = rememberLazyListState()
+    val topBackdrop = rememberBlurBackdrop(ObsidianColors.Background)
+    val contentScrolled by remember(listState) {
+        derivedStateOf { listState.canScrollBackward }
+    }
 
     var selectedUnit by remember { mutableStateOf<CurriculumUnit?>(null) }
     var showPapersSheet by remember { mutableStateOf(false) }
@@ -99,51 +107,74 @@ fun MapScreen(viewModel: AppViewModel) {
     val lastArena = arenas.firstOrNull { it.id == profile.lastArenaId } ?: arenas.firstOrNull()
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            TopAppBar(
-                title = "修行大陆",
-                subtitle = "100% 离线 · Java 真题与 2D 战场",
-                color = Color.Transparent,
-                titleColor = ObsidianColors.TextPrimary,
-                largeTitleColor = ObsidianColors.TextPrimary,
-                subtitleColor = ObsidianColors.TextMuted,
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    IconButton(onClick = {
-                        viewModel.toggleSound()
-                        Haptics.tap(view)
-                    }) {
-                        Icon(
-                            imageVector = if (profile.soundEnabled) MiuixIcons.VolumeUp else MiuixIcons.VolumeOff,
-                            contentDescription = "音效开关",
-                            tint = if (profile.soundEnabled) ObsidianColors.Green else ObsidianColors.TextMuted,
-                        )
-                    }
-                    IconButton(onClick = { viewModel.setAssistantVisible(true, view) }) {
-                        Icon(
-                            imageVector = MiuixIcons.Help,
-                            contentDescription = "随身助教",
-                            tint = ObsidianColors.Amber,
-                        )
-                    }
-                },
-            )
-
-            LazyColumn(
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            popupHost = {},
+            topBar = {
+                GlassTopAppBar(
+                    title = "修行大陆",
+                    largeTitle = "修行大陆",
+                    subtitle = "100% 离线 · Java 真题与 2D 战场",
+                    isContentScrolled = contentScrolled,
+                    expandable = true,
+                    progressiveBlur = true,
+                    backdrop = topBackdrop,
+                    scrollBehavior = scrollBehavior,
+                    bandOverhang = 24.dp,
+                    defaultWindowInsetsPadding = true,
+                    actions = {
+                        GlassIconButton(onClick = {
+                            viewModel.toggleSound()
+                            Haptics.tap(view)
+                        }) {
+                            Icon(
+                                imageVector = if (profile.soundEnabled) AppIcons.VolumeUp else AppIcons.VolumeOff,
+                                contentDescription = "音效开关",
+                                tint = if (profile.soundEnabled) ObsidianColors.Green else ObsidianColors.TextMuted,
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        GlassIconButton(onClick = { viewModel.setAssistantVisible(true, view) }) {
+                            Icon(
+                                imageVector = AppIcons.Help,
+                                contentDescription = "随身助教",
+                                tint = ObsidianColors.Amber,
+                            )
+                        }
+                    },
+                )
+            },
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .then(if (topBackdrop != null) Modifier.layerBackdrop(topBackdrop) else Modifier),
             ) {
-                // Hero KPI Dashboard with ReadinessArcGauge & AnimatedCounterText
-                item {
-                    ObsidianCard(
-                        cornerRadius = 24.dp,
-                        containerColor = ObsidianColors.Card,
-                        borderColor = Color.White.copy(alpha = 0.11f),
-                        contentPadding = PaddingValues(16.dp),
-                    ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .overScrollVertical()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = innerPadding.calculateTopPadding() + 8.dp,
+                        bottom = 10.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Hero KPI Dashboard with ReadinessArcGauge & AnimatedCounterText
+                    item {
+                        ObsidianCard(
+                            modifier = Modifier.staggeredEntrance(0),
+                            cornerRadius = 24.dp,
+                            containerColor = ObsidianColors.Card,
+                            borderColor = Color.White.copy(alpha = 0.11f),
+                            contentPadding = PaddingValues(16.dp),
+                        ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -184,9 +215,12 @@ fun MapScreen(viewModel: AppViewModel) {
                 // Continue Quick Entry
                 item {
                     ObsidianCard(
+                        modifier = Modifier
+                            .staggeredEntrance(1)
+                            .shimmerSheen(tint = ObsidianColors.Sky.copy(alpha = 0.30f), durationMillis = 3600),
                         cornerRadius = 22.dp,
                         containerColor = Color(0xFF10203A),
-                        borderColor = ObsidianColors.Blue.copy(alpha = 0.35f),
+                        borderColor = ObsidianColors.Blue.copy(alpha = 0.38f),
                         onClick = {
                             Haptics.tap(view)
                             if (lastArena != null) viewModel.openArena(lastArena.id)
@@ -205,7 +239,7 @@ fun MapScreen(viewModel: AppViewModel) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = MiuixIcons.Play,
+                                    imageVector = AppIcons.Play,
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(22.dp),
@@ -228,7 +262,7 @@ fun MapScreen(viewModel: AppViewModel) {
                                 )
                             }
                             Icon(
-                                imageVector = MiuixIcons.ChevronForward,
+                                imageVector = AppIcons.ChevronForward,
                                 contentDescription = null,
                                 tint = ObsidianColors.Sky,
                                 modifier = Modifier.size(18.dp),
@@ -240,7 +274,9 @@ fun MapScreen(viewModel: AppViewModel) {
                 // Offline Resources Quick Hub: Exam Papers (21) & Labs (38)
                 item {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(2),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         ObsidianCard(
@@ -289,6 +325,7 @@ fun MapScreen(viewModel: AppViewModel) {
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .staggeredEntrance(3)
                             .squircleBorder(1.dp, ObsidianColors.InnerHighlight, 22.dp),
                     ) {
                         curriculum.mainline.forEachIndexed { idx, unit ->
@@ -328,6 +365,7 @@ fun MapScreen(viewModel: AppViewModel) {
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .staggeredEntrance(4)
                             .squircleBorder(1.dp, ObsidianColors.InnerHighlight, 22.dp),
                     ) {
                         curriculum.extensions.forEachIndexed { idx, unit ->
@@ -358,9 +396,10 @@ fun MapScreen(viewModel: AppViewModel) {
                     Spacer(
                         modifier = Modifier
                             .navigationBarsPadding()
-                            .height(84.dp),
+                            .height(96.dp),
                     )
                 }
+            }
             }
         }
 
@@ -373,7 +412,7 @@ fun MapScreen(viewModel: AppViewModel) {
             onDismissRequest = { selectedUnit = null },
             endAction = {
                 IconButton(onClick = { selectedUnit = null }) {
-                    Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                    Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
                 }
             },
         ) {
@@ -432,7 +471,7 @@ fun MapScreen(viewModel: AppViewModel) {
             onDismissRequest = { showPapersSheet = false },
             endAction = {
                 IconButton(onClick = { showPapersSheet = false }) {
-                    Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                    Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
                 }
             },
         ) {
@@ -508,7 +547,7 @@ fun MapScreen(viewModel: AppViewModel) {
                     selectedLab = null
                     showLabsSheet = false
                 }) {
-                    Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                    Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
                 }
             },
         ) {
@@ -686,7 +725,7 @@ private fun UnitListRow(
         }
         Spacer(Modifier.width(8.dp))
         Icon(
-            imageVector = MiuixIcons.ChevronForward,
+            imageVector = AppIcons.ChevronForward,
             contentDescription = null,
             tint = ObsidianColors.TextTertiary,
             modifier = Modifier.size(16.dp),

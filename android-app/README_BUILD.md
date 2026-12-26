@@ -1,6 +1,6 @@
 # JavaCombat Android 原生版（Kotlin + Jetpack Compose + Miuix）
 
-100% 离线可运行的原生手机端 **JavaCombat** APK 工程，采用 **Kotlin 2.4.20 + Jetpack Compose + `compose-miuix-ui/miuix` 0.9.4**，融合暗黑曜石空间视觉与 iOS/HyperOS 弹簧阻尼交互规范。
+100% 离线可运行的原生手机端 **JavaCombat** APK 工程，采用 **Kotlin 2.5.0 + Jetpack Compose + `compose-miuix-ui/miuix` 0.9.5-rc06**（含 `miuix-blur` 渐进式模糊、`miuix-glass` 液态玻璃组件、`miuix-icons-symbol` 可变符号图标），融合暗黑曜石空间视觉与 HyperOS 4 / iOS 弹簧阻尼动效规范。
 
 ## 目录结构
 
@@ -11,14 +11,14 @@
   - `engine/`：轻量离线 Java 子集解释器（覆盖全部 11 个 2D 战场关卡、继承多态、`ArrayList`、一/二维数组）+ 24 条中文报错诊断规则。
   - `data/`：`SQLiteOpenHelper` + `DataStore` 持久化、FSRS 复习调度、9×7 热力雷达、7 类题型判题器、内存自适应 WebP `LruCache`。
   - `audio/`：零外部音频资源的异步程序化 `SoundPool` 合成音效与 `HapticFeedbackConstants` 触感反馈。
-  - `ui/theme/`：暗黑曜石 `MiuixTheme`、`ObsidianCard`、`MotionEngine`（弹簧按压、等宽滚动数字、双层延迟血条、错误抖动、弧形准备度仪表盘）。
-  - `ui/`：五大模块（地图 / 微课 / 战场 / 试炼 / 魔典）与全局可拖拽随身助教 `OverlayBottomSheet`（31 条可搜索符号词典 + 8 大高频陷阱）。
+  - `ui/theme/`：暗黑曜石 `MiuixTheme`、`AppIcons`、`ObsidianCard`、`MotionEngine`（`ProgressiveBlurTopScrim`、`rememberBlurBackdrop`、呼吸极光背景、错峰入场、流光光泽、弹簧按压、双层延迟血条、错误抖动、弧形准备度仪表盘）。
+  - `ui/`：五大模块（地图 / 微课 / 战场 / 试炼 / 魔典）——顶部使用官方 Miuix `GlassTopAppBar(progressiveBlur = true)` 与 `ProgressiveBlurTopScrim` 渐进模糊消除一刀切，底部使用官方 HyperOS 4 样式可跟手拖动 `GlassNavigationBar`，配合全局可拖拽随身助教 `OverlayBottomSheet`（31 条可搜索符号词典 + 8 大高频陷阱）。
 
 ## 一键构建说明
 
 ### 环境要求
 - JDK 21
-- Android SDK `platforms;android-37.0` 与 `build-tools;37.0.0`（`miuix-ui-android:0.9.4` 要求 `minCompileSdk=37`）
+- Android SDK `platforms;android-37.2` 与 `build-tools;37.0.0`（`miuix-ui/blur/glass:0.9.5-rc06` 要求 `minCompileSdk=37, minCompileMinorSdk=2`；`AndroidManifest.xml` 通过 `tools:overrideLibrary` 兼容 `minSdk=26`，API 33+ 自动启用 AGSL 实时模糊玻璃效果）
 - Python 3 + Pillow（仅在重新同步/压缩 `data/` 资源时需要）
 
 ### 构建步骤

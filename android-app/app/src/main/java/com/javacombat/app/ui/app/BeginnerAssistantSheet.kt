@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.javacombat.app.data.StaticKnowledgeData
+import com.javacombat.app.ui.theme.AppIcons
 import com.javacombat.app.ui.theme.ObsidianButton
 import com.javacombat.app.ui.theme.ObsidianCard
 import com.javacombat.app.ui.theme.ObsidianColors
@@ -36,9 +37,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 
 /**
@@ -107,7 +105,7 @@ fun BeginnerAssistantSheet(
         onDismissRequest = onDismiss,
         endAction = {
             IconButton(onClick = onDismiss) {
-                Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
             }
         },
     ) {
@@ -180,7 +178,7 @@ fun BeginnerAssistantSheet(
                         singleLine = true,
                         leadingIcon = {
                             Icon(
-                                MiuixIcons.Search,
+                                AppIcons.Search,
                                 contentDescription = null,
                                 tint = ObsidianColors.TextMuted,
                                 modifier = Modifier.padding(start = 10.dp).size(18.dp),

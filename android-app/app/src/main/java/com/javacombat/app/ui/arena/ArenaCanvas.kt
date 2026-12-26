@@ -192,23 +192,30 @@ private class ArenaRenderState {
             Color(0xFFFF9F0A), Color(0xFF64D2FF), Color(0xFF30D158),
             Color(0xFFFF375F), Color(0xFFBF5AF2), Color(0xFFFFD60A),
         )
-        repeat(60) { i ->
+        repeat(84) { i ->
+            val originX = when (i % 3) {
+                0 -> cw * (0.14f + Random.nextFloat() * 0.16f)
+                1 -> cw * (0.42f + Random.nextFloat() * 0.16f)
+                else -> cw * (0.70f + Random.nextFloat() * 0.16f)
+            }
             particles.add(
                 Particle(
-                    x = cw * (0.1f + Random.nextFloat() * 0.8f),
-                    y = ch * (0.08f + Random.nextFloat() * 0.25f),
-                    vx = (Random.nextFloat() - 0.5f) * 280f,
-                    vy = -120f - Random.nextFloat() * 140f,
+                    x = originX,
+                    y = ch * (0.12f + Random.nextFloat() * 0.18f),
+                    vx = (Random.nextFloat() - 0.5f) * 320f,
+                    vy = -150f - Random.nextFloat() * 170f,
                     life = 0f,
-                    maxLife = 1.0f + Random.nextFloat() * 0.85f,
-                    size = 6f + Random.nextFloat() * 5f,
+                    maxLife = 1.15f + Random.nextFloat() * 0.90f,
+                    size = 6f + Random.nextFloat() * 5.5f,
                     color = colors[i % colors.size],
-                    gravity = 320f,
-                    isRect = true,
+                    gravity = 300f,
+                    isRect = i % 4 != 0,
                 ),
             )
         }
-        popups.add(FloatingPopup(cw / 2f, ch * 0.36f, "通关!", 0xFFFFD60A.toInt(), 0f, 1.35f))
+        rings.add(ShockRing(cw * 0.5f, ch * 0.42f, 0f, 0.72f, cw * 0.52f, Color(0xFFFFD60A)))
+        rings.add(ShockRing(cw * 0.5f, ch * 0.42f, 0f, 0.54f, cw * 0.34f, Color(0xFF64D2FF)))
+        popups.add(FloatingPopup(cw / 2f, ch * 0.36f, "通关!", 0xFFFFD60A.toInt(), 0f, 1.45f))
     }
 
     fun applyEvent(event: ArenaEvent, seq: Int) {
@@ -221,8 +228,8 @@ private class ArenaRenderState {
                 renderX = startX; renderY = startY
                 targetX = startX; targetY = startY
                 moveT = 1f
-                rings.add(ShockRing(c.x, c.y, 0f, 0.52f, tileSize * 0.9f, Color(0xFF64D2FF)))
-                spawnBurst(c.x, c.y, 12, listOf(Color(0xFF64D2FF), Color(0xFFFF9F0A), Color.White), 95f, 0f)
+                rings.add(ShockRing(c.x, c.y, 0f, 0.52f, tileSize * 0.95f, Color(0xFF64D2FF)))
+                spawnBurst(c.x, c.y, 14, listOf(Color(0xFF64D2FF), Color(0xFFFF9F0A), Color.White), 105f, 0f)
             }
             "move" -> {
                 startX = renderX; startY = renderY
@@ -230,16 +237,16 @@ private class ArenaRenderState {
                 moveT = 0f
             }
             "gem" -> {
-                spawnBurst(c.x, c.y, 18, listOf(Color(0xFF64D2FF), Color(0xFFFFD60A), Color.White), 140f, 90f)
-                rings.add(ShockRing(c.x, c.y, 0f, 0.45f, tileSize * 0.8f, Color(0xFF64D2FF)))
-                popups.add(FloatingPopup(c.x, c.y - tileSize * 0.32f, "+1 宝石", 0xFF64D2FF.toInt(), 0f, 0.9f))
+                spawnBurst(c.x, c.y, 20, listOf(Color(0xFF64D2FF), Color(0xFFFFD60A), Color.White), 155f, 85f)
+                rings.add(ShockRing(c.x, c.y, 0f, 0.48f, tileSize * 0.88f, Color(0xFF64D2FF)))
+                popups.add(FloatingPopup(c.x, c.y - tileSize * 0.32f, "+1 宝石", 0xFF64D2FF.toInt(), 0f, 0.95f))
             }
             "attack", "kill" -> {
                 val dx = event.x - renderX
                 val dy = event.y - renderY
                 val angle = atan2(if (dy == 0f) 0f else dy, if (dx == 0f) 1f else dx)
-                lungeX = cos(angle) * tileSize * 0.36f
-                lungeY = sin(angle) * tileSize * 0.36f
+                lungeX = cos(angle) * tileSize * 0.38f
+                lungeY = sin(angle) * tileSize * 0.38f
                 lungeLife = 0.24f
                 val isKill = event.type == "kill"
                 slashes.add(
@@ -248,21 +255,21 @@ private class ArenaRenderState {
                         y = c.y,
                         angleDeg = Math.toDegrees(angle.toDouble()).toFloat(),
                         life = 0f,
-                        maxLife = 0.28f,
+                        maxLife = 0.30f,
                         color = if (isKill) Color(0xFFFFD60A) else Color(0xFF64D2FF),
-                        radius = tileSize * 0.62f,
+                        radius = tileSize * 0.68f,
                     ),
                 )
                 spawnBurst(
                     c.x,
                     c.y,
-                    if (isKill) 26 else 14,
-                    if (isKill) listOf(Color(0xFFFF9F0A), Color(0xFFFF453A), Color(0xFFFFD60A)) else listOf(Color(0xFFFFD60A), Color.White),
-                    if (isKill) 200f else 130f,
-                    220f,
+                    if (isKill) 30 else 16,
+                    if (isKill) listOf(Color(0xFFFF9F0A), Color(0xFFFF453A), Color(0xFFFFD60A), Color.White) else listOf(Color(0xFFFFD60A), Color.White),
+                    if (isKill) 220f else 145f,
+                    210f,
                 )
-                shakeTime = if (isKill) 0.26f else 0.14f
-                shakeMag = if (isKill) 10f else 5f
+                shakeTime = if (isKill) 0.28f else 0.14f
+                shakeMag = if (isKill) 11f else 5.5f
                 popups.add(
                     FloatingPopup(
                         c.x,
@@ -270,24 +277,29 @@ private class ArenaRenderState {
                         if (isKill) "KO!" else "-1",
                         (if (isKill) 0xFFFFD60A else 0xFFFF453A).toInt(),
                         0f,
-                        0.85f,
+                        0.9f,
                     ),
                 )
-                if (isKill) rings.add(ShockRing(c.x, c.y, 0f, 0.55f, tileSize * 1.0f, Color(0xFFFF9F0A)))
+                if (isKill) {
+                    rings.add(ShockRing(c.x, c.y, 0f, 0.62f, tileSize * 1.15f, Color(0xFFFF9F0A)))
+                    rings.add(ShockRing(c.x, c.y, 0f, 0.42f, tileSize * 0.72f, Color(0xFF64D2FF)))
+                }
             }
             "unlock" -> {
-                spawnBurst(c.x, c.y, 20, listOf(Color(0xFFFF9F0A), Color(0xFFFFD60A), Color.White), 160f, 240f, isRect = true)
-                rings.add(ShockRing(c.x, c.y, 0f, 0.58f, tileSize * 0.92f, Color(0xFFFF9F0A)))
-                shakeTime = 0.14f
-                shakeMag = 5f
+                spawnBurst(c.x, c.y, 24, listOf(Color(0xFFFF9F0A), Color(0xFFFFD60A), Color.White), 175f, 220f, isRect = true)
+                rings.add(ShockRing(c.x, c.y, 0f, 0.62f, tileSize * 1.05f, Color(0xFFFF9F0A)))
+                rings.add(ShockRing(c.x, c.y, 0f, 0.44f, tileSize * 0.68f, Color(0xFFFFD60A)))
+                shakeTime = 0.15f
+                shakeMag = 5.5f
                 popups.add(FloatingPopup(c.x, c.y - tileSize * 0.32f, "解锁!", 0xFFFFD60A.toInt(), 0f, 0.95f))
             }
             "summon" -> {
                 val isIce = event.detail.lowercase().contains("ice") || event.detail.contains("冰")
                 val aura = if (isIce) Color(0xFF64D2FF) else Color(0xFFFF453A)
-                rings.add(ShockRing(c.x, c.y, 0f, 0.65f, tileSize * 1.2f, aura))
-                spawnBurst(c.x, c.y, 24, listOf(aura, Color(0xFFFFD60A), Color.White), 175f, 40f)
-                popups.add(FloatingPopup(c.x, c.y - tileSize * 0.4f, if (isIce) "冰狼!" else "火龙!", if (isIce) 0xFF64D2FF.toInt() else 0xFFFF9F0A.toInt(), 0f, 1.0f))
+                rings.add(ShockRing(c.x, c.y, 0f, 0.68f, tileSize * 1.32f, aura))
+                rings.add(ShockRing(c.x, c.y, 0f, 0.46f, tileSize * 0.84f, Color.White))
+                spawnBurst(c.x, c.y, 28, listOf(aura, Color(0xFFFFD60A), Color.White), 190f, 35f)
+                popups.add(FloatingPopup(c.x, c.y - tileSize * 0.4f, if (isIce) "冰狼!" else "火龙!", if (isIce) 0xFF64D2FF.toInt() else 0xFFFF9F0A.toInt(), 0f, 1.05f))
             }
             "blocked" -> {
                 shakeTime = 0.18f
@@ -552,9 +564,10 @@ fun ArenaCanvas(
                             lineTo(cx - r * 0.85f, cy)
                             close()
                         }
-                        drawCircle(Color(0x3364D2FF), radius = r * 1.55f, center = Offset(cx, cy))
+                        val pulse = 1.45f + 0.25f * sin(state.clock * 4.5f + y)
+                        drawCircle(Color(0x3B64D2FF), radius = r * pulse, center = Offset(cx, cy))
                         drawPath(gemPath, color = Color(0xFF64D2FF))
-                        drawPath(gemPath, color = Color.White.copy(alpha = 0.7f), style = state.strokeGem)
+                        drawPath(gemPath, color = Color.White.copy(alpha = 0.78f), style = state.strokeGem)
                     }
                 }
             }

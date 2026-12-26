@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "com.javacombat.app"
-    compileSdk = 37
+    @Suppress("UnstableApiUsage")
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
@@ -61,7 +66,9 @@ android {
 dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.icons.symbol)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)

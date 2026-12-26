@@ -206,7 +206,12 @@ fun ObsidianButton(
             .squircleClip(16.dp)
             .squircleBackground(bg, 16.dp)
             .squircleBorder(1.dp, if (enabled) Color.White.copy(alpha = 0.14f) else ObsidianColors.InnerHighlight, 16.dp)
-            .bouncyClickable(enabled = enabled, pressedScale = 0.96f, onClick = onClick)
+            .shimmerSheen(
+                enabled = enabled && accent != ObsidianColors.Card && accent != ObsidianColors.CardHigh,
+                tint = Color.White.copy(alpha = 0.24f),
+                durationMillis = 4200,
+            )
+            .bouncyClickable(enabled = enabled, pressedScale = 0.955f, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -230,6 +235,11 @@ fun ObsidianProgressBar(
     height: Dp = 6.dp,
 ) {
     val clamped = progress.coerceIn(0f, 1f)
+    val animated by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 260f),
+        label = "obsProg",
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -237,15 +247,15 @@ fun ObsidianProgressBar(
             .clip(RoundedCornerShape(99.dp))
             .background(trackColor),
     ) {
-        if (clamped > 0f) {
+        if (animated > 0.005f) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(clamped)
+                    .fillMaxWidth(animated.coerceIn(0f, 1f))
                     .height(height)
                     .clip(RoundedCornerShape(99.dp))
                     .background(
                         Brush.horizontalGradient(
-                            listOf(color.copy(alpha = 0.85f), color),
+                            listOf(color.copy(alpha = 0.78f), color, Color.White.copy(alpha = 0.65f)),
                         ),
                     ),
             )

@@ -4,34 +4,25 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,21 +42,26 @@ import com.javacombat.app.ui.arena.ArenaScreen
 import com.javacombat.app.ui.grimoire.GrimoireScreen
 import com.javacombat.app.ui.map.MapScreen
 import com.javacombat.app.ui.micro.MicroLessonScreen
+import com.javacombat.app.ui.theme.AppIcons
 import com.javacombat.app.ui.theme.ObsidianAmbientBackdrop
 import com.javacombat.app.ui.theme.ObsidianColors
 import com.javacombat.app.ui.theme.ObsidianMotion
+import com.javacombat.app.ui.theme.rememberBlurBackdrop
 import com.javacombat.app.ui.trial.TrialScreen
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Tasks
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassShadows
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -77,13 +73,15 @@ private data class NavTabMeta(
     val accent: Color,
 )
 
-private val NAV_TABS = listOf(
-    NavTabMeta(AppTab.MAP, MiuixIcons.Home, ObsidianColors.Blue),
-    NavTabMeta(AppTab.MICRO, MiuixIcons.Notes, ObsidianColors.Sky),
-    NavTabMeta(AppTab.ARENA, MiuixIcons.GridView, ObsidianColors.Green),
-    NavTabMeta(AppTab.TRIAL, MiuixIcons.Tasks, ObsidianColors.Amber),
-    NavTabMeta(AppTab.GRIMOIRE, MiuixIcons.Layers, ObsidianColors.Purple),
-)
+private val NAV_TABS: List<NavTabMeta> by lazy {
+    listOf(
+        NavTabMeta(AppTab.MAP, AppIcons.Home, ObsidianColors.Blue),
+        NavTabMeta(AppTab.MICRO, AppIcons.Notes, ObsidianColors.Sky),
+        NavTabMeta(AppTab.ARENA, AppIcons.GridView, ObsidianColors.Green),
+        NavTabMeta(AppTab.TRIAL, AppIcons.Tasks, ObsidianColors.Amber),
+        NavTabMeta(AppTab.GRIMOIRE, AppIcons.Layers, ObsidianColors.Purple),
+    )
+}
 
 @Composable
 fun JavaCombatApp(viewModel: AppViewModel) {
@@ -97,8 +95,41 @@ fun JavaCombatApp(viewModel: AppViewModel) {
     val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
     val imeOpen = imeBottomPx > 120
 
-    val activeAccent = remember(currentTab) {
-        NAV_TABS.firstOrNull { it.tab == currentTab }?.accent ?: ObsidianColors.Blue
+    val selectedIdx = NAV_TABS.indexOfFirst { it.tab == currentTab }.coerceAtLeast(0)
+    val activeAccent = NAV_TABS[selectedIdx].accent
+    val animatedAccent by animateColorAsState(
+        targetValue = activeAccent,
+        animationSpec = ObsidianMotion.standardTween(380),
+        label = "activeNavAccent",
+    )
+
+    val navBackdrop = rememberBlurBackdrop(ObsidianColors.Background)
+    val toastShape = remember { GlassShape(99.dp) }
+    val toastMaterial = remember { GlassMaterials.puredThinGlass(isDark = true) }
+
+    val glassItems = remember(dueQuestions.size) {
+        val dueCount = dueQuestions.size
+        NAV_TABS.map { meta ->
+            GlassNavigationItem(
+                icon = meta.icon,
+                label = meta.tab.label,
+                contentDescription = meta.tab.label,
+                badge = if (meta.tab == AppTab.GRIMOIRE && dueCount > 0) {
+                    {
+                        Badge(containerColor = ObsidianColors.Red) {
+                            Text(
+                                text = if (dueCount > 99) "99+" else "$dueCount",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
+        }
     }
 
     LaunchedEffect(imeOpen) {
@@ -128,13 +159,14 @@ fun JavaCombatApp(viewModel: AppViewModel) {
         popupHost = { MiuixPopupHost() },
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
-            ObsidianAmbientBackdrop(accentColor = activeAccent)
-
+            // Live backdrop sampling layer — excludes floating GlassNavigationBar & toast to prevent self-sampling
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .displayCutoutPadding(),
+                    .then(if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier),
             ) {
+                ObsidianAmbientBackdrop(accentColor = activeAccent)
+
                 if (!ready) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -154,8 +186,18 @@ fun JavaCombatApp(viewModel: AppViewModel) {
                     AnimatedContent(
                         targetState = currentTab,
                         transitionSpec = {
-                            fadeIn(ObsidianMotion.standardTween(240)) togetherWith
-                                fadeOut(ObsidianMotion.standardTween(160))
+                            val fromIdx = NAV_TABS.indexOfFirst { it.tab == initialState }.coerceAtLeast(0)
+                            val toIdx = NAV_TABS.indexOfFirst { it.tab == targetState }.coerceAtLeast(0)
+                            val forward = toIdx >= fromIdx
+                            val enter = slideInHorizontally(ObsidianMotion.standardTween(340)) {
+                                if (forward) it / 7 else -it / 7
+                            } + scaleIn(ObsidianMotion.standardTween(340), initialScale = 0.94f) +
+                                fadeIn(ObsidianMotion.standardTween(260))
+                            val exit = slideOutHorizontally(ObsidianMotion.standardTween(260)) {
+                                if (forward) -it / 9 else it / 9
+                            } + scaleOut(ObsidianMotion.standardTween(260), targetScale = 0.96f) +
+                                fadeOut(ObsidianMotion.standardTween(190))
+                            enter togetherWith exit
                         },
                         modifier = Modifier.fillMaxSize(),
                         label = "tabContent",
@@ -171,28 +213,40 @@ fun JavaCombatApp(viewModel: AppViewModel) {
                 }
             }
 
-            // Floating Frosted Bottom Navigation Bar with spring-physics sliding capsule indicator
-            AnimatedVisibility(
+            // HyperOS 4 Liquid-Glass Floating Navigation Bar with finger-tracking horizontal drag
+            GlassNavigationBar(
+                items = glassItems,
+                selectedIndex = selectedIdx,
+                onSelect = { idx ->
+                    val target = NAV_TABS.getOrNull(idx)?.tab ?: return@GlassNavigationBar
+                    viewModel.selectTab(target, view)
+                },
+                backdrop = navBackdrop,
                 visible = ready && !imeOpen,
-                enter = slideInVertically(ObsidianMotion.standardTween(260)) { it } + fadeIn(),
-                exit = slideOutVertically(ObsidianMotion.standardTween(180)) { it } + fadeOut(),
+                height = 60.dp,
+                defaultWindowInsetsPadding = true,
+                material = GlassNavigationBarDefaults.material(),
+                stroke = GlassEdgeStrokes.MiddleDark,
+                shadow = GlassShadows.Float,
+                indicatorColor = Color.White.copy(alpha = 0.14f),
+                indicatorPressedColor = Color.White.copy(alpha = 0.28f),
+                selectedColor = animatedAccent,
+                unselectedColor = Color(0xE8F5F6FA),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            ) {
-                FloatingFrostedNavBar(
-                    currentTab = currentTab,
-                    dueCount = dueQuestions.size,
-                    onSelect = { tab -> viewModel.selectTab(tab, view) },
-                )
-            }
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            )
 
-            // Subtle top glass toast notification
+            // Liquid-glass top toast notification
             AnimatedVisibility(
                 visible = toastMessage != null,
-                enter = slideInVertically(ObsidianMotion.standardTween(220)) { -it } + fadeIn(),
-                exit = slideOutVertically(ObsidianMotion.standardTween(180)) { -it } + fadeOut(),
+                enter = slideInVertically(ObsidianMotion.standardTween(260)) { -it } +
+                    scaleIn(ObsidianMotion.standardTween(260), initialScale = 0.86f) +
+                    fadeIn(ObsidianMotion.standardTween(220)),
+                exit = slideOutVertically(ObsidianMotion.standardTween(190)) { -it } +
+                    scaleOut(ObsidianMotion.standardTween(190), targetScale = 0.90f) +
+                    fadeOut(ObsidianMotion.standardTween(160)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
@@ -200,9 +254,18 @@ fun JavaCombatApp(viewModel: AppViewModel) {
             ) {
                 Box(
                     modifier = Modifier
-                        .squircleClip(99.dp)
-                        .squircleBackground(Color(0xEE1C2030), 99.dp)
-                        .squircleBorder(1.dp, ObsidianColors.SpecularTop, 99.dp)
+                        .glassPanel(
+                            backdrop = navBackdrop,
+                            shape = toastShape,
+                            material = toastMaterial,
+                            stroke = GlassEdgeStrokes.MiddleDark,
+                            shadow = GlassShadows.Float,
+                            shading = false,
+                            fallback = Modifier
+                                .squircleClip(99.dp)
+                                .squircleBackground(Color(0xEE1C2030), 99.dp)
+                                .squircleBorder(1.dp, ObsidianColors.SpecularTop, 99.dp),
+                        )
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 ) {
                     Text(
@@ -225,110 +288,6 @@ fun JavaCombatApp(viewModel: AppViewModel) {
                 onJumpArena = { viewModel.openArena("arena-1-1") },
                 onJumpGrimoire = { viewModel.selectTab(AppTab.GRIMOIRE, view) },
             )
-        }
-    }
-}
-
-@Composable
-private fun FloatingFrostedNavBar(
-    currentTab: AppTab,
-    dueCount: Int,
-    onSelect: (AppTab) -> Unit,
-) {
-    val selectedIdx = NAV_TABS.indexOfFirst { it.tab == currentTab }.coerceAtLeast(0)
-    val selectedAccent by animateColorAsState(
-        targetValue = NAV_TABS[selectedIdx].accent,
-        animationSpec = ObsidianMotion.standardTween(280),
-        label = "navAccent",
-    )
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .squircleClip(32.dp)
-            .squircleBackground(ObsidianColors.GlassBar, 32.dp)
-            .squircleBorder(1.dp, Color.White.copy(alpha = 0.14f), 32.dp)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-    ) {
-        val tabWidth = maxWidth / NAV_TABS.size
-        val indicatorOffset by animateDpAsState(
-            targetValue = tabWidth * selectedIdx,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
-            label = "navIndicatorX",
-        )
-
-        // Sliding illuminated capsule behind active tab
-        Box(
-            modifier = Modifier
-                .offset(x = indicatorOffset)
-                .width(tabWidth)
-                .height(52.dp)
-                .squircleClip(24.dp)
-                .squircleBackground(selectedAccent.copy(alpha = 0.17f), 24.dp)
-                .squircleBorder(1.dp, selectedAccent.copy(alpha = 0.34f), 24.dp),
-        )
-
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NAV_TABS.forEach { meta ->
-                val selected = meta.tab == currentTab
-                val tint by animateColorAsState(
-                    targetValue = if (selected) meta.accent else ObsidianColors.TextMuted,
-                    animationSpec = ObsidianMotion.standardTween(220),
-                    label = "tabTint",
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { onSelect(meta.tab) },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box {
-                            Icon(
-                                imageVector = meta.icon,
-                                contentDescription = meta.tab.label,
-                                tint = tint,
-                                modifier = Modifier.size(21.dp),
-                            )
-                            if (meta.tab == AppTab.GRIMOIRE && dueCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(start = 12.dp)
-                                        .squircleClip(99.dp)
-                                        .squircleBackground(ObsidianColors.Red, 99.dp)
-                                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                                ) {
-                                    Text(
-                                        text = if (dueCount > 99) "99+" else "$dueCount",
-                                        fontSize = 8.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = Color.White,
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = meta.tab.label,
-                            fontSize = 10.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            color = tint,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
         }
     }
 }

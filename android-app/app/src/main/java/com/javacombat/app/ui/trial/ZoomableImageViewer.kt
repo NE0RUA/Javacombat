@@ -24,12 +24,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.javacombat.app.ui.theme.AppIcons
 import com.javacombat.app.ui.theme.ObsidianColors
 import com.javacombat.app.ui.theme.PillTag
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
 
 /**
  * Full-screen pinch-to-zoom + pan + double-tap 1x/2.5x viewer for the 180 lossless WebP
@@ -106,7 +105,7 @@ fun ZoomableImageViewer(
                 .statusBarsPadding()
                 .padding(top = 12.dp, end = 16.dp),
         ) {
-            Icon(MiuixIcons.Close, contentDescription = "关闭预览", tint = Color.White)
+            Icon(AppIcons.Close, contentDescription = "关闭预览", tint = Color.White)
         }
     }
 }

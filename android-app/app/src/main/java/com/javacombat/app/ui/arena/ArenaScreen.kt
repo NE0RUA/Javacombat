@@ -1,6 +1,15 @@
 package com.javacombat.app.ui.arena
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -59,6 +68,7 @@ import com.javacombat.app.engine.TranslatedJavaError
 import com.javacombat.app.model.ArenaLevel
 import com.javacombat.app.model.ParsonsBlock
 import com.javacombat.app.ui.app.AppViewModel
+import com.javacombat.app.ui.theme.AppIcons
 import com.javacombat.app.ui.theme.CodeBlockCard
 import com.javacombat.app.ui.theme.ObsidianButton
 import com.javacombat.app.ui.theme.ObsidianCard
@@ -73,17 +83,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.Reset
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
@@ -382,7 +381,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(MiuixIcons.ListView, contentDescription = "选关", tint = ObsidianColors.Amber, modifier = Modifier.size(15.dp))
+                    Icon(AppIcons.ListView, contentDescription = "选关", tint = ObsidianColors.Amber, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = level.title,
@@ -414,7 +413,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                         minWidth = 34.dp,
                         minHeight = 34.dp,
                     ) {
-                        Icon(MiuixIcons.Reset, contentDescription = "重置舞台", tint = ObsidianColors.TextSecondary, modifier = Modifier.size(16.dp))
+                        Icon(AppIcons.Reset, contentDescription = "重置舞台", tint = ObsidianColors.TextSecondary, modifier = Modifier.size(16.dp))
                     }
                     IconButton(
                         onClick = { viewModel.sound.play(SoundEngine.Sfx.MODAL_OPEN); showHintSheet = true },
@@ -423,7 +422,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                         minWidth = 34.dp,
                         minHeight = 34.dp,
                     ) {
-                        Icon(MiuixIcons.Info, contentDescription = "提示", tint = ObsidianColors.Sky, modifier = Modifier.size(16.dp))
+                        Icon(AppIcons.Info, contentDescription = "提示", tint = ObsidianColors.Sky, modifier = Modifier.size(16.dp))
                     }
                     IconButton(
                         onClick = { viewModel.setAssistantVisible(true, view) },
@@ -432,7 +431,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                         minWidth = 34.dp,
                         minHeight = 34.dp,
                     ) {
-                        Icon(MiuixIcons.Help, contentDescription = "助教", tint = ObsidianColors.Amber, modifier = Modifier.size(16.dp))
+                        Icon(AppIcons.Help, contentDescription = "助教", tint = ObsidianColors.Amber, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -470,16 +469,26 @@ fun ArenaScreen(viewModel: AppViewModel) {
                         )
                     }
                 }
-                if (passedBanner && nextArena != null) {
-                    Spacer(Modifier.width(6.dp))
-                    PillTag(
-                        text = "下一关 →",
-                        color = ObsidianColors.Background,
-                        backgroundColor = ObsidianColors.Green,
-                        borderColor = ObsidianColors.Green,
-                        fontSize = 11.sp,
-                        onClick = { viewModel.openArena(nextArena.id) },
-                    )
+                AnimatedVisibility(
+                    visible = passedBanner && nextArena != null,
+                    enter = scaleIn(ObsidianMotion.standardTween(280), initialScale = 0.80f) +
+                        fadeIn(ObsidianMotion.standardTween(220)),
+                    exit = scaleOut(ObsidianMotion.standardTween(180), targetScale = 0.85f) +
+                        fadeOut(ObsidianMotion.standardTween(160)),
+                ) {
+                    if (nextArena != null) {
+                        Row {
+                            Spacer(Modifier.width(6.dp))
+                            PillTag(
+                                text = "下一关 →",
+                                color = ObsidianColors.Background,
+                                backgroundColor = ObsidianColors.Green,
+                                borderColor = ObsidianColors.Green,
+                                fontSize = 11.sp,
+                                onClick = { viewModel.openArena(nextArena.id) },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -506,9 +515,29 @@ fun ArenaScreen(viewModel: AppViewModel) {
             )
             Spacer(Modifier.height(8.dp))
 
-            when (modeTab) {
+            AnimatedContent(
+                targetState = modeTab,
+                transitionSpec = {
+                    val forward = targetState >= initialState
+                    val enter = slideInHorizontally(ObsidianMotion.standardTween(280)) {
+                        if (forward) it / 8 else -it / 8
+                    } + scaleIn(ObsidianMotion.standardTween(280), initialScale = 0.96f) +
+                        fadeIn(ObsidianMotion.standardTween(220))
+                    val exit = slideOutHorizontally(ObsidianMotion.standardTween(220)) {
+                        if (forward) -it / 10 else it / 10
+                    } + scaleOut(ObsidianMotion.standardTween(220), targetScale = 0.97f) +
+                        fadeOut(ObsidianMotion.standardTween(160))
+                    enter togetherWith exit
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                label = "arenaModeTab",
+            ) { tabMode ->
+            Column(modifier = Modifier.fillMaxSize()) {
+            when (tabMode) {
                 0, 1 -> {
-                    val isFillMode = modeTab == 1
+                    val isFillMode = tabMode == 1
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -612,7 +641,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                                             minWidth = 34.dp,
                                             minHeight = 34.dp,
                                         ) {
-                                            Icon(MiuixIcons.ExpandLess, contentDescription = "上移", tint = ObsidianColors.TextSecondary, modifier = Modifier.size(16.dp))
+                                            Icon(AppIcons.ExpandLess, contentDescription = "上移", tint = ObsidianColors.TextSecondary, modifier = Modifier.size(16.dp))
                                         }
                                         IconButton(
                                             onClick = {
@@ -626,7 +655,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                                             minWidth = 34.dp,
                                             minHeight = 34.dp,
                                         ) {
-                                            Icon(MiuixIcons.ExpandMore, contentDescription = "下移", tint = ObsidianColors.TextSecondary, modifier = Modifier.size(16.dp))
+                                            Icon(AppIcons.ExpandMore, contentDescription = "下移", tint = ObsidianColors.TextSecondary, modifier = Modifier.size(16.dp))
                                         }
                                         IconButton(
                                             onClick = {
@@ -637,7 +666,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                                             minWidth = 34.dp,
                                             minHeight = 34.dp,
                                         ) {
-                                            Icon(MiuixIcons.Delete, contentDescription = "移除", tint = ObsidianColors.Red, modifier = Modifier.size(16.dp))
+                                            Icon(AppIcons.Delete, contentDescription = "移除", tint = ObsidianColors.Red, modifier = Modifier.size(16.dp))
                                         }
                                     }
                                     if (isFillMode && block.blankAnswer != null) {
@@ -682,7 +711,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(MiuixIcons.Add, contentDescription = null, tint = ObsidianColors.Green, modifier = Modifier.size(18.dp))
+                                Icon(AppIcons.Add, contentDescription = null, tint = ObsidianColors.Green, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = if (!isFillMode && block.blankAnswer != null) block.display.replace("____", block.blankAnswer) else block.display,
@@ -851,6 +880,8 @@ fun ArenaScreen(viewModel: AppViewModel) {
                     }
                 }
             }
+            }
+            }
         }
     }
 
@@ -862,7 +893,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
         onDismissRequest = { showLevelPicker = false },
         endAction = {
             IconButton(onClick = { showLevelPicker = false }) {
-                Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
             }
         },
     ) {
@@ -914,7 +945,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
         onDismissRequest = { showHintSheet = false },
         endAction = {
             IconButton(onClick = { showHintSheet = false }) {
-                Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
             }
         },
     ) {
@@ -950,7 +981,7 @@ fun ArenaScreen(viewModel: AppViewModel) {
         onDismissRequest = { showDiagSheet = false },
         endAction = {
             IconButton(onClick = { showDiagSheet = false }) {
-                Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
             }
         },
     ) {

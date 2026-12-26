@@ -1,13 +1,19 @@
 package com.javacombat.app.ui.trial
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.offset
-import com.javacombat.app.ui.theme.AnimatedCounterText
-import com.javacombat.app.ui.theme.DualLayerHealthBar
-import com.javacombat.app.ui.theme.ShakeBox
-
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -44,9 +51,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,28 +69,34 @@ import com.javacombat.app.model.GradeResult
 import com.javacombat.app.model.QUESTION_TYPE_LABELS
 import com.javacombat.app.model.Question
 import com.javacombat.app.ui.app.AppViewModel
+import com.javacombat.app.ui.theme.AnimatedCounterText
+import com.javacombat.app.ui.theme.AppIcons
 import com.javacombat.app.ui.theme.CodeBlockCard
+import com.javacombat.app.ui.theme.DualLayerHealthBar
 import com.javacombat.app.ui.theme.EmptyStateCard
 import com.javacombat.app.ui.theme.FilterChipPill
 import com.javacombat.app.ui.theme.ObsidianButton
 import com.javacombat.app.ui.theme.ObsidianCard
 import com.javacombat.app.ui.theme.ObsidianColors
+import com.javacombat.app.ui.theme.ObsidianMotion
 import com.javacombat.app.ui.theme.PillTag
+import com.javacombat.app.ui.theme.ProgressiveBlurTopScrim
 import com.javacombat.app.ui.theme.RichText
+import com.javacombat.app.ui.theme.ShakeBox
+import com.javacombat.app.ui.theme.bouncyClickable
+import com.javacombat.app.ui.theme.rememberBlurBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Help
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 private enum class SpellKind(val label: String) {
     LENS("排错透镜"),
@@ -137,6 +154,31 @@ fun TrialScreen(viewModel: AppViewModel) {
     var heroLunge by remember { mutableStateOf(false) }
     var bossLunge by remember { mutableStateOf(false) }
     var duelCallout by remember { mutableStateOf("") }
+    val density = LocalDensity.current
+    val topBackdrop = rememberBlurBackdrop(ObsidianColors.Background)
+    var headerHeightPx by remember { mutableIntStateOf(0) }
+    val headerHeightDp = with(density) { headerHeightPx.toDp() }
+    var flashColor by remember { mutableStateOf(Color.Transparent) }
+    val flashAlpha = remember { Animatable(0f) }
+    var floatPopupText by remember { mutableStateOf("") }
+    var floatPopupColor by remember { mutableStateOf(ObsidianColors.Amber) }
+    val floatPopupProgress = remember { Animatable(1f) }
+    var popupSeq by remember { mutableIntStateOf(0) }
+
+    fun triggerCombatJuice(popupText: String, color: Color, flash: Color) {
+        floatPopupText = popupText
+        floatPopupColor = color
+        popupSeq += 1
+        flashColor = flash
+        scope.launch {
+            floatPopupProgress.snapTo(0f)
+            floatPopupProgress.animateTo(1f, animationSpec = tween(durationMillis = 760))
+        }
+        scope.launch {
+            flashAlpha.snapTo(0.32f)
+            flashAlpha.animateTo(0f, animationSpec = tween(durationMillis = 420))
+        }
+    }
 
     BackHandler(enabled = zoomBitmap != null || showFilterSheet || showSyntaxSheet || showExplainSheet) {
         when {
@@ -236,8 +278,13 @@ fun TrialScreen(viewModel: AppViewModel) {
                 bossHp = (bossHp - dmg).coerceAtLeast(0)
                 heroLunge = true
                 duelCallout = if (combo >= 3) "暴击 -$dmg!" else "斩击 -$dmg"
-                if (combo >= 3) viewModel.sound.play(SoundEngine.Sfx.CRIT)
-                else viewModel.sound.play(SoundEngine.Sfx.ATTACK)
+                if (combo >= 3) {
+                    viewModel.sound.play(SoundEngine.Sfx.CRIT)
+                    triggerCombatJuice("暴击 -$dmg!", ObsidianColors.Amber, ObsidianColors.Amber)
+                } else {
+                    viewModel.sound.play(SoundEngine.Sfx.ATTACK)
+                    triggerCombatJuice("斩击 -$dmg", ObsidianColors.Green, ObsidianColors.Green)
+                }
                 Haptics.confirm(view)
                 delay(280)
                 heroLunge = false
@@ -248,6 +295,7 @@ fun TrialScreen(viewModel: AppViewModel) {
                 bossLunge = true
                 questionShake += 1
                 duelCallout = "受击 -12 HP"
+                triggerCombatJuice("受击 -12 HP", ObsidianColors.Red, ObsidianColors.Red)
                 viewModel.sound.play(SoundEngine.Sfx.HURT)
                 Haptics.reject(view)
                 delay(280)
@@ -285,6 +333,7 @@ fun TrialScreen(viewModel: AppViewModel) {
                 spellUsedThisQ = SpellKind.LENS
                 usedHint = true
                 viewModel.sound.play(SoundEngine.Sfx.SPELL)
+                triggerCombatJuice("排错透镜!", ObsidianColors.Sky, ObsidianColors.Sky)
                 hintBanner = "排错透镜已排除干扰项：${wrong.key}"
                 return
             }
@@ -293,6 +342,7 @@ fun TrialScreen(viewModel: AppViewModel) {
             spellUsedThisQ = SpellKind.LENS
             usedHint = true
             viewModel.sound.play(SoundEngine.Sfx.SPELL)
+            triggerCombatJuice("排错提示!", ObsidianColors.Sky, ObsidianColors.Sky)
             hintBanner = "排错透镜提示：首字符「${q.answer.first()}」，共 ${q.answer.length} 个字符"
             return
         }
@@ -321,6 +371,7 @@ fun TrialScreen(viewModel: AppViewModel) {
         spellUsedThisQ = SpellKind.BOOK
         usedHint = true
         viewModel.sound.play(SoundEngine.Sfx.SPELL)
+        triggerCombatJuice("语法圣典!", ObsidianColors.Amber, ObsidianColors.Amber)
         showSyntaxSheet = true
     }
 
@@ -347,6 +398,7 @@ fun TrialScreen(viewModel: AppViewModel) {
         gradeResult = null
         showExplainSheet = false
         duelCallout = "回溯 +12 HP"
+        triggerCombatJuice("回溯 +12 HP", ObsidianColors.Purple, ObsidianColors.Purple)
         viewModel.sound.play(SoundEngine.Sfx.SPELL)
         hintBanner = "时光已回溯！已返还 12 HP，请重新作答"
     }
@@ -376,10 +428,10 @@ fun TrialScreen(viewModel: AppViewModel) {
         else -> "全部真题（${allQuestions.size}）"
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val renderTopHeader: @Composable () -> Unit = {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp),
         ) {
@@ -403,17 +455,17 @@ fun TrialScreen(viewModel: AppViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     IconButton(
                         onClick = { viewModel.sound.play(SoundEngine.Sfx.MODAL_OPEN); showFilterSheet = true },
-                        backgroundColor = ObsidianColors.Card,
+                        backgroundColor = ObsidianColors.Card.copy(alpha = 0.85f),
                         cornerRadius = 14.dp,
                     ) {
-                        Icon(MiuixIcons.Filter, contentDescription = "筛选题库", tint = ObsidianColors.Amber, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Filter, contentDescription = "筛选题库", tint = ObsidianColors.Amber, modifier = Modifier.size(18.dp))
                     }
                     IconButton(
                         onClick = { viewModel.setAssistantVisible(true, view) },
-                        backgroundColor = ObsidianColors.Card,
+                        backgroundColor = ObsidianColors.Card.copy(alpha = 0.85f),
                         cornerRadius = 14.dp,
                     ) {
-                        Icon(MiuixIcons.Help, contentDescription = "助教", tint = ObsidianColors.Sky, modifier = Modifier.size(18.dp))
+                        Icon(AppIcons.Help, contentDescription = "助教", tint = ObsidianColors.Sky, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -422,16 +474,20 @@ fun TrialScreen(viewModel: AppViewModel) {
 
             // Animated Hero vs Boss Duel Stage + Dual-Layer HP Bars
             val heroOffset by animateDpAsState(
-                targetValue = if (heroLunge) 26.dp else 0.dp,
-                animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f),
+                targetValue = if (heroLunge) 28.dp else 0.dp,
+                animationSpec = spring(dampingRatio = 0.50f, stiffness = 540f),
                 label = "heroLunge",
             )
             val bossOffset by animateDpAsState(
-                targetValue = if (bossLunge) (-26).dp else 0.dp,
-                animationSpec = spring(dampingRatio = 0.55f, stiffness = 520f),
+                targetValue = if (bossLunge) (-28).dp else 0.dp,
+                animationSpec = spring(dampingRatio = 0.50f, stiffness = 540f),
                 label = "bossLunge",
             )
-            ObsidianCard(contentPadding = PaddingValues(12.dp), cornerRadius = 20.dp) {
+            ObsidianCard(
+                containerColor = ObsidianColors.Card.copy(alpha = 0.90f),
+                contentPadding = PaddingValues(12.dp),
+                cornerRadius = 20.dp,
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -509,32 +565,71 @@ fun TrialScreen(viewModel: AppViewModel) {
                     )
                 }
             }
+            Spacer(Modifier.height(6.dp))
+        }
+    }
 
-            Spacer(Modifier.height(12.dp))
-
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Scrollable layer sampled by top progressive blur scrim
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (topBackdrop != null) Modifier.layerBackdrop(topBackdrop) else Modifier),
+        ) {
             if (sessionQuestions.isEmpty()) {
-                EmptyStateCard(
-                    title = if (dueOnly) "太棒了！错题队列已清空" else "当前筛选暂无题目",
-                    subtitle = if (dueOnly) "继续挑战主线圣殿或模考卷吧！" else "点击右上角筛选图标切换单元或题型。",
-                    actionText = "浏览全部 641 题",
-                    onAction = { startSession(null, null, false, null) },
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Spacer(Modifier.height(headerHeightDp + 16.dp))
+                    EmptyStateCard(
+                        title = if (dueOnly) "太棒了！错题队列已清空" else "当前筛选暂无题目",
+                        subtitle = if (dueOnly) "继续挑战主线圣殿或模考卷吧！" else "点击右上角筛选图标切换单元或题型。",
+                        actionText = "浏览全部 641 题",
+                        onAction = { startSession(null, null, false, null) },
+                    )
+                }
             } else if (finished) {
                 val total = sessionQuestions.size.coerceAtLeast(1)
                 val pct = (examCorrect * 100) / total
-                EmptyStateCard(
-                    title = if (activePaper != null) "交卷完成 · $pct 分" else "本轮试炼通关！",
-                    subtitle = "答对 $examCorrect / ${sessionQuestions.size} 题 · 答错题目已自动收录进 FSRS 封印魔典。",
-                    actionText = "再战一轮",
-                    onAction = { startSession(filterUnitId, filterType, dueOnly, activePaper) },
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Spacer(Modifier.height(headerHeightDp + 16.dp))
+                    EmptyStateCard(
+                        title = if (activePaper != null) "交卷完成 · $pct 分" else "本轮试炼通关！",
+                        subtitle = "答对 $examCorrect / ${sessionQuestions.size} 题 · 答错题目已自动收录进 FSRS 封印魔典。",
+                        actionText = "再战一轮",
+                        onAction = { startSession(filterUnitId, filterType, dueOnly, activePaper) },
+                    )
+                }
             } else if (curQ != null) {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
+                        .fillMaxSize()
+                        .overScrollVertical()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    Spacer(Modifier.height(headerHeightDp + 10.dp))
+                    AnimatedContent(
+                        targetState = curQ.id,
+                        transitionSpec = {
+                            (slideInHorizontally(ObsidianMotion.standardTween(300)) { it / 6 } +
+                                scaleIn(ObsidianMotion.standardTween(300), initialScale = 0.95f) +
+                                fadeIn(ObsidianMotion.standardTween(240))) togetherWith
+                                (slideOutHorizontally(ObsidianMotion.standardTween(220)) { -it / 8 } +
+                                    scaleOut(ObsidianMotion.standardTween(220), targetScale = 0.96f) +
+                                    fadeOut(ObsidianMotion.standardTween(160)))
+                        },
+                        label = "trialQuestionSwitch",
+                    ) { qId ->
+                    val displayQ = sessionQuestions.firstOrNull { it.id == qId } ?: curQ
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // Question Card wrapped in ShakeBox for wrong-answer impact
                     ShakeBox(shakeTrigger = questionShake) {
                     ObsidianCard(contentPadding = PaddingValues(16.dp), cornerRadius = 22.dp) {
@@ -544,28 +639,28 @@ fun TrialScreen(viewModel: AppViewModel) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                PillTag(QUESTION_TYPE_LABELS[curQ.type] ?: curQ.type, ObsidianColors.Amber, fontSize = 10.sp)
-                                PillTag("单元 ${if (curQ.isExtension) "E${curQ.unitId - 100}" else curQ.unitId}", ObsidianColors.Blue, fontSize = 10.sp)
+                                PillTag(QUESTION_TYPE_LABELS[displayQ.type] ?: displayQ.type, ObsidianColors.Amber, fontSize = 10.sp)
+                                PillTag("单元 ${if (displayQ.isExtension) "E${displayQ.unitId - 100}" else displayQ.unitId}", ObsidianColors.Blue, fontSize = 10.sp)
                             }
-                            if (curQ.source.isNotBlank()) {
-                                Text(curQ.source, fontSize = 10.sp, color = ObsidianColors.TextTertiary)
+                            if (displayQ.source.isNotBlank()) {
+                                Text(displayQ.source, fontSize = 10.sp, color = ObsidianColors.TextTertiary)
                             }
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            text = curQ.stem,
+                            text = displayQ.stem,
                             fontSize = 14.sp,
                             lineHeight = 22.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = ObsidianColors.TextPrimary,
                         )
-                        curQ.codeSnippet?.takeIf { it.isNotBlank() }?.let { snippet ->
+                        displayQ.codeSnippet?.takeIf { it.isNotBlank() }?.let { snippet ->
                             Spacer(Modifier.height(10.dp))
                             CodeBlockCard(code = snippet)
                         }
 
                         // Bundled lossless WebP exam screenshots (tap to zoom)
-                        if (loadedImages.isNotEmpty()) {
+                        if (displayQ.id == curQ.id && loadedImages.isNotEmpty()) {
                             Spacer(Modifier.height(12.dp))
                             loadedImages.forEach { bmp ->
                                 Box(
@@ -574,7 +669,7 @@ fun TrialScreen(viewModel: AppViewModel) {
                                         .squircleClip(14.dp)
                                         .squircleBackground(Color.White, 14.dp)
                                         .squircleBorder(1.dp, ObsidianColors.InnerHighlight, 14.dp)
-                                        .clickable { zoomBitmap = bmp }
+                                        .bouncyClickable(pressedScale = 0.98f) { zoomBitmap = bmp }
                                         .padding(4.dp),
                                 ) {
                                     Image(
@@ -610,13 +705,13 @@ fun TrialScreen(viewModel: AppViewModel) {
                     }
 
                     // Answer Input Area for all 7 Question Types
-                    when (curQ.type) {
+                    when (displayQ.type) {
                         "mcq", "bug_hunt", "tf" -> {
-                            curQ.options.forEach { opt ->
+                            displayQ.options.forEach { opt ->
                                 val eliminated = eliminatedKey == opt.key
                                 val gr = gradeResult
-                                val isAnswer = opt.key.equals(curQ.answer, ignoreCase = true) ||
-                                    (curQ.type == "tf" && ((opt.key == "T" && curQ.answer == "true") || (opt.key == "F" && curQ.answer == "false")))
+                                val isAnswer = opt.key.equals(displayQ.answer, ignoreCase = true) ||
+                                    (displayQ.type == "tf" && ((opt.key == "T" && displayQ.answer == "true") || (opt.key == "F" && displayQ.answer == "false")))
                                 val bg = when {
                                     eliminated -> ObsidianColors.Card.copy(alpha = 0.4f)
                                     gr != null && isAnswer -> ObsidianColors.Green.copy(alpha = 0.22f)
@@ -635,7 +730,7 @@ fun TrialScreen(viewModel: AppViewModel) {
                                         .squircleClip(16.dp)
                                         .squircleBackground(bg, 16.dp)
                                         .squircleBorder(1.dp, border, 16.dp)
-                                        .clickable(enabled = !eliminated && gr == null) {
+                                        .bouncyClickable(enabled = !eliminated && gr == null, pressedScale = 0.965f) {
                                             submit(opt.key)
                                         }
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -660,9 +755,9 @@ fun TrialScreen(viewModel: AppViewModel) {
                             TextField(
                                 value = textInput,
                                 onValueChange = { textInput = it },
-                                label = if (curQ.type == "short_answer") "输入核心要点后判题" else "输入答案（忽略大小写与全角标点）",
+                                label = if (displayQ.type == "short_answer") "输入核心要点后判题" else "输入答案（忽略大小写与全角标点）",
                                 useLabelAsPlaceholder = true,
-                                singleLine = curQ.type != "short_answer",
+                                singleLine = displayQ.type != "short_answer",
                                 enabled = gradeResult == null,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -676,7 +771,7 @@ fun TrialScreen(viewModel: AppViewModel) {
                         }
                         else -> {
                             // coding question
-                            curQ.referenceCode?.takeIf { it.isNotBlank() }?.let { ref ->
+                            displayQ.referenceCode?.takeIf { it.isNotBlank() }?.let { ref ->
                                 CodeBlockCard(code = ref, label = "参考实现（离线只读）")
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -712,23 +807,83 @@ fun TrialScreen(viewModel: AppViewModel) {
                             textColor = ObsidianColors.Background,
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
-                }
-
-                // 3 Bottom Tactical Spell Cards
-                ShakeBox(shakeTrigger = spellShake) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(top = 8.dp, bottom = 84.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SpellCard("排错透镜", "x$lensLeft", ObsidianColors.Sky, spellUsedThisQ == SpellKind.LENS, Modifier.weight(1f)) { useLens() }
-                        SpellCard("语法圣典", "x$bookLeft", ObsidianColors.Amber, spellUsedThisQ == SpellKind.BOOK, Modifier.weight(1f)) { useBook() }
-                        SpellCard("时光回溯", "x$rewindLeft", ObsidianColors.Purple, spellUsedThisQ == SpellKind.REWIND, Modifier.weight(1f)) { useRewind() }
                     }
+                    }
+                    Spacer(
+                        Modifier
+                            .navigationBarsPadding()
+                            .height(176.dp),
+                    )
                 }
+            }
+        }
+
+        // Overlapping Progressive-Blur Header + Duel Stage
+        ProgressiveBlurTopScrim(
+            backdrop = topBackdrop,
+            overhang = 20.dp,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .onSizeChanged { headerHeightPx = it.height },
+        ) {
+            renderTopHeader()
+        }
+
+        // Floating Combat Damage / Crit / Spell Popup
+        if (popupSeq > 0 && floatPopupProgress.value < 0.99f && floatPopupText.isNotEmpty()) {
+            val t = floatPopupProgress.value
+            val popAlpha = if (t < 0.2f) t / 0.2f else ((1f - t) / 0.8f).coerceIn(0f, 1f)
+            val popScale = if (t < 0.18f) 0.6f + (t / 0.18f) * 0.58f else 1.18f - ((t - 0.18f) * 0.22f).coerceAtMost(0.18f)
+            Text(
+                text = floatPopupText,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Black,
+                color = floatPopupColor,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = (headerHeightDp - 42.dp).coerceAtLeast(64.dp))
+                    .graphicsLayer {
+                        alpha = popAlpha
+                        translationY = -t * with(density) { 36.dp.toPx() }
+                        scaleX = popScale
+                        scaleY = popScale
+                    },
+            )
+        }
+
+        // 3 Bottom Tactical Spell Cards pinned cleanly above HyperOS 4 GlassNavigationBar
+        if (sessionQuestions.isNotEmpty() && !finished && curQ != null) {
+            ShakeBox(
+                shakeTrigger = spellShake,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 84.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    SpellCard("排错透镜", "x$lensLeft", ObsidianColors.Sky, spellUsedThisQ == SpellKind.LENS, Modifier.weight(1f)) { useLens() }
+                    SpellCard("语法圣典", "x$bookLeft", ObsidianColors.Amber, spellUsedThisQ == SpellKind.BOOK, Modifier.weight(1f)) { useBook() }
+                    SpellCard("时光回溯", "x$rewindLeft", ObsidianColors.Purple, spellUsedThisQ == SpellKind.REWIND, Modifier.weight(1f)) { useRewind() }
+                }
+            }
+        }
+
+        // Full-screen zero-touch edge impact vignette flash
+        if (flashAlpha.value > 0.01f) {
+            val c = flashColor
+            val a = flashAlpha.value
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.Transparent, Color.Transparent, c.copy(alpha = a)),
+                        center = center,
+                        radius = size.maxDimension * 0.72f,
+                    ),
+                )
             }
         }
 
@@ -740,7 +895,7 @@ fun TrialScreen(viewModel: AppViewModel) {
             onDismissRequest = { showFilterSheet = false },
             endAction = {
                 IconButton(onClick = { showFilterSheet = false }) {
-                    Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                    Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
                 }
             },
         ) {
@@ -822,7 +977,7 @@ fun TrialScreen(viewModel: AppViewModel) {
             onDismissRequest = { showSyntaxSheet = false },
             endAction = {
                 IconButton(onClick = { showSyntaxSheet = false }) {
-                    Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                    Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
                 }
             },
         ) {
@@ -857,7 +1012,7 @@ fun TrialScreen(viewModel: AppViewModel) {
             onDismissRequest = { showExplainSheet = false },
             endAction = {
                 IconButton(onClick = { showExplainSheet = false }) {
-                    Icon(MiuixIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
+                    Icon(AppIcons.Close, contentDescription = "关闭", tint = ObsidianColors.TextSecondary)
                 }
             },
         ) {
@@ -921,9 +1076,9 @@ private fun SpellCard(
     Column(
         modifier = modifier
             .squircleClip(16.dp)
-            .squircleBackground(if (used) accent.copy(0.24f) else ObsidianColors.Card, 16.dp)
+            .squircleBackground(if (used) accent.copy(0.24f) else ObsidianColors.Card.copy(alpha = 0.92f), 16.dp)
             .squircleBorder(1.dp, if (used) accent else ObsidianColors.InnerHighlight, 16.dp)
-            .clickable(onClick = onClick)
+            .bouncyClickable(pressedScale = 0.94f, onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
