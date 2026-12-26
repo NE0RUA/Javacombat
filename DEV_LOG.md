@@ -365,6 +365,15 @@
   - 视觉复核 `tutorial.png` / `world-map.png`：8 步胶囊整齐无遮挡、英文输入法铁律可见、主页面无弹窗无「爪哇」。
   - 干净环境静默安装 `%TEMP%\JavaCombat V11Check`：`INSTALL_EXIT=0`，`HEALTH {"ok":true,"app":"JavaCombat","version":"1.1.0"}`，`BOOTSTRAP_TOTAL_641: OK`，`LEAKED_SQLITE=0`，`LEAKED_WV2_CACHE=False`，`DESKTOP_SMOKE: PASS`（`CHILD_PID_CLEANED: 13224 exited=True`）。
 
+### [2026-12-27] v1.1 教程深化：Step 2 主动回忆闪卡/找茬 + Step 3 拖拽拼装工坊
+- **Step 2 (`单词与符号`) 重构** (`client/src/data/tutorialData.ts`, `client/src/views/TutorialView.vue`)：
+  - 移除双排 16 卡平铺列表，改为高专注单卡模式：**「闪卡速记挑战」**（每次 1 张，含谐音线索 + 3 选 1 主动回忆猜词 + 直接翻看详解 + 进度条与可折叠词表跳转）与 **「符号找茬 (10 关)」**（真实代码行挖空 `[ ? ]` 二选一辨认英文/中文符号，答对展示比喻与键盘提示）。
+- **Step 3 (`拼出第一句`) 重构**：
+  - 移除直接展示完整代码的做法，改为学徒式**发光词片拖拽/单击拼装工坊**（6 个词片：`public`, `class`, `HelloJava`, `public static void`, `main`, `System.out.println`）。
+  - 自动显示进位缩进标尺（`····` / `········`）与自动补全标点（`{`, `(String[] args) {`, `("...")`, `;`, `}`, `}`），底部显著提醒**自己手写时需注意 Tab 缩进、成对括号与英文标点**；拼齐 6 格解锁本机 JDK 27 实跑及故意缺分号/中文分号报错体验。
+- **最新安装包**：
+  - `release/JavaCombat-Setup-v1.1-Win64.exe`：**88.85 MB**（SHA-256: `B0182E0F67D8D2E2875F816FF87817ACF1021B1E6AE15306BF7683BE9D5B966E`）
+
 ## 7. 启动与日常命令
 ```powershell
 cd f:\Gemini-work\javacombat\javacombat-studio

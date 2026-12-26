@@ -18,6 +18,9 @@ export interface SymbolCard {
   analog: string
   tip: string
   example: string
+  snippetPrefix: string
+  snippetSuffix: string
+  goodFirst: boolean
 }
 
 export type VocabCategory = 'gate' | 'data' | 'branch' | 'loop'
@@ -29,6 +32,7 @@ export interface VocabCard {
   catLabel: string
   phonetic: string
   meaning: string
+  distractors: [string, string]
   metaphor: string
   code: string
   explain: string
@@ -39,6 +43,21 @@ export interface HelloToken {
   text: string
   desc: string
   color: string
+}
+
+export interface HelloChip {
+  id: string
+  text: string
+  cnTag: string
+  color: string
+  desc: string
+}
+
+export interface HelloSlot {
+  id: number
+  expectedId: string
+  placeholder: string
+  hint: string
 }
 
 export interface VarBoxDef {
@@ -71,7 +90,7 @@ export interface GradQuizItem {
 export const TUTORIAL_STEPS: TutorialStep[] = [
   { id: 1, title: '编程与电脑' },
   { id: 2, title: '单词与符号' },
-  { id: 3, title: '第一句代码' },
+  { id: 3, title: '拼出第一句' },
   { id: 4, title: '手把手 2D' },
   { id: 5, title: '变量收纳盒' },
   { id: 6, title: 'if / else 判断' },
@@ -111,6 +130,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '就像中文里的句号“。”',
     tip: '每条普通命令末尾必须加英文分号 ;，漏写或写成中文 ； 必报错！',
     example: 'hero.moveRight();',
+    snippetPrefix: 'hero.moveRight()',
+    snippetSuffix: '',
+    goodFirst: true,
   },
   {
     good: '" "',
@@ -119,6 +141,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '透明文字袋，装一句话',
     tip: 'String 字符串必须用英文直双引号 "" 包起来，中文弯引号电脑不认识。',
     example: 'String name = "亚瑟";',
+    snippetPrefix: 'String name = ',
+    snippetSuffix: '; // 装进文字 亚瑟',
+    goodFirst: false,
   },
   {
     good: "' '",
@@ -127,6 +152,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '迷你邮票，只能贴 1 个字',
     tip: 'char 字符只能用英文单引号且里面只能放 1 个字符。',
     example: "char grade = 'A';",
+    snippetPrefix: 'char grade = ',
+    snippetSuffix: '; // 装进单个字母 A',
+    goodFirst: true,
   },
   {
     good: '( )',
@@ -135,6 +163,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '命令后面的小口袋',
     tip: '条件和参数都放小括号里；动作没有材料也要保留一对空括号 ()。',
     example: 'if (hp > 50)',
+    snippetPrefix: 'if ',
+    snippetSuffix: ' { hero.attack(); }',
+    goodFirst: false,
   },
   {
     good: '{ }',
@@ -143,6 +174,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '左右两扇成对的门',
     tip: '永远成对出现！把属于同一个类、方法、if 或循环的代码关在同一间房里。',
     example: 'if (ok) { hero.jump(); }',
+    snippetPrefix: 'if (ok) ',
+    snippetSuffix: ' // 把动作关在房间里',
+    goodFirst: true,
   },
   {
     good: '.',
@@ -151,6 +185,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '中文里的“的”字',
     tip: '左边是主角，右边是它的本领：hero.attack() = 英雄的攻击。',
     example: 'hero.collectGem();',
+    snippetPrefix: 'hero',
+    snippetSuffix: 'collectGem();',
+    goodFirst: false,
   },
   {
     good: '=',
@@ -159,6 +196,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '往盒子里塞东西的箭头 ←',
     tip: '不是数学“等于”！而是把右边的东西放进左边的变量盒子里。',
     example: 'int hp = 100;',
+    snippetPrefix: 'int hp ',
+    snippetSuffix: ' 100;',
+    goodFirst: true,
   },
   {
     good: '==',
@@ -167,6 +207,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '拿着两张卡片比对一模一样',
     tip: '在 if 条件里判断是否相等，必须连写两个等号 ==！',
     example: 'if (hp == 0)',
+    snippetPrefix: 'if (hp ',
+    snippetSuffix: ' 0) { lose(); }',
+    goodFirst: false,
   },
   {
     good: '!=',
@@ -175,6 +218,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '问“这两个不一样吗？”',
     tip: '键盘上没有 ≠ 键，在 Java 里用英文 ! 和 = 拼在一起表示“不等于”。',
     example: 'if (pwd != 1234)',
+    snippetPrefix: 'if (pwd ',
+    snippetSuffix: ' 1234) { deny(); }',
+    goodFirst: true,
   },
   {
     good: '//',
@@ -183,6 +229,9 @@ export const SYMBOL_CARDS: SymbolCard[] = [
     analog: '贴在代码旁的便利贴',
     tip: '电脑会直接忽略 // 后面的文字，专门用来给自己写中文备注。',
     example: '// 这行让英雄向右走',
+    snippetPrefix: '',
+    snippetSuffix: ' 这行让英雄向右走',
+    goodFirst: false,
   },
 ]
 
@@ -203,6 +252,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '门牌结构',
     phonetic: '读作：帕布利克',
     meaning: '公开的、大家都能看的',
+    distractors: ['偷偷藏起来的', '把代码删掉'],
     metaphor: '像商店写着“欢迎光临”，大门敞开，电脑运行程序时能进来找你的代码。',
     code: 'public class HelloJava',
     explain: '把 HelloJava 这个类设为公开，允许外部运行它。',
@@ -215,6 +265,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '门牌结构',
     phonetic: '读作：克拉丝',
     meaning: '类（图纸 / 房子）',
+    distractors: ['关闭窗口', '让角色睡觉'],
     metaphor: 'Java 规定：任何代码都不能露宿街头，必须住进一栋叫 class 的房子里。',
     code: 'public class Hero { }',
     explain: '定义一栋叫 Hero 的房子，大括号里放英雄的本领。',
@@ -227,6 +278,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '门牌结构',
     phonetic: '读作：斯塔提克',
     meaning: '静态的（不用造对象就能用）',
+    distractors: ['随机乱跑', '加快跑步速度'],
     metaphor: '像学校的广播喇叭，不用等某个同学出现，开机就能直接响起来。',
     code: 'public static void main',
     explain: '让程序刚启动、还没造任何英雄时就能直接跑 main 入口。',
@@ -239,6 +291,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '门牌结构',
     phonetic: '读作：沃伊德',
     meaning: '空的、没有返回值',
+    distractors: ['充满魔法能量', '必须返回整数'],
     metaphor: '像叫快递员“把信扔进信箱”，他干完活直接走，不需要带东西回来给你。',
     code: 'void jump() { ... }',
     explain: '告诉电脑：jump() 只负责跳一下，干完活不交回数字或文字。',
@@ -251,6 +304,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '门牌结构',
     phonetic: '读作：梅恩',
     meaning: '主要的、正门入口',
+    distractors: ['最后一句话', '保存文件按钮'],
     metaphor: '游乐园的检票正门——无论你写了多少行代码，电脑永远从 main 的第一行开跑。',
     code: 'public static void main(String[] args)',
     explain: '每个能独立运行的 Java 程序都离不开这个标准“正门”。',
@@ -265,6 +319,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '数据盒子',
     phonetic: '读作：音特',
     meaning: '整数（integer 的缩写）',
+    distractors: ['带小数点的数', '一整段中文'],
     metaphor: '只能装整数的收纳盒：1、0、-5、100 可以，带小数点的会被弹出来。',
     code: 'int hp = 100;',
     explain: '准备一个叫 hp 的整数盒子，里面装进 100。',
@@ -277,6 +332,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '数据盒子',
     phonetic: '读作：达波',
     meaning: '双精度小数',
+    distractors: ['只能装 0 或 1', '把血量翻两倍'],
     metaphor: '比整数盒更细腻的量杯，可以稳稳装下 3.14、99.5 这种带小数点的数。',
     code: 'double price = 9.9;',
     explain: '准备一个叫 price 的小数盒子，装进 9.9。',
@@ -289,6 +345,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '数据盒子',
     phonetic: '读作：布尔连',
     meaning: '布尔值（是或否的开关）',
+    distractors: ['存放长篇文章', '画一个圆形'],
     metaphor: '家里的电灯开关：永远只有两种状态——亮（true）或灭（false）。',
     code: 'boolean hasKey = true;',
     explain: '准备一个开关变量 hasKey，现在处于“有钥匙（true）”状态。',
@@ -301,6 +358,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '数据盒子',
     phonetic: '读作：处 / 福斯',
     meaning: '真（是）/ 假（否）',
+    distractors: ['大 / 小', '开始 / 暂停'],
     metaphor: '裁判举起的小牌子：绿牌 true 代表“成立！”，红牌 false 代表“不成立！”。',
     code: 'if (hasKey == true)',
     explain: '条件判断的结果永远只可能是 true 或 false（全小写）。',
@@ -313,6 +371,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '数据盒子',
     phonetic: '读作：斯追英（S 要大写）',
     meaning: '字符串（一串文字）',
+    distractors: ['只能装单个数字', '弹吉他的一根弦'],
     metaphor: '把很多个字用线穿起来的一串珠子，记得外面一定要套英文双引号 ""。',
     code: 'String msg = "你好！";',
     explain: '准备一个文字盒子 msg，装进双引号里的一句话。',
@@ -327,6 +386,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '岔路判断',
     phonetic: '读作：一夫',
     meaning: '如果',
+    distractors: ['重复十遍', '立刻退出'],
     metaphor: '像出门前看天气：“如果”下雨了，就带伞！括号里是问题，大括号里是要做的事。',
     code: 'if (rain) { takeUmbrella(); }',
     explain: '只有当 rain 是 true 时，才会执行大括号里的带伞动作。',
@@ -339,6 +399,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '岔路判断',
     phonetic: '读作：艾尔斯',
     meaning: '否则、要不然',
+    distractors: ['再做一次', '打印到屏幕'],
     metaphor: '承接上面的 if：如果没下雨，“否则”就戴墨镜！前面条件都不满足时走这条保底路。',
     code: 'else { walk(); }',
     explain: '当上面的 if 条件是 false 时，自动改走 else 房间。',
@@ -351,6 +412,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '岔路判断',
     phonetic: '读作：瑞特恩',
     meaning: '返回、交回结果',
+    distractors: ['向右转弯', '重新开机'],
     metaphor: '你让朋友帮忙算“1+1”，他跑完算完喊一声“return 2！”把答案递回你手上。',
     code: 'return a + b;',
     explain: '立刻结束当前方法，并把 a + b 的结果交回去。',
@@ -365,6 +427,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '重复循环',
     phonetic: '读作：福尔',
     meaning: '计次循环（为了…跑 N 圈）',
+    distractors: ['向前走四步', '定义一个小数'],
     metaphor: '操场跑圈打卡机：提前说好“从第 0 圈开始，没满 3 圈就继续跑，每跑完一圈加 1”。',
     code: 'for (int i = 0; i < 3; i++)',
     explain: '最适合“明确知道要重复做几次”的场景，会整齐执行 3 次。',
@@ -377,6 +440,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '重复循环',
     phonetic: '读作：外奥',
     meaning: '当……的时候（一直重复）',
+    distractors: ['把颜色变成白色', '只执行一次'],
     metaphor: '吃自助餐规则：“只要（while）肚子还饿，就继续拿吃的！”直到吃饱才停下。',
     code: 'while (hp < 100) { drink(); }',
     explain: '最适合“不知道要几轮，只知道停下来的条件”的场景。',
@@ -389,6 +453,7 @@ export const VOCAB_CARDS: VocabCard[] = [
     catLabel: '重复循环',
     phonetic: '读作：不瑞克 / 康提纽',
     meaning: '中断退出 / 跳过本轮继续',
+    distractors: ['暂停音乐 / 调大音量', '放大字体 / 缩小字体'],
     metaphor: '看剧时：break 是“直接关电视不看了”，continue 是“跳过这一集片头继续看下一集”。',
     code: 'if (bomb) break; // 或 continue;',
     explain: 'break 直接结束整个循环；continue 只跳过当前这一轮进入下一轮。',
@@ -407,6 +472,91 @@ export const HELLO_TOKENS: HelloToken[] = [
   { text: 'System.out.println', desc: '“系统.输出.打印并换行”：把括号里的字显示在屏幕上。', color: 'text-cyan-300' },
   { text: '()', desc: '“参数小口袋”：要把什么字显示出来，就放进小括号里面。', color: 'text-amber-200' },
   { text: ';', desc: '“英文句号”：告诉电脑这句话说完了！漏写或打成中文 ； 必报错。', color: 'text-rose-400' },
+]
+
+// Step 3 guided drag-and-drop / click-to-place chips & slots
+export const HELLO_CHIPS: HelloChip[] = [
+  {
+    id: 'println',
+    text: 'System.out.println',
+    cnTag: '打印并换行',
+    color: 'text-cyan-300',
+    desc: '“系统.输出.打印并换行”：把括号里的文字显示到屏幕上。',
+  },
+  {
+    id: 'class',
+    text: 'class',
+    cnTag: '类（房子）',
+    color: 'text-sky-400',
+    desc: '“类（房子图纸）”：Java 所有代码都必须住在 class 房子里。',
+  },
+  {
+    id: 'main',
+    text: 'main',
+    cnTag: '正门入口',
+    color: 'text-emerald-400',
+    desc: '“主入口正门”：无论写多少行，Java 永远从 main 里开跑。',
+  },
+  {
+    id: 'public',
+    text: 'public',
+    cnTag: '公开的',
+    color: 'text-sky-300',
+    desc: '“公开的”：大门敞开，允许电脑从外面访问并运行它。',
+  },
+  {
+    id: 'psv',
+    text: 'public static void',
+    cnTag: '入口三连词',
+    color: 'text-purple-300',
+    desc: 'main 正门的标准开场三件套：公开 + 无需造对象 + 不返回结果。',
+  },
+  {
+    id: 'hello',
+    text: 'HelloJava',
+    cnTag: '房子名字',
+    color: 'text-amber-300',
+    desc: '你自己给房子起的名字（public class 要求和文件名一模一样）。',
+  },
+]
+
+export const HELLO_SLOTS: HelloSlot[] = [
+  {
+    id: 0,
+    expectedId: 'public',
+    placeholder: '第 1 格：公开',
+    hint: '第 1 格要先把门敞开，告诉电脑“公开的”，试试 public。',
+  },
+  {
+    id: 1,
+    expectedId: 'class',
+    placeholder: '第 2 格：建房子',
+    hint: '第 2 格需要建一栋装代码的“类”房子，试试 class。',
+  },
+  {
+    id: 2,
+    expectedId: 'hello',
+    placeholder: '第 3 格：起名字',
+    hint: '第 3 格给这栋房子起个英文名字，试试 HelloJava。',
+  },
+  {
+    id: 3,
+    expectedId: 'psv',
+    placeholder: '第 4 格：入口修饰',
+    hint: '第 4 格是入口的标准三连修饰词，试试 public static void。',
+  },
+  {
+    id: 4,
+    expectedId: 'main',
+    placeholder: '第 5 格：正门名字',
+    hint: '第 5 格是程序检票正门，试试 main。',
+  },
+  {
+    id: 5,
+    expectedId: 'println',
+    placeholder: '第 6 格：打印口令',
+    hint: '第 6 格让电脑在屏幕上“打印并换行”，试试 System.out.println。',
+  },
 ]
 
 export const VAR_BOXES: VarBoxDef[] = [

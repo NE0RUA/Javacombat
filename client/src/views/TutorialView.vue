@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import {
   GraduationCap, ChevronLeft, ChevronRight, Play, RotateCcw, Sparkles,
   CheckCircle2, XCircle, Rocket, Bug, Hand, ShieldAlert, Keyboard,
-  BookOpen, GitBranch, Repeat, SkipForward, Check
+  BookOpen, GitBranch, Repeat, SkipForward, Check, Eye, AlertTriangle, Wand2
 } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import type { ArenaLevel, ErrorDiagnostic } from '../types'
@@ -14,12 +14,14 @@ import {
   SYMBOL_CARDS,
   VOCAB_CATEGORIES,
   VOCAB_CARDS,
-  HELLO_TOKENS,
+  HELLO_CHIPS,
+  HELLO_SLOTS,
   VAR_BOXES,
   FOR_PARTS,
   COMPARE_OPS,
   GRAD_QUIZ,
   type VocabCategory,
+  type HelloChip,
   type ForPartDef,
 } from '../data/tutorialData'
 import ArenaCanvas, { type ArenaAnimEvent } from '../components/ArenaCanvas.vue'
@@ -52,38 +54,267 @@ function toggleWarmup(id: string) {
   revealedWarmups.value = copy
 }
 
-// ---------- Step 2: Essential English vocabulary & keyboard symbols ----------
+// ---------- Step 2: Interactive Active-Recall Flashcards & Symbol Spotter ----------
 const step2Tab = ref<'vocab' | 'symbols'>('vocab')
 const vocabCat = ref<'all' | VocabCategory>('all')
 const masteredWords = ref<Set<string>>(new Set())
+const vocabIdx = ref(0)
+const vocabSlideDir = ref<'slide-next' | 'slide-prev'>('slide-next')
+const vocabRevealed = ref(false)
+const vocabWrongIdx = ref<number | null>(null)
+const vocabWrongHint = ref('')
+const vocabShake = ref(false)
+const vocabShowJumper = ref(false)
 
 const filteredVocab = computed(() => {
   if (vocabCat.value === 'all') return VOCAB_CARDS
   return VOCAB_CARDS.filter(v => v.category === vocabCat.value)
 })
 
-function toggleMastered(id: string) {
-  const copy = new Set(masteredWords.value)
-  if (copy.has(id)) {
-    copy.delete(id)
-    sfx.tick()
-  } else {
-    copy.add(id)
-    sfx.gem()
-  }
-  masteredWords.value = copy
+const curVocab = computed(() => {
+  const list = filteredVocab.value
+  return list[Math.min(vocabIdx.value, Math.max(0, list.length - 1))] || list[0]
+})
+
+const vocabPct = computed(() => Math.round((masteredWords.value.size / VOCAB_CARDS.length) * 100))
+
+const vocabOptions = computed(() => {
+  const v = curVocab.value
+  if (!v) return []
+  const raw = [
+    { label: v.meaning, ok: true },
+    { label: v.distractors[0], ok: false },
+    { label: v.distractors[1], ok: false },
+  ]
+  // Deterministic rotation by card id length & char code so options vary yet never jump
+  const shift = (v.id.charCodeAt(0) + v.id.length) % 3
+  return [raw[shift], raw[(shift + 1) % 3], raw[(shift + 2) % 3]]
+})
+
+function setVocabCategory(cat: 'all' | VocabCategory) {
+  vocabCat.value = cat
+  vocabIdx.value = 0
+  vocabRevealed.value = false
+  vocabWrongIdx.value = null
+  vocabWrongHint.value = ''
+  sfx.tick()
 }
 
-// ---------- Step 3: X-Ray Clickable HelloJava + Intentional Errors ----------
-const selectedToken = ref(HELLO_TOKENS[6])
+function goVocab(target: number) {
+  const list = filteredVocab.value
+  if (!list.length) return
+  const clamped = (target + list.length) % list.length
+  vocabSlideDir.value = target >= vocabIdx.value ? 'slide-next' : 'slide-prev'
+  vocabIdx.value = clamped
+  vocabRevealed.value = masteredWords.value.has(list[clamped].id)
+  vocabWrongIdx.value = null
+  vocabWrongHint.value = ''
+  sfx.pageTurn()
+}
+
+function markWordMastered(id: string) {
+  if (!masteredWords.value.has(id)) {
+    masteredWords.value = new Set([...masteredWords.value, id])
+  }
+}
+
+function guessVocab(optIdx: number, ok: boolean) {
+  if (!curVocab.value) return
+  if (ok) {
+    vocabRevealed.value = true
+    vocabWrongIdx.value = null
+    vocabWrongHint.value = ''
+    markWordMastered(curVocab.value.id)
+    sfx.gem()
+  } else {
+    vocabWrongIdx.value = optIdx
+    vocabWrongHint.value = `再想想~ 读音线索：${curVocab.value.phonetic}（或点右侧「直接翻看详解」）`
+    vocabShake.value = true
+    sfx.error()
+    window.setTimeout(() => { vocabShake.value = false }, 400)
+  }
+}
+
+function revealVocabCard() {
+  if (!curVocab.value) return
+  vocabRevealed.value = true
+  vocabWrongIdx.value = null
+  vocabWrongHint.value = ''
+  markWordMastered(curVocab.value.id)
+  sfx.click()
+}
+
+// Mode B: Symbol Spotter (10 interactive rounds)
+const symIdx = ref(0)
+const symSlideDir = ref<'slide-next' | 'slide-prev'>('slide-next')
+const symSolved = ref<Set<number>>(new Set())
+const symPicked = ref<'good' | 'bad' | null>(null)
+const symShake = ref(false)
+const symShowCheat = ref(false)
+
+const curSym = computed(() => SYMBOL_CARDS[symIdx.value] || SYMBOL_CARDS[0])
+const symChoices = computed(() => {
+  const s = curSym.value
+  const goodItem = { kind: 'good' as const, text: s.good, tag: '候选 A' }
+  const badItem = { kind: 'bad' as const, text: s.bad, tag: '候选 B' }
+  return s.goodFirst
+    ? [goodItem, { ...badItem, tag: '候选 B' }]
+    : [{ ...badItem, tag: '候选 A' }, { ...goodItem, tag: '候选 B' }]
+})
+
+function goSym(target: number) {
+  const len = SYMBOL_CARDS.length
+  const next = (target + len) % len
+  symSlideDir.value = target >= symIdx.value ? 'slide-next' : 'slide-prev'
+  symIdx.value = next
+  symPicked.value = symSolved.value.has(next) ? 'good' : null
+  sfx.pageTurn()
+}
+
+function pickSym(kind: 'good' | 'bad') {
+  symPicked.value = kind
+  if (kind === 'good') {
+    symSolved.value = new Set([...symSolved.value, symIdx.value])
+    sfx.crit()
+  } else {
+    symShake.value = true
+    sfx.error()
+    window.setTimeout(() => { symShake.value = false }, 420)
+  }
+}
+
+// ---------- Step 3: Apprentice Drag-and-Drop / Click-to-Place HelloJava Builder ----------
+const placedSlots = ref<(string | null)[]>(HELLO_SLOTS.map(() => null))
+const activeSlotIdx = ref<number>(0)
+const dragOverSlot = ref<number | null>(null)
+const draggingChipId = ref<string | null>(null)
+const shakingSlot = ref<number | null>(null)
+const hoveredChip = ref<HelloChip | null>(null)
+const s3Hint = ref('')
+
 const helloMsg = ref('你好，Java 世界！')
 const helloRunning = ref(false)
 const helloOutput = ref('')
 const helloPassed = ref(false)
 const helloDiag = ref<ErrorDiagnostic | null>(null)
 
+function getChip(id: string | null | undefined): HelloChip | undefined {
+  if (!id) return undefined
+  return HELLO_CHIPS.find(c => c.id === id)
+}
+
+const usedChipIds = computed(() => new Set(placedSlots.value.filter(Boolean) as string[]))
+const availableChips = computed(() => HELLO_CHIPS.filter(c => !usedChipIds.value.has(c.id)))
+const s3Assembled = computed(() => placedSlots.value.every(Boolean))
+const nextExpectedChipId = computed(() => {
+  const idx = placedSlots.value.findIndex(v => !v)
+  return idx >= 0 ? HELLO_SLOTS[idx].expectedId : null
+})
+
+const s3CoachText = computed(() => {
+  if (s3Assembled.value) return '全部 6 个词片已拼好！点下方「正常编译运行」亲眼运行你的第一段真 Java！'
+  const idx = placedSlots.value.findIndex(v => !v)
+  if (idx < 0) return ''
+  return HELLO_SLOTS[idx].hint
+})
+
+function syncNextActiveSlot() {
+  const next = placedSlots.value.findIndex(v => !v)
+  activeSlotIdx.value = next >= 0 ? next : -1
+}
+
+function tryPlaceChip(chipId: string, targetSlotIdx: number) {
+  if (targetSlotIdx < 0 || targetSlotIdx >= HELLO_SLOTS.length) return
+  if (placedSlots.value[targetSlotIdx]) {
+    const nextEmpty = placedSlots.value.findIndex(v => !v)
+    if (nextEmpty < 0) return
+    targetSlotIdx = nextEmpty
+  }
+  const expected = HELLO_SLOTS[targetSlotIdx].expectedId
+  if (chipId === expected) {
+    const copy = [...placedSlots.value]
+    copy[targetSlotIdx] = chipId
+    placedSlots.value = copy
+    s3Hint.value = ''
+    hoveredChip.value = getChip(chipId) || null
+    helloOutput.value = ''
+    helloDiag.value = null
+    syncNextActiveSlot()
+    if (copy.every(Boolean)) sfx.crit()
+    else sfx.gem()
+  } else {
+    shakingSlot.value = targetSlotIdx
+    activeSlotIdx.value = targetSlotIdx
+    s3Hint.value = `位置不对哦~ ${HELLO_SLOTS[targetSlotIdx].hint}`
+    sfx.error()
+    window.setTimeout(() => {
+      if (shakingSlot.value === targetSlotIdx) shakingSlot.value = null
+    }, 450)
+  }
+}
+
+function onChipDragStart(e: DragEvent, chipId: string) {
+  draggingChipId.value = chipId
+  e.dataTransfer?.setData('text/plain', chipId)
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+  hoveredChip.value = getChip(chipId) || null
+  sfx.tick()
+}
+
+function onChipDragEnd() {
+  draggingChipId.value = null
+  dragOverSlot.value = null
+}
+
+function onSlotDrop(e: DragEvent, slotIdx: number) {
+  const chipId = e.dataTransfer?.getData('text/plain') || draggingChipId.value
+  dragOverSlot.value = null
+  draggingChipId.value = null
+  if (!chipId) return
+  tryPlaceChip(chipId, slotIdx)
+}
+
+function placeChipIntoActiveSlot(chipId: string) {
+  const target = activeSlotIdx.value >= 0 && !placedSlots.value[activeSlotIdx.value]
+    ? activeSlotIdx.value
+    : placedSlots.value.findIndex(v => !v)
+  if (target < 0) return
+  tryPlaceChip(chipId, target)
+}
+
+function removePlacedSlot(slotIdx: number) {
+  if (!placedSlots.value[slotIdx]) return
+  const copy = [...placedSlots.value]
+  copy[slotIdx] = null
+  placedSlots.value = copy
+  activeSlotIdx.value = slotIdx
+  s3Hint.value = ''
+  helloOutput.value = ''
+  helloDiag.value = null
+  helloPassed.value = false
+  sfx.tick()
+}
+
+function resetStep3Builder() {
+  placedSlots.value = HELLO_SLOTS.map(() => null)
+  activeSlotIdx.value = 0
+  s3Hint.value = ''
+  helloOutput.value = ''
+  helloDiag.value = null
+  helloPassed.value = false
+  hoveredChip.value = null
+  sfx.tick()
+}
+
+function autoFillStep3Builder() {
+  placedSlots.value = HELLO_SLOTS.map(s => s.expectedId)
+  activeSlotIdx.value = -1
+  s3Hint.value = ''
+  sfx.spell()
+}
+
 async function runStep3(mode: 'ok' | 'missing' | 'chinese') {
-  if (helloRunning.value) return
+  if (helloRunning.value || !s3Assembled.value) return
   helloRunning.value = true
   helloOutput.value = ''
   helloDiag.value = null
@@ -629,14 +860,14 @@ onBeforeUnmount(() => {
         </div>
       </section>
 
-      <!-- Step 2: 16 Essential English Words & 10 Keyboard Symbols -->
+      <!-- Step 2: Focused Active-Recall Flashcard Trainer & Symbol Spotter -->
       <section v-else-if="step === 2" key="s2" class="jc-card p-6 space-y-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="text-lg font-extrabold flex items-center gap-2 text-white">
-              <BookOpen class="w-5 h-5 text-amber-400" /> 第 2 步：不认识英文？先认熟这 16 个高频词和 10 个符号！
+              <BookOpen class="w-5 h-5 text-amber-400" /> 第 2 步：主动回忆记单词 & 符号找茬闯关
             </h2>
-            <p class="text-xs jc-muted mt-1">不需要背整本英语词典，Java 里天天见面的核心词其实就这么几个，点卡片就能标记「我记住啦」。</p>
+            <p class="text-xs jc-muted mt-1">每次只专注一张卡，先猜再翻记忆牢 3 倍！全认熟后再进下一步拼代码。</p>
           </div>
 
           <div class="flex p-1 rounded-full bg-white/[0.06] border border-white/[0.09] shrink-0">
@@ -644,128 +875,427 @@ onBeforeUnmount(() => {
               class="miuix-pill px-3.5 py-1.5 text-xs font-bold"
               :class="step2Tab === 'vocab' ? 'bg-amber-400 text-slate-950' : 'jc-muted hover:text-white'"
               @click="step2Tab = 'vocab'; sfx.click()"
-            >必认单词 (16)</button>
+            >闪卡速记 ({{ masteredWords.size }}/16)</button>
             <button
               class="miuix-pill px-3.5 py-1.5 text-xs font-bold"
               :class="step2Tab === 'symbols' ? 'bg-sky-400 text-slate-950' : 'jc-muted hover:text-white'"
               @click="step2Tab = 'symbols'; sfx.click()"
-            >符号避坑 (10)</button>
+            >符号找茬 ({{ symSolved.size }}/10)</button>
           </div>
         </div>
 
-        <template v-if="step2Tab === 'vocab'">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap gap-1.5">
+        <!-- Mode A: Single-Card Active-Recall Vocab Trainer -->
+        <template v-if="step2Tab === 'vocab' && curVocab">
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="cat in VOCAB_CATEGORIES"
+                  :key="cat.id"
+                  class="miuix-pill px-3 py-1 text-xs font-semibold border"
+                  :class="vocabCat === cat.id ? 'bg-white/[0.15] border-white/25 text-white' : 'jc-card-subtle jc-muted hover:text-white'"
+                  @click="setVocabCategory(cat.id)"
+                >{{ cat.label }}</button>
+              </div>
               <button
-                v-for="cat in VOCAB_CATEGORIES"
-                :key="cat.id"
-                class="miuix-pill px-3 py-1 text-xs font-semibold border"
-                :class="vocabCat === cat.id ? 'bg-white/[0.15] border-white/25 text-white' : 'jc-card-subtle jc-muted hover:text-white'"
-                @click="vocabCat = cat.id; sfx.tick()"
-              >{{ cat.label }}</button>
+                class="text-xs text-sky-400 hover:underline font-semibold"
+                @click="vocabShowJumper = !vocabShowJumper; sfx.tick()"
+              >{{ vocabShowJumper ? '收起词表' : '速览全部词' }}</button>
             </div>
-            <span class="text-xs font-bold text-emerald-400">已点亮 {{ masteredWords.size }} / {{ VOCAB_CARDS.length }}</span>
+
+            <div class="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+              <div
+                class="h-full rounded-full bg-gradient-to-r from-amber-400 via-sky-400 to-emerald-400"
+                :style="{ width: vocabPct + '%', transition: 'width 380ms var(--ease-ios)' }"
+              />
+            </div>
+
+            <div v-if="vocabShowJumper" class="flex flex-wrap gap-1.5 pt-1">
+              <button
+                v-for="(v, vi) in filteredVocab"
+                :key="v.id"
+                class="px-2.5 py-1 rounded-full font-mono text-[11px] border"
+                :class="vi === vocabIdx
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200 font-bold'
+                  : (masteredWords.has(v.id) ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300' : 'border-white/10 bg-white/[0.04] jc-muted')"
+                @click="goVocab(vi)"
+              >{{ masteredWords.has(v.id) ? '✓ ' : '' }}{{ v.word }}</button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[480px] overflow-y-auto pr-1">
-            <button
-              v-for="v in filteredVocab"
-              :key="v.id"
-              class="jc-card-subtle p-4 text-left space-y-2 border-2 relative"
-              style="transition: border-color 0.22s var(--ease-ios), background-color 0.22s var(--ease-ios);"
-              :class="masteredWords.has(v.id) ? 'border-emerald-400/60 bg-emerald-500/[0.06]' : 'border-transparent hover:border-white/20'"
-              @click="toggleMastered(v.id)"
+          <Transition :name="vocabSlideDir" mode="out-in">
+            <div
+              :key="curVocab.id"
+              class="jc-card-subtle p-6 max-w-2xl mx-auto w-full space-y-5 border-2"
+              :class="vocabShake ? 'animate-shake' : ''"
+              :style="{ borderColor: vocabRevealed ? 'rgba(48, 209, 88, 0.45)' : 'rgba(255, 255, 255, 0.1)' }"
             >
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <code class="px-2 py-0.5 rounded-lg bg-slate-950 font-mono text-sm font-black" :style="{ color: v.accent }">{{ v.word }}</code>
-                  <span class="text-[11px] jc-muted">{{ v.phonetic }}</span>
+              <!-- Word Hero -->
+              <div class="flex items-start justify-between gap-3">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/[0.07] text-slate-200">{{ curVocab.catLabel }}</span>
+                <span class="text-xs font-mono jc-muted">第 {{ vocabIdx + 1 }} / {{ filteredVocab.length }} 张</span>
+              </div>
+
+              <div class="text-center py-2 space-y-2">
+                <code
+                  class="inline-block px-5 py-2 rounded-2xl bg-slate-950/90 font-mono text-2xl sm:text-3xl font-black border border-white/10 shadow-xl"
+                  :style="{ color: curVocab.accent }"
+                >{{ curVocab.word }}</code>
+                <div class="text-xs jc-muted">{{ curVocab.phonetic }}</div>
+              </div>
+
+              <!-- Before Reveal: 3-Option Active Recall -->
+              <div v-if="!vocabRevealed" class="space-y-3">
+                <div class="text-xs font-bold text-center text-amber-300">猜猜它在 Java 里是什么意思？</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    v-for="(opt, oi) in vocabOptions"
+                    :key="oi"
+                    class="p-3 rounded-xl border text-xs font-bold text-center"
+                    style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.2s var(--ease-ios), background-color 0.2s var(--ease-ios);"
+                    :class="vocabWrongIdx === oi
+                      ? 'border-rose-400 bg-rose-500/20 text-rose-200'
+                      : 'bg-white/[0.045] border-white/10 text-slate-100 hover:border-amber-400/70 hover:bg-amber-500/10 hover:-translate-y-0.5'"
+                    @click="guessVocab(oi, opt.ok)"
+                  >{{ opt.label }}</button>
                 </div>
-                <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 flex items-center gap-0.5"
-                  :class="masteredWords.has(v.id) ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/[0.07] jc-muted'"
-                >
-                  <Check v-if="masteredWords.has(v.id)" class="w-3 h-3" />
-                  {{ masteredWords.has(v.id) ? '已记住' : '点我标记' }}
-                </span>
+                <div v-if="vocabWrongHint" class="text-xs text-rose-300 text-center">{{ vocabWrongHint }}</div>
+                <div class="text-center pt-1">
+                  <button class="text-xs text-sky-400 hover:underline inline-flex items-center gap-1" @click="revealVocabCard">
+                    <Eye class="w-3.5 h-3.5" /> 直接翻看详解
+                  </button>
+                </div>
               </div>
-              <div class="text-sm font-bold text-white">原意：{{ v.meaning }}</div>
-              <p class="text-xs jc-muted leading-relaxed">💡 {{ v.metaphor }}</p>
-              <div class="rounded-lg bg-slate-950/75 px-2.5 py-1.5 space-y-0.5">
-                <div class="font-mono text-xs text-sky-300">{{ v.code }}</div>
-                <div class="text-[11px] text-slate-400">→ {{ v.explain }}</div>
+
+              <!-- After Reveal: Meaning + Vivid Metaphor + Code -->
+              <div v-else class="space-y-3 animate-pop">
+                <div class="rounded-xl p-3.5 bg-emerald-500/12 border border-emerald-500/35 flex items-center gap-2 text-sm font-extrabold text-emerald-300">
+                  <CheckCircle2 class="w-4 h-4 shrink-0" />
+                  <span>原意：{{ curVocab.meaning }}</span>
+                </div>
+                <div class="rounded-xl p-3.5 bg-white/[0.04] border border-white/10 text-sm leading-relaxed text-slate-200">
+                  💡 <strong>形象记忆：</strong>{{ curVocab.metaphor }}
+                </div>
+                <div class="rounded-xl p-3.5 bg-slate-950/85 border border-white/10 space-y-1">
+                  <div class="font-mono text-sm text-sky-300 font-bold">{{ curVocab.code }}</div>
+                  <div class="text-xs text-slate-400">→ {{ curVocab.explain }}</div>
+                </div>
               </div>
+            </div>
+          </Transition>
+
+          <div class="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
+            <button class="jc-btn-secondary px-4 py-2 text-xs font-bold flex items-center gap-1" @click="goVocab(vocabIdx - 1)">
+              <ChevronLeft class="w-4 h-4" /> 上一张
+            </button>
+            <button
+              v-if="vocabRevealed && vocabIdx === filteredVocab.length - 1 && masteredWords.size < VOCAB_CARDS.length"
+              class="jc-btn-primary px-5 py-2 text-xs font-bold"
+              @click="step2Tab = 'symbols'; sfx.pageTurn()"
+            >进入符号找茬挑战 →</button>
+            <button
+              v-else
+              class="jc-btn-primary px-5 py-2 text-xs font-bold flex items-center gap-1"
+              @click="goVocab(vocabIdx + 1)"
+            >
+              <span>{{ vocabIdx < filteredVocab.length - 1 ? '下一张' : '回到第 1 张' }}</span>
+              <ChevronRight class="w-4 h-4" />
             </button>
           </div>
         </template>
 
-        <template v-else>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[480px] overflow-y-auto pr-1">
-            <div v-for="sym in SYMBOL_CARDS" :key="sym.name" class="jc-card-subtle p-3.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-white">{{ sym.name }}</span>
-                <div class="flex items-center gap-1.5 font-mono text-xs">
-                  <span class="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/35 text-emerald-300 font-bold">✓ {{ sym.good }}</span>
-                  <span class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/35 text-rose-300 line-through">✗ {{ sym.bad }}</span>
+        <!-- Mode B: Interactive Symbol Spotter (10 Rounds) -->
+        <template v-else-if="step2Tab === 'symbols' && curSym">
+          <div class="max-w-2xl mx-auto w-full space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  v-for="(s, si) in SYMBOL_CARDS"
+                  :key="s.name"
+                  class="w-7 h-7 rounded-full text-xs font-mono font-bold border"
+                  style="transition: transform 0.18s var(--ease-ios-spring), background-color 0.2s var(--ease-ios);"
+                  :class="si === symIdx
+                    ? 'bg-sky-400 text-slate-950 border-sky-300 scale-110'
+                    : (symSolved.has(si) ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300' : 'bg-white/[0.05] border-white/10 jc-muted')"
+                  @click="goSym(si)"
+                >{{ si + 1 }}</button>
+              </div>
+              <button class="text-xs text-sky-400 hover:underline font-semibold" @click="symShowCheat = !symShowCheat; sfx.tick()">
+                {{ symShowCheat ? '收起速查表' : '看全部对照速查' }}
+              </button>
+            </div>
+
+            <Transition :name="symSlideDir" mode="out-in">
+              <div
+                :key="symIdx"
+                class="jc-card-subtle p-6 space-y-5 border-2"
+                :class="symShake ? 'animate-shake' : ''"
+                :style="{ borderColor: symPicked === 'good' ? 'rgba(48, 209, 88, 0.45)' : 'rgba(255, 255, 255, 0.1)' }"
+              >
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="font-bold text-amber-300">第 {{ symIdx + 1 }} / 10 关 · 哪一个是 Java 真正认识的符号？</span>
+                  <span class="jc-muted">{{ curSym.name }}</span>
+                </div>
+
+                <!-- Code Snippet with glowing [ ? ] slot -->
+                <div class="rounded-2xl bg-slate-950/90 border border-white/10 p-4 text-center font-mono text-base sm:text-lg text-slate-200 overflow-x-auto">
+                  <span>{{ curSym.snippetPrefix }}</span>
+                  <span
+                    class="inline-block mx-1 px-2.5 py-0.5 rounded-lg font-black border"
+                    :class="symPicked === 'good'
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                      : 'bg-amber-500/20 border-amber-400 text-amber-300 animate-guide-pulse'"
+                  >{{ symPicked === 'good' ? curSym.good : '?' }}</span>
+                  <span>{{ curSym.snippetSuffix }}</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <button
+                    v-for="ch in symChoices"
+                    :key="ch.tag"
+                    class="py-5 px-4 rounded-2xl border-2 text-center space-y-1"
+                    style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.2s var(--ease-ios), background-color 0.2s var(--ease-ios);"
+                    :class="symPicked === ch.kind
+                      ? (ch.kind === 'good' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-rose-400 bg-rose-500/20 text-rose-200')
+                      : 'bg-white/[0.045] border-white/15 hover:border-sky-400/70 hover:-translate-y-0.5'"
+                    @click="pickSym(ch.kind)"
+                  >
+                    <div class="font-mono text-3xl font-black">{{ ch.text }}</div>
+                    <div class="text-[11px] jc-muted">{{ ch.tag }}</div>
+                  </button>
+                </div>
+
+                <div v-if="symPicked === 'bad'" class="rounded-xl p-3 bg-rose-500/15 border border-rose-500/35 text-xs text-rose-200 flex items-start gap-2 animate-pop">
+                  <XCircle class="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{{ curSym.tip }}</span>
+                </div>
+                <div v-if="symPicked === 'good'" class="rounded-xl p-3.5 bg-emerald-500/12 border border-emerald-500/35 text-xs text-emerald-200 space-y-1 animate-pop">
+                  <div class="font-bold flex items-center gap-1.5"><CheckCircle2 class="w-4 h-4" /> 找对了！比喻：{{ curSym.analog }}</div>
+                  <div class="text-slate-300">{{ curSym.tip }}</div>
                 </div>
               </div>
-              <div class="text-xs text-amber-300 font-semibold">比喻：{{ sym.analog }}</div>
-              <p class="text-xs jc-muted leading-relaxed">{{ sym.tip }}</p>
-              <code class="block font-mono text-xs text-sky-300 bg-slate-950/70 px-2.5 py-1 rounded">{{ sym.example }}</code>
+            </Transition>
+
+            <div class="flex items-center justify-between gap-3">
+              <button class="jc-btn-secondary px-4 py-2 text-xs font-bold flex items-center gap-1" @click="goSym(symIdx - 1)">
+                <ChevronLeft class="w-4 h-4" /> 上一关
+              </button>
+              <button class="jc-btn-primary px-5 py-2 text-xs font-bold flex items-center gap-1" @click="goSym(symIdx + 1)">
+                <span>{{ symIdx < SYMBOL_CARDS.length - 1 ? '下一关' : '回到第 1 关' }}</span>
+                <ChevronRight class="w-4 h-4" />
+              </button>
+            </div>
+
+            <div v-if="symShowCheat" class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+              <div v-for="s in SYMBOL_CARDS" :key="s.name" class="p-2 rounded-xl bg-white/[0.04] border border-white/10 text-center text-xs space-y-0.5">
+                <div class="font-mono"><span class="text-emerald-300 font-bold">{{ s.good }}</span> <span class="text-rose-400 line-through ml-1">{{ s.bad }}</span></div>
+                <div class="text-[10px] jc-muted truncate">{{ s.name }}</div>
+              </div>
             </div>
           </div>
         </template>
       </section>
 
-      <!-- Step 3: X-Ray Clickable HelloJava + Intentional Errors -->
-      <section v-else-if="step === 3" key="s3" class="jc-card p-6 space-y-5">
-        <div>
-          <h2 class="text-lg font-extrabold flex items-center gap-2 text-white">
-            <Hand class="w-5 h-5 text-amber-400" /> 第 3 步：X 光逐词拆解第一句真代码
-          </h2>
-          <p class="text-sm jc-muted mt-1">点一点下面的发光词片看人话翻译，还可以亲手运行本机 JDK 27，甚至故意制造一次报错！</p>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="tk in HELLO_TOKENS"
-            :key="tk.text"
-            class="px-2.5 py-1.5 rounded-lg border font-mono text-xs font-bold"
-            style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.2s var(--ease-ios);"
-            :class="selectedToken.text === tk.text
-              ? 'bg-amber-500/20 border-amber-400 scale-105 shadow'
-              : 'jc-card-subtle hover:border-amber-400/50'"
-            @click="selectedToken = tk; sfx.tick()"
-          >
-            <span :class="tk.color">{{ tk.text }}</span>
-          </button>
-        </div>
-
-        <div class="p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 text-sm flex items-start gap-3 animate-pop">
-          <code class="px-2.5 py-1 rounded-lg bg-slate-950 font-mono text-amber-300 font-bold shrink-0">{{ selectedToken.text }}</code>
-          <span class="leading-relaxed">{{ selectedToken.desc }}</span>
-        </div>
-
-        <div class="jc-card-subtle p-4 space-y-2.5 font-mono text-sm">
-          <div><span class="text-sky-400">public class</span> <span class="text-amber-300">HelloJava</span> {</div>
-          <div class="ml-4"><span class="text-purple-400">public static void</span> <span class="text-emerald-400">main</span>(String[] args) {</div>
-          <div class="ml-8 flex flex-wrap items-center gap-1">
-            <span class="text-cyan-300">System.out.println</span>("
-            <input v-model="helloMsg" class="px-2 py-0.5 rounded bg-slate-950 border border-amber-400 text-amber-200 w-44 focus:outline-none" />
-            ")<span class="text-rose-400 font-bold">;</span>
+      <!-- Step 3: Apprentice Drag-and-Drop / Click-to-Place HelloJava Builder -->
+      <section v-else-if="step === 3" key="s3" class="jc-card p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold flex items-center gap-2 text-white">
+              <Hand class="w-5 h-5 text-amber-400" /> 第 3 步：像学徒积木一样，亲手拼出第一段真 Java！
+            </h2>
+            <p class="text-xs jc-muted mt-1">先不偷看答案——把上方发光词片<strong>拖进下方空位</strong>（或直接单击自动填入），进位缩进与标点先由系统帮你补好。</p>
           </div>
-          <div class="ml-4">}</div>
-          <div>}</div>
+          <div class="flex gap-2 shrink-0">
+            <button class="jc-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1" @click="resetStep3Builder">
+              <RotateCcw class="w-3.5 h-3.5" /> 重置重拼
+            </button>
+            <button v-if="!s3Assembled" class="jc-btn-secondary px-3 py-1.5 text-xs text-sky-300 border-sky-500/35 flex items-center gap-1" @click="autoFillStep3Builder">
+              <Wand2 class="w-3.5 h-3.5" /> 演示填好
+            </button>
+          </div>
         </div>
 
+        <!-- Coach Banner -->
+        <div
+          class="px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2"
+          :class="s3Assembled
+            ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300'
+            : (s3Hint ? 'bg-rose-500/15 border-rose-400/45 text-rose-200' : 'bg-amber-500/12 border-amber-400/40 text-amber-200')"
+        >
+          <span>{{ s3Hint || s3CoachText }}</span>
+          <span class="font-mono text-[11px] opacity-80 shrink-0">{{ placedSlots.filter(Boolean).length }} / 6</span>
+        </div>
+
+        <!-- Top Draggable Glowing Token Tray -->
+        <div class="jc-card-subtle p-4 space-y-2.5">
+          <div class="text-[11px] jc-muted flex items-center justify-between">
+            <span>发光词片池（按住拖拽到下方槽位，或直接点击填入高亮空位）</span>
+            <span v-if="hoveredChip" class="text-sky-300 truncate max-w-[55%]">{{ hoveredChip.text }}：{{ hoveredChip.desc }}</span>
+          </div>
+
+          <div v-if="availableChips.length" class="flex flex-wrap gap-2.5">
+            <button
+              v-for="chip in availableChips"
+              :key="chip.id"
+              draggable="true"
+              class="px-3.5 py-2 rounded-xl border-2 bg-slate-950/90 text-left cursor-grab active:cursor-grabbing"
+              style="transition: transform 0.2s var(--ease-ios-spring), border-color 0.2s var(--ease-ios), box-shadow 0.2s var(--ease-ios);"
+              :class="nextExpectedChipId === chip.id
+                ? 'border-amber-400 animate-guide-pulse shadow-[0_0_18px_rgba(255,159,10,0.28)]'
+                : 'border-white/15 hover:border-sky-400/60 hover:-translate-y-0.5'"
+              @dragstart="onChipDragStart($event, chip.id)"
+              @dragend="onChipDragEnd"
+              @mouseenter="hoveredChip = chip"
+              @click="placeChipIntoActiveSlot(chip.id)"
+            >
+              <div class="font-mono text-xs sm:text-sm font-black" :class="chip.color">{{ chip.text }}</div>
+              <div class="text-[10px] jc-muted mt-0.5">{{ chip.cnTag }}</div>
+            </button>
+          </div>
+          <div v-else class="text-xs text-emerald-300 font-bold py-1">
+            所有词片都放好啦！点击已放好的词片可以取回修改。
+          </div>
+        </div>
+
+        <!-- Bottom Guided Code Assembly Workbench (Auto-Indent + Auto-Punctuation) -->
+        <div class="rounded-2xl bg-[#090b12] border border-white/12 p-4 sm:p-5 font-mono text-xs sm:text-sm space-y-2.5 overflow-x-auto">
+          <!-- Line 1: [0] [1] [2] { -->
+          <div class="flex items-center gap-2 min-w-max">
+            <span class="w-5 text-right text-[11px] text-slate-600 select-none">1</span>
+            <button
+              v-for="si in [0, 1, 2]"
+              :key="si"
+              class="px-2.5 py-1.5 rounded-lg border-2 min-w-[92px] text-center"
+              style="transition: border-color 0.2s var(--ease-ios), background-color 0.2s var(--ease-ios);"
+              :class="[
+                shakingSlot === si ? 'animate-shake border-rose-400 bg-rose-500/20' : '',
+                placedSlots[si]
+                  ? 'border-emerald-400/50 bg-emerald-500/10'
+                  : (dragOverSlot === si
+                    ? 'border-sky-400 bg-sky-500/25 scale-105'
+                    : (activeSlotIdx === si ? 'border-amber-400 border-dashed bg-amber-500/12' : 'border-white/20 border-dashed bg-white/[0.03]')),
+              ]"
+              @dragover.prevent="dragOverSlot = si"
+              @dragleave="dragOverSlot === si && (dragOverSlot = null)"
+              @drop.prevent="onSlotDrop($event, si)"
+              @click="placedSlots[si] ? removePlacedSlot(si) : (activeSlotIdx = si, sfx.tick())"
+            >
+              <span v-if="placedSlots[si]" :class="getChip(placedSlots[si])?.color" class="font-bold">{{ getChip(placedSlots[si])?.text }}</span>
+              <span v-else class="text-[11px] text-slate-500">{{ HELLO_SLOTS[si].placeholder }}</span>
+            </button>
+            <span class="text-slate-300 font-bold text-base">{</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-sans text-[10px]">自动补左门</span>
+          </div>
+
+          <!-- Line 2: ···· [3] [4] (String[] args) { -->
+          <div class="flex items-center gap-2 min-w-max">
+            <span class="w-5 text-right text-[11px] text-slate-600 select-none">2</span>
+            <span class="text-slate-600 select-none tracking-widest" title="自动进位 4 格">····</span>
+            <button
+              v-for="si in [3, 4]"
+              :key="si"
+              class="px-2.5 py-1.5 rounded-lg border-2 min-w-[110px] text-center"
+              style="transition: border-color 0.2s var(--ease-ios), background-color 0.2s var(--ease-ios);"
+              :class="[
+                shakingSlot === si ? 'animate-shake border-rose-400 bg-rose-500/20' : '',
+                placedSlots[si]
+                  ? 'border-emerald-400/50 bg-emerald-500/10'
+                  : (dragOverSlot === si
+                    ? 'border-sky-400 bg-sky-500/25 scale-105'
+                    : (activeSlotIdx === si ? 'border-amber-400 border-dashed bg-amber-500/12' : 'border-white/20 border-dashed bg-white/[0.03]')),
+              ]"
+              @dragover.prevent="dragOverSlot = si"
+              @dragleave="dragOverSlot === si && (dragOverSlot = null)"
+              @drop.prevent="onSlotDrop($event, si)"
+              @click="placedSlots[si] ? removePlacedSlot(si) : (activeSlotIdx = si, sfx.tick())"
+            >
+              <span v-if="placedSlots[si]" :class="getChip(placedSlots[si])?.color" class="font-bold">{{ getChip(placedSlots[si])?.text }}</span>
+              <span v-else class="text-[11px] text-slate-500">{{ HELLO_SLOTS[si].placeholder }}</span>
+            </button>
+            <span class="text-slate-300">(String[] args) {</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-sans text-[10px]">自动进位 + 补参数括号</span>
+          </div>
+
+          <!-- Line 3: ········ [5] (" [helloMsg] "); -->
+          <div class="flex items-center gap-2 min-w-max">
+            <span class="w-5 text-right text-[11px] text-slate-600 select-none">3</span>
+            <span class="text-slate-600 select-none tracking-widest" title="自动进位 8 格">········</span>
+            <button
+              class="px-2.5 py-1.5 rounded-lg border-2 min-w-[148px] text-center"
+              style="transition: border-color 0.2s var(--ease-ios), background-color 0.2s var(--ease-ios);"
+              :class="[
+                shakingSlot === 5 ? 'animate-shake border-rose-400 bg-rose-500/20' : '',
+                placedSlots[5]
+                  ? 'border-emerald-400/50 bg-emerald-500/10'
+                  : (dragOverSlot === 5
+                    ? 'border-sky-400 bg-sky-500/25 scale-105'
+                    : (activeSlotIdx === 5 ? 'border-amber-400 border-dashed bg-amber-500/12' : 'border-white/20 border-dashed bg-white/[0.03]')),
+              ]"
+              @dragover.prevent="dragOverSlot = 5"
+              @dragleave="dragOverSlot === 5 && (dragOverSlot = null)"
+              @drop.prevent="onSlotDrop($event, 5)"
+              @click="placedSlots[5] ? removePlacedSlot(5) : (activeSlotIdx = 5, sfx.tick())"
+            >
+              <span v-if="placedSlots[5]" :class="getChip(placedSlots[5])?.color" class="font-bold">{{ getChip(placedSlots[5])?.text }}</span>
+              <span v-else class="text-[11px] text-slate-500">{{ HELLO_SLOTS[5].placeholder }}</span>
+            </button>
+            <span class="text-amber-200">("</span>
+            <input
+              v-model="helloMsg"
+              class="px-2 py-0.5 rounded bg-slate-900 border border-amber-400/70 text-amber-200 w-40 focus:outline-none focus:border-amber-300"
+            />
+            <span class="text-amber-200">")</span><span class="text-rose-400 font-black">;</span>
+            <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-sans text-[10px]">自动补引号与英文分号</span>
+          </div>
+
+          <!-- Line 4 & 5: Auto-closing braces -->
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="w-5 text-right text-[11px] text-slate-600 select-none">4</span>
+            <span class="text-slate-600 select-none tracking-widest">····</span>
+            <span class="font-bold">}</span>
+            <span class="text-[10px] font-sans text-slate-500">// 自动关上 main 房间门</span>
+          </div>
+          <div class="flex items-center gap-2 text-slate-300">
+            <span class="w-5 text-right text-[11px] text-slate-600 select-none">5</span>
+            <span class="font-bold">}</span>
+            <span class="text-[10px] font-sans text-slate-500">// 自动关上 class 房子门</span>
+          </div>
+        </div>
+
+        <!-- Explicit Self-Writing Reminder Box -->
+        <div class="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs flex items-start gap-2.5">
+          <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div class="space-y-1 leading-relaxed text-slate-200/95">
+            <div class="font-extrabold text-amber-300">以后自己手写代码时要注意（本关系统帮你自动补上了）：</div>
+            <div>
+              ① <strong>缩进进位</strong>：大括号里面的代码按一下 <code class="px-1 rounded bg-slate-950 text-sky-300">Tab</code> 往右缩进对齐，看起来更清楚；
+              ② <strong>成对括号</strong>：开了 <code class="text-sky-300">{</code> 和 <code class="text-sky-300">(</code> 一定要记得关上 <code class="text-sky-300">}</code> 和 <code class="text-sky-300">)</code>；
+              ③ <strong>英文标点</strong>：写双引号 <code class="text-emerald-300">" "</code> 和句尾分号 <code class="text-rose-300">;</code> 前务必切换英文输入法！
+            </div>
+          </div>
+        </div>
+
+        <!-- Real JDK 27 Compile & Run Bar -->
         <div class="flex flex-wrap items-center gap-2.5">
-          <button class="jc-btn-primary px-5 py-2.5 text-sm flex items-center gap-2 disabled:opacity-50" :disabled="helloRunning" @click="runStep3('ok')">
-            <Play class="w-4 h-4" /> {{ helloRunning ? 'JDK 27 运行中...' : '正常编译运行' }}
+          <button
+            class="jc-btn-primary px-5 py-2.5 text-sm flex items-center gap-2 disabled:opacity-40"
+            :disabled="helloRunning || !s3Assembled"
+            @click="runStep3('ok')"
+          >
+            <Play class="w-4 h-4" /> {{ !s3Assembled ? '先拼完 6 个词片即可运行' : (helloRunning ? 'JDK 27 运行中...' : '正常编译运行') }}
           </button>
-          <button class="jc-btn-secondary px-4 py-2.5 text-sm flex items-center gap-1.5 text-rose-300 border-rose-500/40" :disabled="helloRunning" @click="runStep3('missing')">
+          <button
+            class="jc-btn-secondary px-4 py-2.5 text-sm flex items-center gap-1.5 text-rose-300 border-rose-500/40 disabled:opacity-40"
+            :disabled="helloRunning || !s3Assembled"
+            @click="runStep3('missing')"
+          >
             <Bug class="w-4 h-4" /> 故意删掉分号 ;
           </button>
-          <button class="jc-btn-secondary px-4 py-2.5 text-sm flex items-center gap-1.5 text-amber-300 border-amber-500/40" :disabled="helloRunning" @click="runStep3('chinese')">
+          <button
+            class="jc-btn-secondary px-4 py-2.5 text-sm flex items-center gap-1.5 text-amber-300 border-amber-500/40 disabled:opacity-40"
+            :disabled="helloRunning || !s3Assembled"
+            @click="runStep3('chinese')"
+          >
             <Keyboard class="w-4 h-4" /> 故意打中文分号 ；
           </button>
         </div>
