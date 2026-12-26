@@ -56,6 +56,28 @@ async function waitForServer(timeoutMs = 10000) {
   throw new Error(`Temp server failed to respond at ${BASE_URL}/api/health within ${timeoutMs}ms`)
 }
 
+function markOnboarded() {
+  return new Promise((resolve, reject) => {
+    const payload = JSON.stringify({ onboarded: 1 })
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port: PORT,
+        path: '/api/profile',
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+      },
+      (res) => {
+        res.resume()
+        res.on('end', () => (res.statusCode === 200 ? resolve() : reject(new Error(`PATCH /api/profile failed: ${res.statusCode}`))))
+      },
+    )
+    req.on('error', reject)
+    req.write(payload)
+    req.end()
+  })
+}
+
 async function main() {
   if (!fs.existsSync(path.join(STUDIO_DIR, 'client', 'dist', 'index.html'))) {
     throw new Error('client/dist/index.html missing. Run `npm run build:client` first.')
@@ -87,6 +109,7 @@ async function main() {
     })
 
     await waitForServer(10000)
+    await markOnboarded()
     if (serverProc.exitCode !== null) {
       throw new Error(`Temp server exited early (${serverProc.exitCode}): ${stderr}`)
     }

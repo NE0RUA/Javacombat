@@ -342,7 +342,8 @@
 - **安装器极简化** (`tools/packager/Installer.cs`)：移除副标题、描述文案、长提示语，仅保留图标+`JavaCombat v1.0`、安装目录选择、3 个勾选项、`下一步`/`取消` 按钮（安装中展开细进度条与百分比），保留 Windows 浅/深主题自动跟随与 HiDPI 自适应布局。
 - **去除音译字样**：将前端、桌面端窗口标题、安装器、快捷方式名、`package.json`、`README.md` 及 `package-release.js` 中全部「爪哇」替换为 `Java` / `JavaCombat`；重刷 `splash-bg.jpg` 与 6 张 README 截图。
 - **最新安装包**：
-  - `release/JavaCombat-Setup-v1.0-Win64.exe`：**88.82 MB**（SHA-256: `0844E5E9E2F9F06516A2C0AC7BBE40BA22E4A6BF151B9F40BC47E20C569C8B81`）
+  - `release/JavaCombat-Setup-v1.0-Win64.exe`：**88.83 MB**（SHA-256: `0F86142D1A08A46B2BAE0FD2F997E7577EE957FDCB1BE2A8582C6D1356EE1F67`）
+- **截图修复**：`capture-readme-screenshots.js` 与 `generate-splash-bg.js` 截图前调用 `PATCH /api/profile { onboarded: 1 }` 跳过新手引导弹窗，重截 `docs/screenshots/world-map.png`（`533.2 KB`, `max_std=40.5`）与 `client/public/splash-bg.jpg`（`31.6 KB`，原始 `600.1 KB`, `std=[38.9, 34.5, 32.3]`），视觉复核零弹窗遮挡、零「爪哇」字样。
 
 ## 7. 启动与日常命令
 ```powershell

@@ -55,6 +55,28 @@ async function waitForServer(timeoutMs = 10000) {
   throw new Error('Temp server did not start in time')
 }
 
+function markOnboarded() {
+  return new Promise((resolve, reject) => {
+    const payload = JSON.stringify({ onboarded: 1 })
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port: PORT,
+        path: '/api/profile',
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+      },
+      (res) => {
+        res.resume()
+        res.on('end', () => (res.statusCode === 200 ? resolve() : reject(new Error(`PATCH /api/profile failed: ${res.statusCode}`))))
+      },
+    )
+    req.on('error', reject)
+    req.write(payload)
+    req.end()
+  })
+}
+
 async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true })
   const rand = Math.random().toString(36).slice(2, 10)
@@ -70,6 +92,7 @@ async function main() {
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     await waitForServer(10000)
+    await markOnboarded()
     const browser = findBrowser()
     fs.mkdirSync(tmpProfile, { recursive: true })
 
