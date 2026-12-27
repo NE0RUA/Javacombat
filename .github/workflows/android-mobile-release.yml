@@ -107,7 +107,7 @@ jobs:
         run: |
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           GHOME="${GRADLE_USER_HOME:-$HOME/.gradle}"
-          RHINO="$(find "$GHOME/caches" "$HOME/.gradle/caches" -name "rhino-1.7.15.1.jar" 2>/dev/null | head -n 1)"
+          RHINO="$(find "$GHOME/caches/modules-2" "$HOME/.gradle/caches/modules-2" -name "rhino-1.7.15.1.jar" 2>/dev/null | head -n 1)"
           if [ -z "$RHINO" ]; then
             RHINO="/tmp/rhino-1.7.15.1.jar"
             curl -fsSL "https://repo1.maven.org/maven2/org/mozilla/rhino/1.7.15.1/rhino-1.7.15.1.jar" -o "$RHINO"

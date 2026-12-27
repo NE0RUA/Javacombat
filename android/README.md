@@ -36,7 +36,7 @@ cd android
 ./gradlew assembleDebug
 
 # 4. 校验 APK 内 193 张 PNG、零 WebView 依赖与全部关卡/实训
-RHINO=$(find ~/.gradle/caches -name "rhino-1.7.15.1.jar" | head -n 1)
+RHINO=$(find ~/.gradle/caches/modules-2 -name "rhino-1.7.15.1.jar" | head -n 1)
 java -Dfile.encoding=UTF-8 -cp "$RHINO" tests/NativeCheck.java app/build/outputs/apk/debug/app-debug.apk
 ```
 
