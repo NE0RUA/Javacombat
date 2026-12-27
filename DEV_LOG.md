@@ -407,3 +407,38 @@ npm test                     # 运行全部判题与 API 测试
 2. 为 `client/src/components/ArenaCanvas.vue` 增加更多英雄/怪物动画帧与攻击粒子轨迹。
 3. 在 `ExamTowerView.vue` 增加考场题号导航侧边栏与答卷草稿本地暂存。
 4. 通过 `build.rollupOptions.output.manualChunks` 拆分 Monaco 打包体积。
+
+## 9. 2026-12-27 · JavaCombat Android 1.1 测试版
+
+基于 main 的 f8e8f37 快照与 v1.1 发布内容独立开发。未引入 mobile 分支。未改桌面端实现。
+
+1. 引用 42 张主线微课、6 张拓展卡、641 题、21 份试卷、38 个实训和 11 个代码战场。配套 180 张题图可离线查看。沿用主线的新手学院数据及微课实验，重做触摸操作、提示气泡、拼装和变量收纳。
+2. 新增五栏悬浮导航、渐进边缘模糊、日夜浮岛、跟手视差、流星、弹性切页、圆形主题揭幕、通关粒子及震动反馈。支持本机草稿、模考倒计时与历史、复习调度、收藏和热力图。
+3. Android Java Activity 加 WebView 承载 Vue 页面，包名 cn.javacombat.adventure。旧版与桌面存档独立。离线解释器按战场目标回放，支持部分 Java 语法。文件、数据库和 Swing 实训供对照，简答为关键词估分，编程为自评。
+4. 独立脚本构建通过，调试 APK 的 v2/v3 签名及对齐已验证。核对 196 个打包资源。7 组 Node 测试通过，含 11 关参考代码、11 关积木和 24 个控制台示例。Edge 开启动画回归覆盖 8 步教程、拖放纠错、微课收藏、战斗、答题、编辑、模考续答、交卷及深色和横屏布局。单文件预览通过头像和底栏触摸检查。无已连接设备，尚未完成 Android 真机验收。
+5. 详见 android/README.md。输出位于 android/output，浏览器截图位于 docs/screenshots/android。
+
+## 10. 2026-12-27 · Android 1.1.1 启动修复
+
+1. 收到 Android 17、HyperOS 4、骁龙 8 Elite 停留在旧版 JavaCombat 占位文本的反馈。这个文本属于旧网页，缺少设备日志，尚未确定脚本未挂载的具体原因。
+2. 原生入口迁至 Kotlin 和 AndroidX Compose Runtime，以 ComposeNode 组合 Android View。学习地图、单元列表、48 张讲义、加载与错误恢复独立于 WebView。互动课程、练习与考试继续使用系统 WebView。
+3. 保留 cn.javacombat.adventure、原调试证书、HTTPS 源和 jc-mobile-1 存档键。启动脚本及样式内嵌，增加脚本错误、超时、渲染进程退出处理和可复制的本地诊断。调试安装包为 android/output/JavaCombat-Android-1.1.1.apk。
+4. 已验证独立构建、签名、对齐、APK 内容、课程数据、桥接调用和故障注入。使用 JVM 测试控件执行真实 Compose 组合逻辑，覆盖 62 个课程页面和加载、错误界面。未验证 Android 真机运行与存档升级。Android 17 软件模拟器测试期间 ADB 显示 offline。
+
+## 2026-12-27 Android 1.1.2（112）
+
+1. 针对 Android 17、WebView 161 的 LOAD -1 报告，移除 loadDataWithBaseURL。系统 WebView 通过本地 HTTPS 拦截读取 APK 页面流，主文档加载出错或 4.5 秒未就绪时切换 android_asset。保留原生地图与诊断入口。
+2. 图片改用相对路径。使用应用私有存储同步互动进度，首次从备用入口启动时，原 HTTPS 存档需等主入口可用才能读取，冲突时优先旧存档。
+3. 已验证版本和原签名、APK 195 项资源和 48 张讲义、10 项 Node 测试、Edge 动画模式互动流程及 CSP 故障注入。ADB 无设备，尚未在 Android 17 真机复测加载和升级。
+
+## 2026-12-27 Android 1.1.3（113）
+
+1. 冷启动直接打开互动首页，保留系统返回键进入原生课程及加载失败恢复。沿用系统 WebView。
+2. 互动图片经限定 PNG 路径的原生桥按需读取，缓存上限 32 项，原资源 URL 作为后备。
+3. APK 检查、签名、10 项逻辑测试、Edge 互动回归与 CSP 故障注入通过。BUNDLE=1、ART_ONLY=1 的模拟桥测试解码 193 张 PNG。ADB 未连接手机，真机表现待验证。
+
+## 2026-12-27 Android 1.2.0（120）
+
+1. 将五个主页面、课程、答题、编程编辑器和棋盘切换到 Kotlin 原生 View / Canvas 与 Compose Runtime，保留原签名和 SharedPreferences 进度副本。构建切换至 app/src/native 和 build/native。
+2. 移除页面对 WebView 的依赖，直接从 assets 读取角色与题图。系统边缘透明，控件单独处理 Insets。加入可选边缘模糊。
+3. 桌面 Java 读取最终 APK 验证 193 张图片、关卡、积木、24 个实训样例和执行上限。没有真机连接，软件模拟器未完成启动。未确认真机渲染或性能。功能差异见 android/README.md。

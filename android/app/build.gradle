@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application' version '9.5.3'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.5.0'
+}
+
+dependencies {
+    implementation 'org.mozilla:rhino:1.7.15.1'
+    implementation 'androidx.compose.runtime:runtime-android:1.5.4'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+}
+
+android {
+    namespace 'cn.javacombat.adventure'
+    compileSdk {
+        version = release(37) { minorApiLevel = 0 }
+    }
+    buildToolsVersion '37.0.0'
+    buildFeatures { compose true }
+
+    if (rootProject.file('keys/debug.keystore').exists()) {
+        signingConfigs.debug.storeFile rootProject.file('keys/debug.keystore')
+    }
+
+    defaultConfig {
+        applicationId 'cn.javacombat.adventure'
+        minSdk 26
+        targetSdk 36
+        versionCode 120
+        versionName '1.2.0'
+    }
+
+    androidResources {
+        noCompress += ['png', 'json', 'js']
+    }
+
+    sourceSets.main.java.setSrcDirs(['src/native/java'])
+    sourceSets.main.kotlin.setSrcDirs(['src/native/java'])
+    sourceSets.main.assets.srcDir rootProject.file('build/native')
+}
+
+def bundleNative = tasks.register('bundleNative', Exec) {
+    workingDir rootProject.projectDir
+    commandLine 'node', 'native-assets.mjs'
+}
+
+tasks.named('preBuild').configure {
+    dependsOn bundleNative
+}
+
+tasks.matching { it.name.startsWith('merge') && it.name.endsWith('Assets') }.configureEach {
+    dependsOn bundleNative
+}
