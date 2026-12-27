@@ -471,6 +471,6 @@ npm test                     # 运行全部判题与 API 测试
    - 产物：`android/output/JavaCombat-Android-1.2.1-debug.apk`（`10,303,516` B / **9.83 MB**，SHA-256 `4c57508cd31395a636c96219d55971c27ff8cc0b5c74c173fbb8d3cf13267fa7`）。
 5. **发布流水线兜底**：
    - 尝试通过本地 `gh release create v1.2.1-android` 直接上传 APK 附件时，`uploads.github.com` 返回 `HTTP 401: Bad credentials`（Release 未残留）。
-   - 已新增 `.github/workflows/android-mobile-release.yml`，支持 `mobile` 分支推送自检、`android-v*` / `v*-android` 标签及手动 `workflow_dispatch` 自动执行 Node 测试、Gradle 构建、`NativeCheck`、16 KB 对齐校验、Artifact 上传与 Prerelease 发布（可选通过 Secrets `ANDROID_DEBUG_KEYSTORE_B64` 还原原调试签名）。
+   - 已新增 `.github/workflows/android-mobile-release.yml`（因仓库采用 Git `objectformat = sha256`，已改用原生 `git init --object-format=sha256` 检出替代 `actions/checkout@v4`），支持 `mobile` 分支推送自检、`android-v*` / `v*-android` 标签及手动 `workflow_dispatch` 自动执行 Node 测试、Gradle 构建、`NativeCheck`、16 KB 对齐校验、Artifact 上传与 Prerelease 发布（可选通过 Secrets `ANDROID_DEBUG_KEYSTORE_B64` 还原原调试签名）。
 
 
