@@ -1,6 +1,5 @@
 package cn.javacombat.adventure
 
-import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
@@ -33,7 +32,8 @@ internal class HyperOs4Dock(
     private val labels = listOf("学习", "闯关", "编程", "复习", "我的")
     private val tabCount = labels.size
     private val density = resources.displayMetrics.density
-    private val argb = ArgbEvaluator()
+    private val lastColors = IntArray(tabCount)
+    private val lastScales = FloatArray(tabCount) { -1f }
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
     private val outerPad = 5f * density
@@ -421,15 +421,21 @@ internal class HyperOs4Dock(
                 val overlap = (minOf(pR, sR) - maxOf(pL, sL)).coerceAtLeast(0f)
                 (overlap / sw).coerceIn(0f, 1f)
             }
-            val color = argb.evaluate(weight, unselectedColor, selectedColor) as Int
-            glyphs[i].setTint(color)
+            val color = lerpColor(unselectedColor, selectedColor, weight)
+            if (lastColors[i] != color) {
+                lastColors[i] = color
+                glyphs[i].setTint(color)
+                texts[i].setTextColor(color)
+            }
             val gScale = 1f + 0.11f * weight
-            glyphs[i].scaleX = gScale
-            glyphs[i].scaleY = gScale
-            texts[i].setTextColor(color)
-            val tScale = 1f + 0.04f * weight
-            texts[i].scaleX = tScale
-            texts[i].scaleY = tScale
+            if (abs(lastScales[i] - gScale) > 0.002f) {
+                lastScales[i] = gScale
+                glyphs[i].scaleX = gScale
+                glyphs[i].scaleY = gScale
+                val tScale = 1f + 0.04f * weight
+                texts[i].scaleX = tScale
+                texts[i].scaleY = tScale
+            }
         }
     }
 
@@ -439,6 +445,7 @@ internal class HyperOs4Dock(
     }
 
     private fun tickHaptic(detent: Boolean) {
+        if (detent && sound) SoundFx.play(Sfx.TICK, 0.55f)
         if (!haptic) return
         val code = if (detent && Build.VERSION.SDK_INT >= 27) HapticFeedbackConstants.TEXT_HANDLE_MOVE
         else HapticFeedbackConstants.CLOCK_TICK
@@ -550,7 +557,7 @@ internal class HyperOs4Dock(
                     onVisualChanged?.invoke()
                 }
 
-                if (sound) playSoundEffect(SoundEffectConstants.CLICK)
+                if (sound) SoundFx.play(Sfx.CLICK)
                 if (targetIdx == selectedTab) {
                     onReselect(targetIdx)
                 } else {

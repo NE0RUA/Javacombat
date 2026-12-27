@@ -56,3 +56,27 @@ test('unbounded loops and invalid division are stopped',()=>{
  assert.match(program('int n=5/0;').error,/除数/)
  assert.equal(program('System.out.println(9/2);').stdout.trim(),'4')
 })
+test('arena frames emit tx/ty on attack/kill/unlock/blocked and track vars',()=>{
+ const custom={
+  id:'test-fx',
+  grid:['#####','#SDE#','#G..#','#####'],
+  enemies:[{x:3,y:1,hp:2,kind:'guard'}],
+  doors:[{x:2,y:1,code:42}]
+ }
+ const blocked=run('class HeroAction{public static void run(Hero hero){hero.moveRight();}}',custom)
+ assert.equal(blocked.passed,false)
+ const bf=blocked.frames.find(f=>f.event==='blocked')
+ assert.ok(bf,'expected blocked frame')
+ assert.equal(bf.tx,2);assert.equal(bf.ty,1)
+ const combat=run('class HeroAction{public static void run(Hero hero){hero.logVar("step",1);hero.unlockDoor(42);hero.moveRight();hero.attack("right");hero.attack("right");hero.moveDown();hero.moveLeft();}}',custom)
+ assert.equal(combat.passed,true,combat.error)
+ const vf=combat.frames.find(f=>f.event==='var')
+ assert.equal(vf.vars.step,'1')
+ const uf=combat.frames.find(f=>f.event==='unlock')
+ assert.equal(uf.tx,2);assert.equal(uf.ty,1)
+ const af=combat.frames.find(f=>f.event==='attack')
+ assert.equal(af.tx,3);assert.equal(af.ty,1)
+ const kf=combat.frames.find(f=>f.event==='kill')
+ assert.equal(kf.tx,3);assert.equal(kf.ty,1)
+ assert.equal(kf.vars.step,'1')
+})

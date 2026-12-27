@@ -2,10 +2,17 @@ package cn.javacombat.adventure
 
 import android.content.Context
 import android.graphics.*
+import android.os.SystemClock
 import android.view.View
 import kotlin.math.sin
 
-/** Native floating island hero banner with guaranteed non-null avatar texture and clean bitmap paint. */
+/**
+ * Native floating island hero banner with:
+ * - Scroll-linked vertical parallax (0.36x)
+ * - Automatic off-screen & background pause culling (0% CPU when scrolled away or paused)
+ * - Night mode subtle shooting star & Day mode warm halo
+ * - Zero allocations in onDraw()
+ */
 internal class Island(
     context: Context,
     private val night: Boolean,
@@ -15,10 +22,32 @@ internal class Island(
 ) : View(context) {
     private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val streakPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
     private val art = Art.getAvatar(context, avatar)
     private val path = Path()
     private val rect = RectF()
-    private lateinit var sky: LinearGradient
+    private var sky: LinearGradient? = null
+    private var paused = false
+
+    var scrollOffsetPx: Int = 0
+        set(value) {
+            val prevVisible = field < height
+            field = value
+            val nowVisible = height <= 0 || value < height
+            if (nowVisible && !prevVisible && motion && !paused) invalidate()
+        }
+
+    fun setPaused(p: Boolean) {
+        if (paused != p) {
+            paused = p
+            if (!p && motion && isShown && (height <= 0 || scrollOffsetPx < height)) {
+                invalidate()
+            }
+        }
+    }
 
     override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) {
         sky = LinearGradient(
@@ -37,20 +66,44 @@ internal class Island(
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
         if (width <= 0 || height <= 0) return
-        val t = if (motion) (android.os.SystemClock.uptimeMillis() % 48000L) / 1000f else 0f
+        val t = if (motion) (SystemClock.uptimeMillis() % 48000L) / 1000f else 0f
         brush.shader = sky
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), brush)
         brush.shader = null
+
         c.save()
         val scale = minOf(height / 195f, width / 326f)
-        c.translate(width * 0.763f, height * 0.60f)
+        val parallaxY = scrollOffsetPx * 0.36f
+        c.translate(width * 0.763f, height * 0.60f + parallaxY * 0.4f)
         c.scale(scale, scale)
+
+        // Day halo / Night moon
+        if (!night) {
+            tone(0x33FFF7D1)
+            c.drawCircle(27f, -44f, 44f + sin(t * 0.9f) * 3f, brush)
+        }
         tone(if (night) 0xFFFFF4CA else 0xFFFFEFBA)
         c.drawCircle(27f, -44f, 30f, brush)
         if (night) {
             tone(0xFF3B4E81)
             c.drawCircle(39f, -53f, 28f, brush)
+
+            // Occasional subtle shooting star in night mode
+            val cycle = t % 6.5f
+            if (cycle < 0.85f && motion) {
+                val p = cycle / 0.85f
+                val sx = 55f - p * 185f
+                val sy = -88f + p * 68f
+                val alpha = (sin(p * Math.PI).toFloat() * 210f).toInt().coerceIn(0, 255)
+                streakPaint.color = (alpha shl 24) or 0xFFFFFF
+                streakPaint.strokeWidth = 2.1f
+                c.drawLine(sx, sy, sx + 26f, sy - 9.5f, streakPaint)
+                tone((alpha.toLong() shl 24) or 0xFFF7D1L)
+                c.drawCircle(sx, sy, 2.3f, brush)
+            }
         }
+
+        // Clouds
         tone(if (night) 0x294897E5 else 0x99FFFFFF)
         for (i in 0..2) {
             val dx = sin(t * 0.7854f + i) * 13f
@@ -60,15 +113,18 @@ internal class Island(
             c.drawCircle(x + dx, y - 1, 11f, brush)
             c.drawCircle(x + 12 + dx, y + 1, 8f, brush)
         }
+        // Twinkling starlight sparkles
         for (i in 0..11) {
-            tone(0xFFFFFFFF)
+            tone(if (night) 0xFFFFFFFF else 0xE6FFFFFF)
             val x = i * 37 % 134 - 68f
             val y = i * 53 % 142 - 84f
             val r = 2.8f + 1.8f * sin(3.14159f * t + i)
             c.drawOval(x - 0.9f, y - r, x + 0.9f, y + r, brush)
             c.drawOval(x - r, y - 0.9f, x + r, y + 0.9f, brush)
         }
-        c.translate(0f, sin(1.5708f * t) * 5f)
+
+        // Floating island body with soft bob + parallax
+        c.translate(0f, sin(1.5708f * t) * 5f + parallaxY * 0.25f)
         tone(0xFF356688)
         path.rewind()
         path.moveTo(-65f, 31f)
@@ -106,14 +162,16 @@ internal class Island(
             c.drawBitmap(it, null, rect, bitmapPaint)
         }
         c.restore()
-        if (motion && isShown && windowVisibility == VISIBLE) {
-            onTick?.invoke()
+
+        val onScreen = scrollOffsetPx < height
+        if (motion && !paused && onScreen && isShown && windowVisibility == VISIBLE) {
+            if (scrollOffsetPx > 0) onTick?.invoke()
             postInvalidateDelayed(32)
         }
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)
-        if (visibility == VISIBLE) invalidate()
+        if (visibility == VISIBLE && !paused && scrollOffsetPx < height) invalidate()
     }
 }

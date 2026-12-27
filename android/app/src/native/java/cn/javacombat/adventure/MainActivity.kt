@@ -1,17 +1,23 @@
 package cn.javacombat.adventure
 
-import android.app.*
+import android.app.Activity
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.*
 import android.graphics.drawable.*
 import android.os.*
+import android.text.TextUtils
 import android.view.*
-import android.view.animation.PathInterpolator
 import android.widget.*
 import androidx.compose.runtime.*
 import org.json.*
+import java.text.Normalizer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.min
+import kotlin.math.sqrt
 
 internal fun JSONArray.objects() = List(length()) { getJSONObject(it) }
 internal fun JSONArray.strings() = List(length()) { getString(it) }
@@ -23,17 +29,64 @@ internal typealias Column = LinearLayout
 
 class MainActivity : Activity() {
     internal val worker = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var composition: NativeComposition
     private lateinit var glassFrame: GlassFrame
     private lateinit var pageHost: FrameLayout
+    private lateinit var transitionLayer: ImageView
+    private lateinit var overlayRoot: FrameLayout
+    private lateinit var glassToast: GlassToastOverlay
+    private lateinit var celebrationOverlay: CelebrationOverlay
     private lateinit var hyperDock: HyperOs4Dock
+    private var activeIsland: Island? = null
+    private var lastBgDark: Boolean? = null
 
     private val storage by lazy { getSharedPreferences("interactive_progress", 0) }
-    private val envelope by lazy { runCatching { JSONObject(storage.getString("state", "{}")!!) }.getOrDefault(JSONObject()) }
+    private val envelope by lazy { runCatching { JSONObject(storage.getString("state", "{}") ?: "{}") }.getOrDefault(JSONObject()) }
     internal val user by lazy { envelope.obj("state") }
-    internal fun save() { storage.edit().putString("state", envelope.put("primary", true).toString()).apply() }
-    internal fun xp(n: Int) { user.put("xp", user.optInt("xp") + n); save() }
-    internal fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    private val pendingSave = Runnable {
+        val snapshot = envelope.put("primary", true).toString()
+        worker.execute {
+            storage.edit().putString("state", snapshot).apply()
+        }
+    }
+
+    internal fun save() {
+        mainHandler.removeCallbacks(pendingSave)
+        mainHandler.postDelayed(pendingSave, 150L)
+    }
+
+    private fun saveNow() {
+        mainHandler.removeCallbacks(pendingSave)
+        storage.edit().putString("state", envelope.put("primary", true).toString()).apply()
+    }
+
+    private fun levelForXp(xpVal: Int) = 1 + sqrt(xpVal / 120.0).toInt()
+
+    internal fun xp(n: Int) {
+        if (n <= 0) { save(); return }
+        val oldXp = user.optInt("xp")
+        val newXp = oldXp + n
+        val oldLv = levelForXp(oldXp)
+        val newLv = levelForXp(newXp)
+        user.put("xp", newXp)
+        save()
+        if (newLv > oldLv && ::celebrationOverlay.isInitialized) {
+            celebrationOverlay.burst(
+                title = "升级到 Lv.$newLv!",
+                subtitle = "累计 $newXp XP · 继续冒险",
+                accentColor = palette.amber,
+                isLevelUp = true,
+                dark = dark,
+                motion = motion,
+            )
+        }
+    }
+
+    internal fun toast(s: String, kind: ToastKind = ToastKind.INFO) {
+        if (::glassToast.isInitialized) glassToast.show(s, kind)
+    }
 
     private fun json(name: String) = assets.open("$name.json").bufferedReader().use { JSONArray(it.readText()).objects() }
     internal val courses by lazy { json("catalog") }
@@ -42,30 +95,50 @@ class MainActivity : Activity() {
     internal val papers by lazy { json("papers") }
     internal val bank by lazy { json("question-bank") }
     internal val byId by lazy { bank.associateBy { it.getString("id") } }
+    private val byUnit by lazy { bank.groupBy { it.optInt("unitId") } }
+    private val byKpId by lazy { bank.groupBy { it.optString("kpId") } }
+    private val cardById by lazy {
+        courses.flatMap { u ->
+            u.arr("cards").objects().map { c -> c.getString("id") to (u to c) }
+        }.toMap()
+    }
+    private val uniqueBank by lazy {
+        val seen = HashSet<String>()
+        bank.filter { seen.add(it.optString("variantGroupId").ifBlank { it.getString("id") }) }
+    }
 
     internal val dark get() = when (user.optString("mode", "auto")) {
         "light" -> false
         "dark" -> true
-        else -> resources.configuration.uiMode and 48 == 32
+        else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
+    internal val palette get() = Palette.of(dark)
     internal val motion get() = user.optBoolean("motion", true) && android.animation.ValueAnimator.areAnimatorsEnabled()
     internal val effects get() = user.optBoolean("effects", true)
+    internal val hapticOn get() = user.optBoolean("haptic", true)
+    internal val soundOn get() = user.optBoolean("sound", true)
     internal val avatar get() = Art.resolveAvatar(this, user.optString("avatar", Art.DEFAULT_AVATAR))
 
-    internal val ink get() = if (dark) 0xFFEEF5FF.toInt() else 0xFF142A46.toInt()
-    internal val sub get() = if (dark) 0xFFABBFDC.toInt() else 0xFF536B87.toInt()
-    internal val panel get() = if (dark) 0xF51C2A40.toInt() else 0xFAFFFFFF.toInt()
-    internal val tint get() = if (dark) 0xFF283E61.toInt() else 0xFFE5EFFF.toInt()
-    internal val blue get() = if (dark) 0xFF91C5FF.toInt() else 0xFF135FD7.toInt()
-    internal val accent = 0xFF2169ED.toInt()
+    internal val ink get() = palette.ink
+    internal val sub get() = palette.sub
+    internal val panel get() = palette.panel
+    internal val tint get() = palette.tint
+    internal val blue get() = palette.blue
+    internal val accent get() = palette.accent
 
     internal fun dp(x: Int) = (x * resources.displayMetrics.density + 0.5f).toInt()
-    internal fun shape(c: Int, r: Int) = GradientDrawable().apply { cornerRadius = dp(r).toFloat(); setColor(c) }
-    internal fun View.press(fill: Int, r: Int = 22, fn: () -> Unit) {
-        background = RippleDrawable(ColorStateList.valueOf(0x404578DC), shape(fill, r), null)
-        isSoundEffectsEnabled = user.optBoolean("sound", true)
+    internal fun shape(c: Int, r: Int, stroke: Int = 0) = GradientDrawable().apply {
+        cornerRadius = dp(r).toFloat()
+        setColor(c)
+        if (stroke != 0) setStroke(dp(1), stroke)
+    }
+
+    internal fun View.press(fill: Int, r: Int = 22, border: Int = 0, fn: () -> Unit) {
+        background = RippleDrawable(ColorStateList.valueOf(0x304578DC), shape(fill, r, border), null)
+        attachPressSpring { motion }
         setOnClickListener {
-            if (user.optBoolean("haptic", true)) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            if (hapticOn) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            SoundFx.play(Sfx.CLICK, 0.8f)
             fn()
         }
     }
@@ -82,10 +155,11 @@ class MainActivity : Activity() {
             orientation = if (row) 0 else 1
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(gap) }
-            if (click != null) press(panel, 23, click) else if (card) background = shape(panel, 23)
+            if (click != null) press(panel, 22, palette.panelBorder, click)
+            else if (card) background = shape(panel, 22, palette.panelBorder)
             if (card) {
                 elevation = dp(2).toFloat()
-                if (Build.VERSION.SDK_INT >= 28) outlineSpotShadowColor = 0x42385E87
+                if (Build.VERSION.SDK_INT >= 28) outlineSpotShadowColor = if (dark) 0x55000000 else 0x33385E87
             }
             setPadding(dp(pad), dp(pad), dp(pad), dp(pad))
         }
@@ -95,7 +169,7 @@ class MainActivity : Activity() {
     }
 
     internal fun Column.label(
-        s: String,
+        s: CharSequence,
         size: Int = 15,
         c: Int = ink,
         bold: Boolean = false,
@@ -109,30 +183,38 @@ class MainActivity : Activity() {
             textSize = size.toFloat()
             setTextColor(c)
             if (bold) typeface = Typeface.DEFAULT_BOLD
-            setLineSpacing(0f, 1.12f)
+            setLineSpacing(0f, 1.16f)
             layoutParams = LinearLayout.LayoutParams(if (flex) 0 else if (fill != null) F else W, W, if (flex) 1f else 0f).apply {
                 topMargin = dp(gap)
             }
             if (action != null) {
-                press(fill ?: 0, 24, action)
+                press(fill ?: 0, 99, fn = action)
                 gravity = Gravity.CENTER
-                minHeight = dp(46)
-                setPadding(dp(9), dp(7), dp(9), dp(7))
+                minHeight = dp(44)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
             }
         }
         addView(v)
         return v
     }
 
-    internal fun Column.button(s: String, fn: () -> Unit) = label(s, 16, Color.WHITE, true, 14, fill = accent, action = fn)
+    internal fun Column.button(s: String, bg: Int = accent, fn: () -> Unit) =
+        label(s, 15, Color.WHITE, true, 12, fill = bg, action = fn)
 
-    internal fun Column.tile(s: String, desc: String = "", fn: () -> Unit) {
-        group(true, true, 10, 16, fn) {
+    internal fun Column.tile(s: String, desc: String = "", badge: String = "", fn: () -> Unit) {
+        group(true, true, 10, 15, fn) {
             val v = LinearLayout(this@MainActivity).apply { orientation = 1 }
             addView(v, LinearLayout.LayoutParams(0, W, 1f))
-            v.label(s, 16, ink, true)
-            if (desc.isNotBlank()) v.label(desc, 13, sub, gap = 5)
-            label("  ›", 23, blue, true)
+            v.label(s, 15, ink, true)
+            if (desc.isNotBlank()) v.label(desc, 12, sub, gap = 4)
+            if (badge.isNotBlank()) {
+                label(badge, 11, blue, true).apply {
+                    background = shape(tint, 99)
+                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    layoutParams = LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(6) }
+                }
+            }
+            label(" ›", 22, blue, true)
         }
     }
 
@@ -142,23 +224,23 @@ class MainActivity : Activity() {
             hint = hintText
             setHintTextColor(sub)
             setTextColor(ink)
-            textSize = 15f
+            textSize = if (lines > 1) 13.5f else 15f
             setSingleLine(lines == 1)
             minLines = lines
             gravity = Gravity.TOP
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = shape(tint, 16)
-            if (lines > 1) typeface = Typeface.MONOSPACE
-            layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) }
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = shape(if (lines > 1) palette.codeBg else tint, 16, palette.panelBorder)
+            if (lines > 1) {
+                typeface = Typeface.MONOSPACE
+                setTextColor(palette.codeText)
+                setHintTextColor(0x889AB2D4.toInt())
+            }
+            layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) }
         }
         addView(e)
         return e
     }
 
-    /**
-     * Renders avatars (size > 0) with FIT_CENTER or full-width exam/lab screenshots (size == 0)
-     * inside a crisp rounded white card backed by AspectImageView so textures always appear cleanly.
-     */
     internal fun Column.pic(name: String, size: Int, fn: (() -> Unit)? = null) {
         if (size == 0) {
             val bmp = Art.get(this@MainActivity, name)
@@ -171,9 +253,10 @@ class MainActivity : Activity() {
                 clipToOutline = true
                 setPadding(dp(6), dp(6), dp(6), dp(6))
                 layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) }
+                attachPressSpring { motion }
                 setOnClickListener {
-                    if (user.optBoolean("haptic", true)) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    if (fn != null) fn() else ZoomImageDialog.show(this@MainActivity, bmp)
+                    if (hapticOn) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    if (fn != null) fn() else ZoomImageDialog.show(this@MainActivity, bmp, motion)
                 }
             }
             card.addView(AspectImageView(this@MainActivity, bmp), FrameLayout.LayoutParams(F, W))
@@ -185,17 +268,25 @@ class MainActivity : Activity() {
                 setImageBitmap(bmp)
                 contentDescription = name
                 clipToOutline = true
-                if (fn != null) press(0, 24, fn)
+                if (fn != null) press(0, 24, fn = fn)
             }
             addView(img, dp(size), dp(size))
         }
     }
 
+    private fun zoom(img: String) {
+        val bmp = Art.get(this, img)
+        if (bmp != null) ZoomImageDialog.show(this, bmp, motion) else toast("图片加载失败：$img", ToastKind.ERROR)
+    }
+
+    // Navigation & transition state
     private var version by mutableIntStateOf(0)
     internal var tab = 0
     private var prevTab = 0
     private var prevDepth = 0
     internal var extra = false
+    private var pendingTransitionKind = 0 // 0=none, 1=push, 2=pop, 3=tab, 4=fade
+    private var curContextKey = "home"
     private val stack = mutableListOf<Column.() -> Unit>()
     private val offsets = mutableListOf<Int>()
     internal lateinit var scroll: ScrollView
@@ -204,25 +295,70 @@ class MainActivity : Activity() {
     private var keyboard = 0
     internal var flush: (() -> Unit)? = null
 
-    internal fun refresh() {
+    private fun captureAndAnimateOut(kind: Int) {
+        if (!motion || !::transitionLayer.isInitialized || !::pageHost.isInitialized) return
+        val w = pageHost.width
+        val h = pageHost.height
+        if (w <= 0 || h <= 0) return
+        runCatching {
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+            val c = Canvas(bmp)
+            glassFrame.background?.draw(c)
+            pageHost.draw(c)
+            transitionLayer.animate().cancel()
+            transitionLayer.setImageBitmap(bmp)
+            transitionLayer.alpha = 1f
+            transitionLayer.translationX = 0f
+            transitionLayer.translationY = 0f
+            transitionLayer.scaleX = 1f
+            transitionLayer.scaleY = 1f
+            transitionLayer.visibility = View.VISIBLE
+            val anim = when (kind) {
+                1 -> transitionLayer.animate().alpha(0f).translationX(-dp(36).toFloat()).setDuration(240L)
+                2 -> transitionLayer.animate().alpha(0f).translationX(dp(56).toFloat()).setDuration(240L)
+                3 -> transitionLayer.animate().alpha(0f).translationX(dp(if (tab > prevTab) -32 else 32).toFloat()).setDuration(240L)
+                else -> transitionLayer.animate().alpha(0f).setDuration(240L)
+            }
+            anim.setInterpolator(MotionCurves.EASE_EXIT).withEndAction {
+                transitionLayer.visibility = View.GONE
+                transitionLayer.setImageDrawable(null)
+                if (!bmp.isRecycled) bmp.recycle()
+            }.start()
+        }
+    }
+
+    internal fun refresh(fade: Boolean = false) {
         if (::scroll.isInitialized) offsets[stack.size] = scroll.scrollY
+        if (fade) {
+            pendingTransitionKind = 4
+            captureAndAnimateOut(4)
+        }
         version++
     }
 
-    internal fun push(page: Column.() -> Unit) {
+    internal fun push(contextKey: String = curContextKey, page: Column.() -> Unit) {
         flush?.invoke(); flush = null
-        offsets[stack.size] = scroll.scrollY
+        if (::scroll.isInitialized) offsets[stack.size] = scroll.scrollY
         prevDepth = stack.size
+        pendingTransitionKind = 1
+        curContextKey = contextKey
+        captureAndAnimateOut(1)
         stack.add(page)
         offsets.add(0)
         version++
     }
 
     internal fun select(index: Int) {
+        val next = index.coerceIn(0, 4)
         flush?.invoke(); flush = null
         prevTab = tab
         prevDepth = stack.size
-        tab = index.coerceIn(0, 4)
+        if (next != tab || stack.isNotEmpty()) {
+            pendingTransitionKind = if (next != tab) 3 else 2
+            tab = next
+            captureAndAnimateOut(pendingTransitionKind)
+        }
+        curContextKey = when (tab) { 0 -> "home"; 1 -> "arena"; 2 -> "forge"; 3 -> "grimoire"; else -> "profile" }
         stack.clear()
         offsets.clear()
         offsets.add(0)
@@ -234,8 +370,13 @@ class MainActivity : Activity() {
         flush?.invoke(); flush = null
         if (stack.isNotEmpty()) {
             prevDepth = stack.size
+            pendingTransitionKind = 2
+            captureAndAnimateOut(2)
             stack.removeAt(stack.lastIndex)
             offsets.removeAt(offsets.lastIndex)
+            if (stack.isEmpty()) {
+                curContextKey = when (tab) { 0 -> "home"; 1 -> "arena"; 2 -> "forge"; 3 -> "grimoire"; else -> "profile" }
+            }
             version++
         } else if (tab != 0) {
             select(0)
@@ -251,25 +392,23 @@ class MainActivity : Activity() {
         if (!::body.isInitialized) return
         glassFrame.safeTop = safe.top
         glassFrame.safeBottom = safe.bottom
-        glassFrame.invalidate()
+        glassToast.safeTop = safe.top
+        glassFrame.invalidateBackdrop()
 
         val home = tab == 0 && stack.isEmpty()
         val hero = if (home) body.getChildAt(0) else null
         if (hero is FrameLayout) {
             val lp = hero.layoutParams
-            val h = dp(maxOf(267, (248 * resources.configuration.fontScale).toInt())) + safe.top
-            if (lp.height != h) {
-                lp.height = h
-                hero.layoutParams = lp
-            }
+            val h = dp(maxOf(270, (250 * resources.configuration.fontScale).toInt())) + safe.top
+            if (lp.height != h) { lp.height = h; hero.layoutParams = lp }
             hero.getChildAt(1)?.setPadding(safe.left + dp(20), safe.top + dp(8), safe.right + dp(20), 0)
         }
         val showDock = stack.isEmpty() && keyboard <= safe.bottom
         body.setPadding(
             if (home) 0 else safe.left + dp(18),
-            if (home) 0 else safe.top + dp(9),
+            if (home) 0 else safe.top + dp(10),
             if (home) 0 else safe.right + dp(18),
-            maxOf(safe.bottom, keyboard) + dp(if (stack.isEmpty()) 112 else 32),
+            maxOf(safe.bottom, keyboard) + dp(if (stack.isEmpty()) 112 else 34),
         )
         if (home) (body.getChildAt(1) as? LinearLayout)?.setPadding(safe.left + dp(18), 0, safe.right + dp(18), 0)
 
@@ -284,10 +423,11 @@ class MainActivity : Activity() {
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         val prefs = getSharedPreferences("display", 0)
-        if (!user.has("mode")) user.put("mode", prefs.getString("mode", "auto"))
+        if (!user.has("mode")) user.put("mode", prefs.getString("mode", "auto") ?: "auto")
         if (!user.has("motion")) user.put("motion", prefs.getBoolean("motion", true))
-        val rawAvatar = user.optString("avatar", prefs.getString("avatar", Art.DEFAULT_AVATAR))
+        val rawAvatar = user.optString("avatar", prefs.getString("avatar", Art.DEFAULT_AVATAR) ?: Art.DEFAULT_AVATAR)
         user.put("avatar", Art.resolveAvatar(this, rawAvatar))
+        SoundFx.enabled = soundOn
 
         tab = (saved?.getInt("tab") ?: 0).coerceIn(0, 4)
         prevTab = tab
@@ -295,10 +435,13 @@ class MainActivity : Activity() {
 
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
         else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = 1792 }
+        @Suppress("DEPRECATION")
         window.statusBarColor = 0
+        @Suppress("DEPRECATION")
         window.navigationBarColor = 0
         if (Build.VERSION.SDK_INT >= 29) {
             window.isNavigationBarContrastEnforced = false
+            @Suppress("DEPRECATION")
             window.isStatusBarContrastEnforced = false
         }
         if (Build.VERSION.SDK_INT >= 28) {
@@ -307,22 +450,34 @@ class MainActivity : Activity() {
             }
         }
 
-        // Persistent root GlassFrame + pageHost + HyperOS 4 floating draggable dock
         glassFrame = GlassFrame(this)
         pageHost = FrameLayout(this)
+        transitionLayer = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_XY
+            visibility = View.GONE
+            isClickable = false
+        }
         hyperDock = HyperOs4Dock(
             context = this,
             onSelect = { idx -> select(idx) },
-            onReselect = {
-                if (::scroll.isInitialized) scroll.smoothScrollTo(0, 0)
-            },
+            onReselect = { if (::scroll.isInitialized) scroll.smoothScrollTo(0, 0) },
         )
         hyperDock.onVisualChanged = { glassFrame.invalidate() }
 
+        overlayRoot = FrameLayout(this).apply { isClickable = false }
+        glassToast = GlassToastOverlay(this)
+        celebrationOverlay = CelebrationOverlay(this)
+        overlayRoot.addView(celebrationOverlay, FrameLayout.LayoutParams(F, F))
+        overlayRoot.addView(glassToast, FrameLayout.LayoutParams(F, W, Gravity.TOP))
+
         glassFrame.pageHost = pageHost
+        glassFrame.transitionLayer = transitionLayer
         glassFrame.dockView = hyperDock
+        glassFrame.overlayLayer = overlayRoot
         glassFrame.addView(pageHost, FrameLayout.LayoutParams(F, F))
+        glassFrame.addView(transitionLayer, FrameLayout.LayoutParams(F, F))
         glassFrame.addView(hyperDock, FrameLayout.LayoutParams(F, dp(62), Gravity.BOTTOM))
+        glassFrame.addView(overlayRoot, FrameLayout.LayoutParams(F, F))
         hyperDock.setSelectedTab(tab, animate = false)
 
         glassFrame.setOnApplyWindowInsetsListener { _, i ->
@@ -343,35 +498,45 @@ class MainActivity : Activity() {
         composition = NativeComposition(pageHost)
         composition.render { key(version) { Widget({ renderPage() }) } }
         glassFrame.requestApplyInsets()
-        worker.execute { bank; byId; levels; labs; papers }
+
+        // Prewarm offline assets, indexes & procedural sound pool asynchronously
+        worker.execute {
+            Art.prewarmAvatars(applicationContext)
+            SoundFx.init(applicationContext)
+            bank; byId; byUnit; byKpId; cardById; uniqueBank; levels; labs; papers
+        }
     }
 
     private fun renderPage(): View {
-        if (Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(if (dark) 0 else 24, 24)
-        else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = 1792 or if (dark) 0 else 8208 }
+        val isDark = dark
+        if (Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(if (isDark) 0 else 24, 24)
+        else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = 1792 or if (isDark) 0 else 8208 }
 
-        glassFrame.darkTheme = dark
+        glassFrame.darkTheme = isDark
         glassFrame.effectsEnabled = effects
-        glassFrame.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            if (dark) intArrayOf(0xFF182B48.toInt(), 0xFF0C1425.toInt())
-            else intArrayOf(0xFFDCECFF.toInt(), 0xFFF5F8FE.toInt()),
-        )
-
-        hyperDock.updateStyle(
-            dark = dark,
-            effects = effects,
-            motion = motion,
-            haptic = user.optBoolean("haptic", true),
-            sound = user.optBoolean("sound", true),
-        )
+        if (lastBgDark != isDark) {
+            lastBgDark = isDark
+            glassFrame.background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                if (isDark) intArrayOf(palette.bgTop, palette.bgBottom)
+                else intArrayOf(palette.bgTop, palette.bgBottom),
+            )
+        }
+        SoundFx.enabled = soundOn
+        glassToast.updateTheme(isDark, motion)
+        hyperDock.updateStyle(isDark, effects, motion, hapticOn, soundOn)
         hyperDock.setSelectedTab(tab, animate = motion)
 
+        activeIsland = null
         scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            setOnScrollChangeListener { _, _, _, _, _ -> glassFrame.invalidate() }
+            setOnScrollChangeListener { _, _, scrollY, _, _ ->
+                activeIsland?.scrollOffsetPx = scrollY
+                glassFrame.invalidateBackdrop()
+            }
         }
+        glassFrame.activeScrollView = scroll
         body = LinearLayout(this).apply { orientation = 1 }
         scroll.addView(body, F, W)
 
@@ -384,31 +549,58 @@ class MainActivity : Activity() {
                 4 -> body.profile()
             }
         } else {
-            body.label("‹   返回", 16, blue, true, action = ::back)
+            body.group(true, gap = 0) {
+                label("‹  返回", 16, blue, true, flex = false, action = ::back)
+                View(this@MainActivity).also { addView(it, LinearLayout.LayoutParams(0, 1, 1f)) }
+                label("? 助教", 13, blue, true, fill = tint) { openAssistant() }.apply {
+                    layoutParams = LinearLayout.LayoutParams(W, W)
+                }
+            }
             stack.last().invoke(body)
         }
         insets()
 
         val y = offsets.last()
-        if (y > 0) scroll.let { view -> view.post { view.scrollTo(0, y); glassFrame.invalidate() } }
+        if (y > 0) scroll.let { view -> view.post { view.scrollTo(0, y); activeIsland?.scrollOffsetPx = y; glassFrame.invalidateBackdrop() } }
 
-        val depth = stack.size
-        if (motion && y == 0) {
-            val interp = PathInterpolator(0.32f, 0.72f, 0f, 1f)
-            if (depth == 0 && prevDepth == 0 && tab != prevTab) {
-                body.alpha = 0.25f
-                body.translationX = dp(if (tab > prevTab) 26 else -26).toFloat()
-                body.animate().alpha(1f).translationX(0f).setDuration(300).setInterpolator(interp).start()
-            } else {
-                body.alpha = 0.35f
-                body.translationY = dp(18).toFloat()
-                body.animate().alpha(1f).translationY(0f).setDuration(320).setInterpolator(interp).start()
+        val kind = pendingTransitionKind
+        pendingTransitionKind = 0
+        if (motion && y == 0 && kind != 0) {
+            body.alpha = 0.25f
+            when (kind) {
+                1 -> {
+                    body.translationX = dp(42).toFloat()
+                    body.animate().alpha(1f).translationX(0f).setDuration(290).setInterpolator(MotionCurves.EASE_IOS).start()
+                }
+                2 -> {
+                    body.translationX = -dp(28).toFloat()
+                    body.animate().alpha(1f).translationX(0f).setDuration(270).setInterpolator(MotionCurves.EASE_IOS).start()
+                }
+                3 -> {
+                    body.translationX = dp(if (tab > prevTab) 28 else -28).toFloat()
+                    body.animate().alpha(1f).translationX(0f).setDuration(280).setInterpolator(MotionCurves.EASE_IOS).start()
+                }
+                else -> {
+                    body.animate().alpha(1f).setDuration(240).setInterpolator(MotionCurves.EASE_IOS).start()
+                }
             }
+        } else if (motion && y == 0) {
+            body.animateStaggerEntrance(true, 4)
         }
         prevTab = tab
-        prevDepth = depth
-        glassFrame.post { glassFrame.invalidate() }
+        prevDepth = stack.size
+        glassFrame.post { glassFrame.invalidateBackdrop() }
         return scroll
+    }
+
+    private fun openAssistant() {
+        AssistantSheet.show(this, curContextKey, dark, motion) { dest ->
+            when (dest) {
+                "tutorial" -> tutorial()
+                "arena-1-1" -> levels.firstOrNull { it.optString("id") == "arena-1-1" }?.let { editor(it, true) }
+                "grimoire" -> select(3)
+            }
+        }
     }
 
     override fun onSaveInstanceState(out: Bundle) {
@@ -419,35 +611,50 @@ class MainActivity : Activity() {
     override fun onConfigurationChanged(c: Configuration) {
         super.onConfigurationChanged(c)
         flush?.invoke()
-        refresh()
+        lastBgDark = null
+        refresh(fade = true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        activeIsland?.setPaused(false)
     }
 
     override fun onPause() {
+        activeIsland?.setPaused(true)
         flush?.invoke()
-        save()
+        saveNow()
         super.onPause()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        Art.trimMemory(level)
+    }
+
     override fun onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null)
         worker.shutdownNow()
+        SoundFx.release()
         composition.dispose()
         super.onDestroy()
     }
 
+    // ==================== TAB 0: 学习 (HOME / UNIT / LESSON / TUTORIAL) ====================
+
     private fun Column.home() {
         val banner = FrameLayout(this@MainActivity)
-        addView(banner, F, dp(270))
-        banner.addView(
-            Island(context, dark, motion, avatar, onTick = {
-                if (::scroll.isInitialized && scroll.scrollY > 0 && effects) glassFrame.invalidate()
-            }),
-            F,
-            F,
-        )
+        addView(banner, F, dp(272))
+        val isl = Island(context, dark, motion, avatar, onTick = {
+            if (::scroll.isInitialized && scroll.scrollY > 0 && effects) glassFrame.invalidateBackdrop()
+        })
+        activeIsland = isl
+        banner.addView(isl, F, F)
+
         val hero = LinearLayout(context).apply { orientation = 1 }
         banner.addView(hero, F, F)
         hero.group(true, gap = 0) {
-            label(" ›_ ", 17, Color.WHITE, true).apply {
+            label(" ›_ ", 16, Color.WHITE, true).apply {
                 background = shape(accent, 10)
                 gravity = Gravity.CENTER
                 minHeight = dp(34)
@@ -457,23 +664,29 @@ class MainActivity : Activity() {
                 Glyph(context, 5, ink).apply {
                     setPadding(dp(10), dp(10), dp(10), dp(10))
                     contentDescription = "搜索"
-                    press(panel) { search() }
+                    press(panel, 22, palette.panelBorder) { search() }
                 },
-                dp(44),
-                dp(44),
+                dp(42),
+                dp(42),
             )
-            pic(avatar, 46) { select(4) }
+            label("?", 18, blue, true).apply {
+                gravity = Gravity.CENTER
+                contentDescription = "随身助教"
+                press(panel, 22, palette.panelBorder) { openAssistant() }
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6); marginEnd = dp(6) }
+            }
+            pic(avatar, 44) { select(4) }
         }
         val last = user.optString("nativeLesson", "u1-c1")
-        val card = courses.flatMap { it.arr("cards").objects() }.find { it.optString("id") == last }
+        val card = cardById[last]?.second
         val intro = !user.optBoolean("onboarded")
-        hero.label(if (intro) "●  零基础入门   ·   " + user.optInt("step", 1) + " / 8" else "●  上次学习", 13, ink, true, 24)
-        hero.label(if (intro) "初识 Java" else card?.optString("title") ?: "学习地图", if (intro) 29 else 20, ink, true, 6).apply {
-            maxWidth = (resources.displayMetrics.widthPixels * 0.48f).toInt()
+        hero.label(if (intro) "●  零基础入门 · ${user.optInt("step", 1)} / 8" else "●  上次学习", 13, ink, true, 22)
+        hero.label(if (intro) "初识 Java" else card?.optString("title") ?: "学习地图", if (intro) 28 else 20, ink, true, 6).apply {
+            maxWidth = (resources.displayMetrics.widthPixels * 0.50f).toInt()
             maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            ellipsize = TextUtils.TruncateAt.END
         }
-        hero.label(if (intro) "  开始冒险   ›  " else "  继续学习   ›  ", 16, Color.WHITE, true, 14, fill = accent) {
+        hero.label(if (intro) "  开始冒险  ›  " else "  继续学习  ›  ", 15, Color.WHITE, true, 12, fill = accent) {
             if (intro) tutorial() else lessonById(last)
         }.apply { layoutParams = LinearLayout.LayoutParams(W, W).also { it.topMargin = dp(14) } }
 
@@ -481,27 +694,33 @@ class MainActivity : Activity() {
             val progress = user.obj("progress")
             val all = progress.keys().asSequence().mapNotNull { progress.optJSONObject(it) }.toList()
             val today = if (user.optString("day") == day()) user.optInt("today") else 0
+            val readiness = FsrsEngine.computeRadar(bank, progress).overallReadiness
             group(true, true, 12, 10) {
-                for ((v, t) in listOf("$today" to "今日答题", all.count { due(it) }.toString() to "待复习", all.count { it.optString("status") == "mastered" }.toString() to "已掌握"))
-                    label("$v\n$t", 14, ink, true, flex = true) { select(3) }
+                for ((v, t) in listOf(
+                    "$today" to "今日答题",
+                    all.count { due(it) }.toString() to "待复习",
+                    all.count { it.optString("status") == "mastered" }.toString() to "已掌握",
+                    "$readiness%" to "备考度",
+                )) {
+                    label("$v\n$t", 13, ink, true, flex = true) { select(3) }.apply { gravity = Gravity.CENTER }
+                }
             }
             group(true, gap = 12) {
                 label("学习地图", 22, ink, true, flex = true)
-                label("入门学院   ›", 14, blue, true) { tutorial() }
+                label("入门学院 ›", 14, blue, true) { tutorial() }
             }
             group(true, true, 4, 4) {
                 listOf("主线课程", "拓展秘境").forEachIndexed { i, t ->
                     val on = (i == 1) == extra
-                    label(t, 15, if (on) blue else sub, true, flex = true, fill = if (on) tint else 0) {
-                        extra = i == 1
-                        refresh()
+                    label(t, 14, if (on) Color.WHITE else sub, true, flex = true, fill = if (on) accent else 0) {
+                        if (extra != (i == 1)) { extra = i == 1; refresh() }
                     }
                 }
             }
             courses.filter { it.optBoolean("isExtension") == extra }.forEach { u ->
                 val cards = u.arr("cards").objects()
                 val unitIconBmp = Art.get(context, u.optString("icon"))
-                group(true, true, 12, 14, { unit(u) }) {
+                group(true, true, 11, 14, { unit(u) }) {
                     if (unitIconBmp != null) {
                         val iconView = ImageView(context).apply {
                             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -509,36 +728,44 @@ class MainActivity : Activity() {
                             background = shape(tint, 16)
                             setPadding(dp(4), dp(4), dp(4), dp(4))
                             clipToOutline = true
-                            contentDescription = u.optString("title")
                         }
                         addView(iconView, dp(48), dp(48))
                     } else {
-                        addView(
-                            Glyph(context, if (u.optInt("id") % 2 == 1) 0 else 2, blue).apply {
-                                background = shape(tint, 16)
-                                setPadding(dp(11), dp(11), dp(11), dp(11))
-                            },
-                            dp(48),
-                            dp(48),
-                        )
+                        addView(Glyph(context, 0, blue).apply {
+                            background = shape(tint, 16); setPadding(dp(11), dp(11), dp(11), dp(11))
+                        }, dp(48), dp(48))
                     }
                     val details = LinearLayout(context).apply { orientation = 1; setPadding(dp(14), 0, 0, 0) }
                     addView(details, LinearLayout.LayoutParams(0, W, 1f))
                     val done = cards.count { user.obj("read").optBoolean(it.getString("id")) }
-                    details.label("UNIT  " + u.optInt("id").toString().padStart(2, '0') + "    ·    $done / ${cards.size} 节", 12, sub, true)
-                    details.label(u.getString("title"), 17, ink, true, 3)
-                    label(" ›", 24, blue, true)
+                    details.label("UNIT ${u.optInt("id").toString().padStart(2, '0')}  ·  $done / ${cards.size} 节", 11, sub, true)
+                    details.label(u.getString("title"), 16, ink, true, 3)
+                    val pct = if (cards.isEmpty()) 0 else (done * 100 / cards.size)
+                    val bar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                        max = 100
+                        setProgress(pct)
+                        progressTintList = ColorStateList.valueOf(palette.emerald)
+                        progressBackgroundTintList = ColorStateList.valueOf(tint)
+                    }
+                    details.addView(bar, LinearLayout.LayoutParams(F, dp(6)).apply { topMargin = dp(6) })
+                    label(" ›", 22, blue, true)
                 }
             }
         }
     }
 
     private fun search() {
-        val field = EditText(this).apply { hint = "搜索课程、考点与实训"; setSingleLine() }
-        AlertDialog.Builder(this).setTitle("搜索").setView(field).setPositiveButton("搜索") { _, _ ->
-            val word = field.text.toString().trim()
-            if (word.isNotBlank()) push {
-                label("搜索  ·  $word", 22, ink, true)
+        GlassSheetDialog.promptInput(
+            activity = this,
+            title = "搜索课程与实训",
+            hint = "输入关键词，如 for / String / JDBC",
+            confirmText = "搜索",
+            dark = dark,
+            motion = motion,
+        ) { raw ->
+            val word = raw.trim()
+            if (word.isNotBlank()) push("home") {
+                label("搜索 · $word", 22, ink, true)
                 var count = 0
                 courses.forEach { u ->
                     u.arr("cards").objects().forEach { c ->
@@ -550,100 +777,238 @@ class MainActivity : Activity() {
                 }
                 labs.filter { it.getString("title").contains(word, true) }.forEach { l ->
                     count++
-                    tile(l.getString("title")) { editor(l, false) }
+                    tile(l.getString("title"), "实训 · 单元 ${l.optInt("unitId")}") { editor(l, false) }
                 }
-                if (count == 0) label("没有匹配的课程或实训", 16, sub, gap = 20)
-            }
-        }.setNegativeButton("取消", null).show()
-    }
-
-    private fun unit(u: JSONObject) = push {
-        label(u.getString("title"), 25, ink, true)
-        label(u.getString("summary"), 15, sub, gap = 10)
-        u.arr("cards").objects().forEachIndexed { i, c -> tile("${i + 1}    " + c.getString("title")) { lessonById(c.getString("id")) } }
-        button("单元试炼") { quiz(bank.filter { it.optInt("unitId") == u.optInt("id") }.shuffled()) }
-    }
-
-    private fun clean(s: String) = s.replace("**", "").replace("`", "")
-
-    private fun lessonById(id: String) {
-        val cards = courses.flatMap { it.arr("cards").objects() }
-        val c = cards.find { it.getString("id") == id } ?: return
-        user.put("nativeLesson", id)
-        save()
-        push {
-            label(c.getString("title"), 24, ink, true)
-            label(clean(c.optString("plainExplain")), 16, ink, gap = 12)
-            group(card = true) {
-                label("考点精讲", 17, blue, true)
-                c.arr("bullets").strings().forEach { label("•  " + clean(it), 15, ink, gap = 10) }
-            }
-            val code = c.optString("codeExample", "")
-            if (code.isNotBlank() && code != "null") {
-                group(card = true) { label(code, 14).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true) } }
-                button("动手编程") { editor(null, false, code) }
-            }
-            if (c.optString("trap").isNotBlank()) group(card = true) {
-                label("易错点", 16, blue, true)
-                label(clean(c.optString("trap")), gap = 8)
-            }
-            val qs = bank.filter { it.optString("kpId") == id }
-            if (qs.isNotEmpty()) button("配套练习   ·   ${qs.size} 题") { quiz(qs) }
-            button("完成学习，返回目录") {
-                if (!user.obj("read").optBoolean(id)) { user.obj("read").put(id, true); xp(10) }
-                back()
+                if (count == 0) label("没有匹配的课程或实训", 15, sub, gap = 16)
             }
         }
     }
 
-    private fun tutorial() {
-        val steps = listOf(
-            "编程与电脑" to "程序是一系列明确的指令。Java 源文件以什么结尾？",
-            "认识工具" to "将源代码编译成字节码的命令是？",
-            "第一句输出" to "哪个方法能输出一行文字？",
-            "移动角色" to "角色在第 1 格，向右走两步到第几格？",
-            "变量" to "哪个类型可以保存整数 42？",
-            "判断" to "当 x 为 3，哪个条件成立？",
-            "循环" to "从 i=0 开始，每次加一，i<3 时循环几次？",
-            "毕业小测" to "Java 字节码由谁执行？",
-        )
-        val choices = listOf(".java|.jpg|.class", "javac|java|JVM", "println|length|size", "3|2|4", "int|boolean|void", "x > 2|x == 2|x < 1", "3|4|2", "JVM|编辑器|javac")
-        var i = (user.optInt("step", 1) - 1).coerceIn(0, 7)
-        push {
-            label("入门学院    ${i + 1} / 8", 14, blue, true)
-            label(steps[i].first, 26, ink, true, 10)
-            group(card = true) { label(steps[i].second, 18, ink, true) }
-            val options = choices[i].split("|")
-            options.shuffled().forEach { a ->
-                tile(a) {
-                    if (a != options.first()) toast("再试一次")
-                    else if (i == 7) {
-                        if (!user.optBoolean("onboarded")) xp(40)
-                        user.put("onboarded", true).put("step", 1)
-                        save()
-                        back()
-                    } else {
-                        user.put("step", ++i + 1)
-                        save()
-                        refresh()
+    private fun unit(u: JSONObject) = push("home") {
+        val uid = u.optInt("id")
+        val cards = u.arr("cards").objects()
+        val favSet = user.arr("favoriteCards").strings().toSet()
+        label(u.getString("title"), 24, ink, true)
+        label(u.getString("summary"), 14, sub, gap = 8)
+
+        val unitArena = levels.firstOrNull { it.optInt("unitId") == uid }
+        val unitLab = labs.firstOrNull { it.optInt("unitId") == uid }
+        group(true, gap = 12) {
+            if (unitArena != null) label("⚔️ 2D 战场", 13, Color.WHITE, true, flex = true, fill = palette.emerald) { editor(unitArena, true) }.apply {
+                (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
+            }
+            if (unitLab != null) label("🔨 代码实训", 13, Color.WHITE, true, flex = true, fill = palette.sky) { editor(unitLab, false) }.apply {
+                (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
+            }
+            label("🎯 单元试炼", 13, Color.WHITE, true, flex = true, fill = accent) {
+                quiz(byUnit[uid].orEmpty().shuffled(), unitId = uid)
+            }
+        }
+
+        cards.forEachIndexed { i, c ->
+            val cid = c.getString("id")
+            val isRead = user.obj("read").optBoolean(cid)
+            val isFav = cid in favSet
+            val badge = listOfNotNull(
+                if (isFav) "★ 已收藏" else null,
+                c.optString("examTag").takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            tile("${if (isRead) "✓ " else "${i + 1}. "}${c.getString("title")}", RichText.strip(c.optString("plainExplain")).take(36), badge) {
+                lessonById(cid)
+            }
+        }
+    }
+
+    private fun lessonById(id: String) {
+        val pair = cardById[id] ?: return
+        val (unit, c) = pair
+        val cards = unit.arr("cards").objects()
+        val curIdx = cards.indexOfFirst { it.getString("id") == id }.coerceAtLeast(0)
+        user.put("nativeLesson", id)
+        save()
+
+        push("lesson") {
+            var subPage = 0 // 0=互动示范, 1=考点精讲
+            val favArr = user.arr("favoriteCards")
+            val favSet = favArr.strings().toMutableSet()
+
+            val topRow = LinearLayout(context).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
+            val favBtn = TextView(context).apply {
+                textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                setPadding(dp(12), dp(7), dp(12), dp(7))
+            }
+            fun syncFav() {
+                val on = favSet.contains(id)
+                favBtn.text = if (on) "★ 已收藏" else "☆ 收藏"
+                favBtn.setTextColor(if (on) palette.amber else sub)
+                favBtn.background = shape(if (on) palette.amberBg else tint, 99)
+            }
+            syncFav()
+            favBtn.press(tint, 99) {
+                if (favSet.contains(id)) favSet.remove(id) else favSet.add(id)
+                user.put("favoriteCards", JSONArray(favSet.toList()))
+                save()
+                SoundFx.play(Sfx.GEM)
+                syncFav()
+                toast(if (favSet.contains(id)) "已收藏到魔典" else "已取消收藏", ToastKind.INFO)
+            }
+            val tocBtn = TextView(context).apply {
+                text = "☰ 目录 (${curIdx + 1}/${cards.size})"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+                setTextColor(blue); setPadding(dp(12), dp(7), dp(12), dp(7))
+                press(tint, 99) {
+                    GlassSheetDialog.showSheet(this@MainActivity, unit.getString("title"), "共 ${cards.size} 节微课", dark, motion) { host, d ->
+                        cards.forEachIndexed { idx, item ->
+                            val cid = item.getString("id")
+                            val rowBtn = TextView(this@MainActivity).apply {
+                                text = "${idx + 1}. ${item.getString("title")}${if (cid == id) "  （当前）" else ""}"
+                                textSize = 14f; typeface = if (cid == id) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                                setTextColor(if (cid == id) blue else ink)
+                                setPadding(dp(14), dp(12), dp(14), dp(12))
+                                background = shape(if (cid == id) tint else palette.subtleCard, 14)
+                                setOnClickListener {
+                                    d.dismissAnimated {
+                                        if (cid != id) { back(); lessonById(cid) }
+                                    }
+                                }
+                            }
+                            host.addView(rowBtn, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+                        }
                     }
                 }
             }
+            topRow.addView(tocBtn)
+            topRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+            topRow.addView(favBtn)
+            addView(topRow, LinearLayout.LayoutParams(F, W))
+
+            val tag = c.optString("examTag")
+            if (tag.isNotBlank()) label(tag, 11, palette.rose, true, 10).apply {
+                background = shape(palette.roseBg, 99)
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+            }
+            label(c.getString("title"), 23, ink, true, 6)
+
+            val segRow = group(true, true, 12, 4) {}
+            val pageBox = LinearLayout(context).apply { orientation = 1 }
+            addView(pageBox, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
+
+            lateinit var renderSubPage: () -> Unit
+            renderSubPage = {
+                segRow.removeAllViews()
+                listOf("第 1 页 · 互动示范", "第 2 页 · 考点精讲").forEachIndexed { idx, txt ->
+                    val on = idx == subPage
+                    segRow.label(txt, 13, if (on) Color.WHITE else sub, true, flex = true, fill = if (on) accent else 0) {
+                        if (subPage != idx) {
+                            subPage = idx
+                            SoundFx.play(Sfx.PAGE_TURN)
+                            renderSubPage()
+                        }
+                    }
+                }
+                pageBox.removeAllViews()
+                if (subPage == 0) {
+                    val plain = c.optString("plainExplain")
+                    if (plain.isNotBlank()) {
+                        pageBox.group(card = true, gap = 0) {
+                            label("💡 大白话秒懂", 12, palette.sky, true)
+                            label(RichText.render(plain, dark, resources.displayMetrics.density), 14, ink, gap = 6)
+                        }
+                    }
+                    val labView = MicroLabView.create(context, c, unit.optInt("id"), dark, motion)
+                    pageBox.addView(labView, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+                } else {
+                    pageBox.group(card = true, gap = 0) {
+                        label("考点精讲（4 色重点）", 15, blue, true)
+                        label("琥珀重点 · 天蓝代码 · 翠绿结论 · 玫红易错", 11, sub, gap = 3)
+                        c.arr("bullets").strings().forEach {
+                            label(RichText.render("•  $it", dark, resources.displayMetrics.density), 14, ink, gap = 9)
+                        }
+                    }
+                    val code = c.optString("codeExample", "")
+                    if (code.isNotBlank() && code != "null") {
+                        pageBox.group(gap = 10) {
+                            label("标准代码示例", 12, palette.emerald, true)
+                            label(code, 13, palette.codeText, gap = 4).apply {
+                                typeface = Typeface.MONOSPACE
+                                setTextIsSelectable(true)
+                                setPadding(dp(12), dp(10), dp(12), dp(10))
+                                background = shape(palette.codeBg, 14, palette.panelBorder)
+                                layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }
+                            }
+                        }
+                        pageBox.button("动手编程试一试") { editor(null, false, code) }
+                    }
+                    val trap = c.optString("trap")
+                    if (trap.isNotBlank()) {
+                        pageBox.label(RichText.render("⚠ 易错陷阱：$trap", dark, resources.displayMetrics.density), 13, ink, gap = 10).apply {
+                            setPadding(dp(14), dp(12), dp(14), dp(12))
+                            background = shape(palette.roseBg, 16, (0x44 shl 24) or (palette.rose and 0x00FFFFFF))
+                            layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) }
+                        }
+                    }
+                }
+                if (motion) pageBox.animateStaggerEntrance(true, 3)
+            }
+            renderSubPage()
+
+            val qs = byKpId[id].orEmpty()
+            if (qs.isNotEmpty()) button("配套练习 · ${qs.size} 题", palette.emerald) { quiz(qs, unitId = unit.optInt("id")) }
+
+            group(true, gap = 12) {
+                label("上一节", 13, if (curIdx > 0) blue else sub, true, flex = true, fill = tint) {
+                    if (curIdx > 0) { back(); lessonById(cards[curIdx - 1].getString("id")) }
+                }.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6); alpha = if (curIdx > 0) 1f else 0.4f }
+                label(if (curIdx < cards.lastIndex) "下一节 ›" else "完成本节 ✓", 13, Color.WHITE, true, flex = true, fill = accent) {
+                    if (!user.obj("read").optBoolean(id)) { user.obj("read").put(id, true); xp(10) }
+                    if (curIdx < cards.lastIndex) { back(); lessonById(cards[curIdx + 1].getString("id")) }
+                    else { toast("已完成学习 +10 XP", ToastKind.OK); back() }
+                }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6) }
+            }
         }
     }
+
+    private fun tutorial() = push("tutorial") {
+        val view = TutorialEngine.create(
+            activity = this@MainActivity,
+            dark = dark,
+            motion = motion,
+            user = user,
+            onSave = { save() },
+            onGraduate = {
+                if (!user.optBoolean("onboarded")) xp(40)
+                user.put("onboarded", true).put("step", 1)
+                saveNow()
+                celebrationOverlay.burst("入门学院毕业！", "+40 XP · 开启第一关", palette.emerald, isLevelUp = false, dark = dark, motion = motion)
+            },
+            onLaunchArena1 = {
+                levels.firstOrNull { it.optString("id") == "arena-1-1" }?.let { back(); editor(it, true) } ?: back()
+            },
+            onToast = { msg, kind -> toast(msg, kind) },
+        )
+        addView(view, LinearLayout.LayoutParams(F, W))
+    }
+
+    // ==================== TAB 4: 我的 (PROFILE & SETTINGS) ====================
 
     private fun Column.profile() {
         label("我的", 28, ink, true, 12)
         group(card = true) {
             group(true, gap = 0) {
-                pic(avatar, 80)
-                label("   " + user.optString("name", "见习魔导士") + "\n   Lv. " + (1 + kotlin.math.sqrt(user.optInt("xp") / 120.0).toInt()) + "    ·    " + user.optInt("xp") + " XP", 17, ink, true, flex = true) {
-                    val e = EditText(context).apply { setText(user.optString("name", "见习魔导士")); setSingleLine() }
-                    AlertDialog.Builder(context).setTitle("昵称").setView(e).setPositiveButton("保存") { _, _ ->
-                        user.put("name", e.text.toString().trim().take(16).ifBlank { "见习魔导士" })
-                        save()
-                        refresh()
-                    }.show()
+                pic(avatar, 76)
+                val curXp = user.optInt("xp")
+                label("   ${user.optString("name", "见习魔导士")}\n   Lv. ${levelForXp(curXp)}  ·  $curXp XP", 17, ink, true, flex = true) {
+                    GlassSheetDialog.promptInput(
+                        activity = this@MainActivity,
+                        title = "修改昵称",
+                        initial = user.optString("name", "见习魔导士"),
+                        hint = "最多 16 个字符",
+                        confirmText = "保存",
+                        dark = dark,
+                        motion = motion,
+                    ) { v ->
+                        user.put("name", v.trim().take(16).ifBlank { "见习魔导士" })
+                        save(); refresh()
+                    }
                 }
             }
             courses.chunked(6).forEach { row ->
@@ -659,8 +1024,7 @@ class MainActivity : Activity() {
                             setPadding(dp(4), dp(4), dp(4), dp(4))
                             press(if (name == avatar) tint else 0, 18) {
                                 user.put("avatar", name)
-                                save()
-                                refresh()
+                                save(); refresh()
                             }
                         }
                         addView(img, LinearLayout.LayoutParams(0, dp(52), 1f))
@@ -668,196 +1032,724 @@ class MainActivity : Activity() {
                 }
             }
         }
-        label("外观与反馈", 19, ink, true, 22)
-        group(true, true, 12, 5) {
+        label("外观与反馈", 19, ink, true, 20)
+        group(true, true, 10, 5) {
             listOf("light" to "浅色", "dark" to "深色", "auto" to "跟随系统").forEach { (k, t) ->
-                label(t, 14, blue, true, flex = true, fill = if (user.optString("mode") == k) tint else 0) {
-                    user.put("mode", k)
-                    save()
-                    refresh()
+                val on = user.optString("mode", "auto") == k
+                label(t, 14, if (on) Color.WHITE else sub, true, flex = true, fill = if (on) accent else 0) {
+                    if (!on) { user.put("mode", k); save(); refresh(fade = true) }
                 }
             }
         }
         group(card = true) {
-            listOf("motion" to "动态场景与转场", "effects" to "渐进模糊与玻璃底栏", "haptic" to "触感反馈", "sound" to "按键音效").forEach { (k, t) ->
+            listOf("motion" to "动态场景与转场", "effects" to "渐进模糊与玻璃底栏", "haptic" to "触感反馈", "sound" to "游戏音效").forEach { (k, t) ->
                 if (k == "effects" && Build.VERSION.SDK_INT < 31) return@forEach
                 val sw = Switch(context).apply {
                     text = t
-                    textSize = 16f
+                    textSize = 15.5f
                     setTextColor(ink)
-                    minHeight = dp(54)
+                    minHeight = dp(52)
                     isChecked = user.optBoolean(k, true)
                     setOnCheckedChangeListener { _, value ->
                         user.put(k, value)
-                        save()
-                        refresh()
+                        if (k == "sound") SoundFx.enabled = value
+                        save(); refresh()
                     }
                 }
                 addView(sw, F, W)
             }
         }
-        tile("JavaCombat   1.2.0", "开源许可与离线数据") {
-            push { label(assets.open("NOTICE.txt").bufferedReader().use { it.readText() }, 14, sub).setTextIsSelectable(true) }
+        label("学习助手", 19, ink, true, 20)
+        tile("零基础随身助教 · 31 条词典", "搜索符号/关键字与本页指引") { openAssistant() }
+        tile("8 步零基础启蒙学院", "单词闪卡、拼装工坊与循环实验") { tutorial() }
+        tile("JavaCombat  1.2.1", "开源许可与离线数据") {
+            push("profile") {
+                label("开源许可与离线数据", 22, ink, true)
+                group(card = true) {
+                    label(assets.open("NOTICE.txt").bufferedReader().use { it.readText() }, 13, sub).setTextIsSelectable(true)
+                }
+            }
         }
     }
 
-    private fun day() = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
+    // ==================== TAB 3: 复习 / 封印魔典 / 模考高塔 ====================
+
+    private fun day() = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(Date())
     private fun due(p: JSONObject?) = p != null && (p.optString("status") == "review" || p.optLong("next_review_at") <= System.currentTimeMillis())
 
     private fun Column.review() {
-        label("复习", 28, ink, true, 12)
-        val pending = bank.filter { due(user.obj("progress").optJSONObject(it.getString("id"))) }
-        val favorites = user.arr("favorite").strings().mapNotNull { byId[it] }
+        label("魔典与复习", 27, ink, true, 12)
+        val progress = user.obj("progress")
+        val pending = bank.filter { due(progress.optJSONObject(it.getString("id"))) }
+        val radar = FsrsEngine.computeRadar(bank, progress)
+
         group(card = true) {
-            label("今天待复习   ${pending.size}", 20, ink, true)
-            button(if (pending.isEmpty()) "随机练习 20 题" else "开始复习") { quiz(pending.ifEmpty { bank.shuffled().take(20) }) }
-        }
-        tile("我的收藏", "${favorites.size} 题") { quiz(favorites) }
-        tile("顺序刷题", "${bank.size} 题") { quiz(bank) }
-        tile("模拟试卷", "${papers.size} 套") {
-            push {
-                label("模拟试卷", 24, ink, true)
-                papers.forEach { p ->
-                    tile(p.optString("title"), "${p.arr("questionIds").length()} 题") {
-                        quiz(p.arr("questionIds").strings().mapNotNull { byId[it] }, p.getString("id"))
+            group(true, gap = 0) {
+                label("待复习 ${pending.size} 题  ·  备考度 ${radar.overallReadiness}%", 17, ink, true, flex = true)
+                label("一键清空", 12, palette.rose, true, fill = palette.roseBg) {
+                    GlassSheetDialog.confirm(
+                        activity = this@MainActivity,
+                        title = "确认清空封印魔典？",
+                        body = "将会清空：待复习错题队列与各题的错误统计。\n\n将会保留：XP 等级、2D 战场通关、实训进度、已收藏考点与收藏题目。",
+                        confirmText = "确认清空",
+                        danger = true,
+                        dark = dark,
+                        motion = motion,
+                    ) {
+                        val keys = progress.keys().asSequence().toList()
+                        for (k in keys) progress.remove(k)
+                        save()
+                        SoundFx.play(Sfx.CLEAR)
+                        toast("已清空错题队列（XP 与收藏已保留）", ToastKind.OK)
+                        refresh()
                     }
                 }
             }
+            button(if (pending.isEmpty()) "随机练习 20 题" else "⚔️ 开启错题突击战 (${pending.size} 题)", if (pending.isEmpty()) accent else palette.rose) {
+                quiz(pending.ifEmpty { bank.shuffled().take(20) }, unitId = 0)
+            }
         }
-        label("专项练习", 19, ink, true, 22)
-        val kinds = mapOf("mcq" to "单选", "tf" to "判断", "coding" to "编程", "short_answer" to "简答", "fill" to "填空", "code_trace" to "读程序", "bug_hunt" to "挑错")
-        bank.groupBy { it.optString("type") }.forEach { (k, qs) -> tile(kinds[k] ?: k, "${qs.size} 题") { quiz(qs.shuffled()) } }
-    }
 
-    private fun record(id: String, correct: Boolean) {
-        val p = user.obj("progress").obj(id)
-        val key = if (correct) "correct_count" else "wrong_count"
-        val box = if (correct) p.optInt("box") + 1 else 0
-        val days = when (box) { 0 -> 0.04; 1 -> 1.0; 2 -> 3.0; else -> minOf(365.0, p.optDouble("interval_days", 3.0) * 2.5) }
-        p.put(key, p.optInt(key) + 1)
-            .put("attempts", p.optInt("attempts") + 1)
-            .put("box", box)
-            .put("interval_days", days)
-            .put("next_review_at", System.currentTimeMillis() + (days * 86400000).toLong())
-            .put("last_correct", if (correct) 1 else 0)
-            .put("status", if (!correct) "review" else if (box >= 2) "mastered" else "learning")
-        user.put("today", if (user.optString("day") == day()) user.optInt("today") + 1 else 1).put("day", day())
-        xp(if (correct) 5 else 0)
-    }
+        // Clickable 9x7 Readiness Heatmap
+        addView(
+            RadarHeatmapView.create(context, radar, dark, motion) { uid, tp ->
+                val slice = bank.filter { it.optInt("unitId") == uid && it.optString("type") == tp }.shuffled()
+                if (slice.isEmpty()) toast("该格子暂无题目", ToastKind.INFO)
+                else quiz(slice, unitId = uid)
+            },
+            LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) },
+        )
 
-    private fun quiz(qs: List<JSONObject>, paper: String = "") {
-        if (qs.isEmpty()) { toast("暂无题目"); return }
-        val draft = if (paper.isBlank()) JSONObject() else user.obj("nativePapers").obj(paper)
-        val duration = papers.find { it.optString("id") == paper }?.optInt("durationMinutes", 90) ?: 90
-        val expires = draft.optLong("expires", System.currentTimeMillis() + duration * 60000L)
-        if (paper.isNotBlank()) { draft.put("expires", expires); save() }
-        var pos = draft.optInt("position").coerceIn(qs.indices)
-        var score = draft.optInt("score")
-        var graded = draft.optBoolean("graded")
-        var right = draft.optBoolean("right")
-        var reply = draft.optString("reply")
-        fun store() {
-            draft.put("position", pos).put("score", score).put("graded", graded).put("right", right).put("reply", reply)
-            save()
-        }
-        push {
-            if (paper.isNotBlank() && pos < qs.size) {
-                val timer = label("模拟练习", 14, blue, true)
-                timer.post(object : Runnable {
-                    override fun run() {
-                        if (!timer.isAttachedToWindow || pos >= qs.size) return
-                        val left = (expires - System.currentTimeMillis()) / 1000
-                        if (left <= 0) {
-                            toast("限时已到，已结束本次练习")
-                            flush = null
-                            pos = qs.size
-                            user.obj("nativePapers").remove(paper)
-                            save()
-                            offsets[stack.size] = 0
-                            version++
-                        } else {
-                            timer.text = "剩余时间    " + (left / 60) + ":" + (left % 60).toString().padStart(2, '0')
-                            timer.postDelayed(this, 1000)
+        // Sub-view tabs (in-place update, zero full-page rebuild)
+        val tabNames = listOf("错题队列", "错题考点", "收藏", "考前速查", "模考高塔", "专项")
+        var subTab = 0
+        val tabScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+        val tabRow = LinearLayout(context).apply { orientation = 0 }
+        tabScroll.addView(tabRow)
+        addView(tabScroll, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(14) })
+        val subHost = LinearLayout(context).apply { orientation = 1 }
+        addView(subHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+
+        lateinit var renderSub: () -> Unit
+        renderSub = {
+            tabRow.removeAllViews()
+            tabNames.forEachIndexed { idx, name ->
+                val on = idx == subTab
+                val b = TextView(context).apply {
+                    text = name; textSize = 13f; typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(if (on) Color.WHITE else sub)
+                    setPadding(dp(14), dp(8), dp(14), dp(8))
+                    background = shape(if (on) accent else tint, 99)
+                    attachPressSpring { motion }
+                    setOnClickListener {
+                        if (subTab != idx) { subTab = idx; SoundFx.play(Sfx.TICK); renderSub() }
+                    }
+                }
+                tabRow.addView(b, LinearLayout.LayoutParams(W, W).apply { if (idx > 0) marginStart = dp(6) })
+            }
+            subHost.removeAllViews()
+            when (subTab) {
+                0 -> {
+                    if (pending.isEmpty()) subHost.label("🎉 暂无待复习错题，去挑战模考卷或圣殿吧！", 14, sub, gap = 14)
+                    else pending.take(40).forEach { q ->
+                        val p = progress.optJSONObject(q.getString("id"))
+                        subHost.tile(q.optString("stem").take(42), "单元 ${q.optInt("unitId")} · 错 ${p?.optInt("wrong_count") ?: 0} 次") {
+                            quiz(listOf(q), unitId = q.optInt("unitId"))
                         }
                     }
-                })
-            }
-            if (pos >= qs.size) {
-                label("练习完成", 26, ink, true)
-                group(card = true) { label("答对   $score / ${qs.size}", 24, blue, true); label("答错的题目已加入复习。", gap = 8) }
-                button("返回") { back() }
-            } else {
-                val q = qs[pos]
-                val id = q.getString("id")
-                val type = q.optString("type")
-                val fav = user.arr("favorite")
-                val idx = fav.strings().indexOf(id)
-                val answer = if (type == "tf") if (q.optBoolean("answer")) "正确" else "错误" else q.optString("answer")
-                group(true, gap = 0) {
-                    label("第 ${pos + 1} / ${qs.size} 题", 15, blue, true, flex = true)
-                    label(if (idx < 0) "☆ 收藏" else "★ 已收藏", 14, blue, true) {
-                        if (idx < 0) fav.put(id) else fav.remove(idx)
-                        flush?.invoke(); save(); refresh()
-                    }
                 }
-                group(card = true) {
-                    label(q.optString("stem"), 17, ink, true)
-                    q.arr("images").strings().forEach { img -> pic(img, 0) { zoom(img) } }
-                }
-                fun grade(v: String, manual: Boolean? = null) {
-                    if (graded || pos >= qs.size) return
-                    fun norm(t: String) = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFKC).lowercase().filterNot { it.isWhitespace() }
-                    reply = v
-                    right = manual ?: if (type == "short_answer") q.arr("keywords").strings().count { norm(v).contains(norm(it)) } >= 2
-                    else (listOf(answer) + q.arr("acceptedAnswers").strings()).any { norm(it) == norm(v) }
-                    graded = true
-                    flush = null
-                    if (right) score++
-                    record(id, right)
-                    store()
-                    refresh()
-                }
-                val opts = if (type == "tf") listOf("正确" to "正确", "错误" to "错误")
-                else q.arr("options").objects().map { it.optString("key") to (it.optString("key") + "    " + it.optString("text")) }
-                if (!graded) {
-                    if (opts.isNotEmpty()) opts.forEach { (k, t) -> tile(t) { grade(k) } }
-                    else {
-                        val e = input(reply, "填写答案", if (type == "coding") 7 else 2)
-                        flush = { reply = e.text.toString(); store() }
-                        if (type == "coding") {
-                            button("查看参考并自评") {
-                                AlertDialog.Builder(context).setMessage("$answer\n" + q.optString("explanation"))
-                                    .setPositiveButton("通过") { _, _ -> grade(e.text.toString(), true) }
-                                    .setNegativeButton("需要复习") { _, _ -> grade(e.text.toString(), false) }.show()
+                1 -> {
+                    val wrongKps = FsrsEngine.computeWrongKps(user, bank, courses)
+                    if (wrongKps.isEmpty()) subHost.label("🎉 目前还没有错题知识点！", 14, sub, gap = 14)
+                    else wrongKps.forEachIndexed { idx, wkp ->
+                        val badgeCol = when (idx) { 0 -> palette.rose; 1 -> 0xFFF97316.toInt(); 2 -> palette.amber; else -> blue }
+                        subHost.group(card = true, gap = 10) {
+                            group(true, gap = 0) {
+                                label("TOP ${idx + 1}", 11, Color.WHITE, true).apply {
+                                    background = shape(badgeCol, 99); setPadding(dp(8), dp(3), dp(8), dp(3))
+                                    layoutParams = LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(8) }
+                                }
+                                label("错 ${wkp.totalWrongCount} 次 · ${wkp.questions.size} 题", 12, palette.rose, true, flex = true)
+                                label("刷本单元 ›", 12, blue, true) { quiz(byUnit[wkp.unitId].orEmpty().shuffled(), unitId = wkp.unitId) }
                             }
-                        } else button("提交答案") { if (e.text.isNotBlank()) grade(e.text.toString()) }
+                            label(wkp.card.getString("title"), 16, ink, true, 6)
+                            wkp.card.arr("bullets").strings().take(3).forEach {
+                                label(RichText.render("• $it", dark, resources.displayMetrics.density), 13, ink, gap = 4)
+                            }
+                            val trap = wkp.card.optString("trap")
+                            if (trap.isNotBlank()) label(RichText.render("⚠ $trap", dark, resources.displayMetrics.density), 12, palette.rose, gap = 6)
+                            label("查看微课卡 ›", 12, blue, true, 6) { lessonById(wkp.kpId) }
+                        }
                     }
-                } else {
-                    group(card = true) {
-                        label(if (right) "回答正确   +5 XP" else "已加入复习", 18, blue, true)
-                        label("你的答案    $reply", gap = 10)
-                        label("参考答案    $answer", 16, ink, true, 10)
-                        label(q.optString("explanation"), 15, sub, gap = 10)
+                }
+                2 -> {
+                    val favCards = user.arr("favoriteCards").strings().mapNotNull { cardById[it] }
+                    val favQs = user.arr("favorite").strings().mapNotNull { byId[it] }
+                    subHost.label("收藏的易混微课 (${favCards.size})", 15, palette.amber, true, 6)
+                    if (favCards.isEmpty()) subHost.label("在微课右上角点 ☆ 收藏即可汇总到这里。", 13, sub, gap = 4)
+                    else favCards.forEach { (u, c) ->
+                        subHost.tile(c.getString("title"), u.getString("title")) { lessonById(c.getString("id")) }
                     }
-                    button(if (pos + 1 == qs.size) "查看结果" else "下一题") {
-                        pos++; graded = false; reply = ""
-                        if (pos == qs.size && paper.isNotEmpty()) { user.obj("nativePapers").remove(paper); save() } else store()
-                        offsets[stack.size] = 0
-                        version++
+                    subHost.label("收藏的题目 (${favQs.size})", 15, blue, true, 14)
+                    if (favQs.isEmpty()) subHost.label("在刷题右上角点 ☆ 收藏即可汇总到这里。", 13, sub, gap = 4)
+                    else subHost.tile("刷全部收藏题目", "${favQs.size} 题") { quiz(favQs, unitId = 0) }
+                }
+                3 -> {
+                    FsrsEngine.EXAM_PITFALLS.forEachIndexed { idx, txt ->
+                        subHost.group(card = true, gap = 8, pad = 12) {
+                            label("${idx + 1}.  $txt", 13.5f.toInt(), ink)
+                        }
+                    }
+                }
+                4 -> {
+                    val bestMap = mutableMapOf<String, Int>()
+                    user.arr("exams").objects().forEach { e ->
+                        val pid = e.optString("id")
+                        val sc = e.optInt("score")
+                        bestMap[pid] = maxOf(bestMap[pid] ?: -1, sc)
+                    }
+                    val examPapers = papers.filter { it.optString("kind") == "exam" }
+                    val unitTests = papers.filter { it.optString("kind") == "unit_test" }
+                    subHost.label("综合模拟真题卷（${examPapers.size} 套）", 15, palette.amber, true, 6)
+                    examPapers.forEach { p ->
+                        val pid = p.getString("id")
+                        val best = bestMap[pid]
+                        val desc = "${p.arr("questionIds").length()} 题 · ${p.optInt("durationMinutes", 90)} 分钟" + (if (best != null && best >= 0) " · 最高 $best%" else "")
+                        subHost.tile(p.optString("title"), desc, if (p.optBoolean("hasImages")) "含原图" else "") {
+                            startExamPaper(p)
+                        }
+                    }
+                    subHost.label("教材单元测试卷（${unitTests.size} 份）", 15, palette.emerald, true, 14)
+                    unitTests.forEach { p ->
+                        val pid = p.getString("id")
+                        val best = bestMap[pid]
+                        val desc = "${p.arr("questionIds").length()} 题 · ${p.optInt("durationMinutes", 45)} 分钟" + (if (best != null && best >= 0) " · 最高 $best%" else "")
+                        subHost.tile(p.optString("title"), desc) { startExamPaper(p) }
+                    }
+                }
+                else -> {
+                    subHost.tile("顺序刷全部题库", "${bank.size} 题") { quiz(bank, unitId = 0) }
+                    subHost.tile("精简去重刷题（按变体去重）", "${uniqueBank.size} 题") { quiz(uniqueBank.shuffled(), unitId = 0) }
+                    bank.groupBy { it.optString("type") }.forEach { (k, qs) ->
+                        subHost.tile(FsrsEngine.TYPE_LABELS[k] ?: k, "${qs.size} 题") { quiz(qs.shuffled(), unitId = 0) }
                     }
                 }
             }
         }
+        renderSub()
     }
 
-    private fun zoom(img: String) {
-        val bmp = Art.get(this, img)
-        if (bmp != null) ZoomImageDialog.show(this, bmp) else toast("图片加载失败：$img")
+    private fun startExamPaper(paper: JSONObject) {
+        val pid = paper.getString("id")
+        val qs = paper.arr("questionIds").strings().mapNotNull { byId[it] }
+        if (qs.isEmpty()) { toast("试卷暂无题目", ToastKind.WARN); return }
+        val durationMin = paper.optInt("durationMinutes", 90)
+        val draft = user.obj("nativePapers").obj(pid)
+        val expires = draft.optLong("expires", System.currentTimeMillis() + durationMin * 60_000L)
+        draft.put("expires", expires)
+        val ansObj = draft.obj("answers")
+        save()
+
+        push("exams") {
+            var pos = draft.optInt("position").coerceIn(qs.indices)
+            var reportMode = false
+            var reportScore = 0
+            var reportRight = 0
+            val reportRows = mutableListOf<Triple<Int, Boolean, String>>()
+
+            val timerBar = group(true, true, 0, 10) {}
+            val timerLabel = TextView(context).apply { textSize = 13f; typeface = Typeface.DEFAULT_BOLD; setTextColor(palette.amber) }
+            timerBar.addView(timerLabel, LinearLayout.LayoutParams(0, W, 1f))
+            val sheetBtn = TextView(context).apply {
+                text = "答题卡"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; setTextColor(blue)
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = shape(tint, 99)
+            }
+            timerBar.addView(sheetBtn)
+            val bodyHost = LinearLayout(context).apply { orientation = 1 }
+            addView(bodyHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+
+            fun gradeQ(q: JSONObject, raw: String): Boolean {
+                fun norm(t: String) = Normalizer.normalize(t, Normalizer.Form.NFKC).lowercase().filterNot { it.isWhitespace() }
+                val a = norm(raw)
+                if (a.isEmpty() || q.optString("type") == "coding") return false
+                if (q.optString("type") == "tf") {
+                    val exp = q.optBoolean("answer")
+                    return if (exp) a in listOf("t", "true", "正确", "√") else a in listOf("f", "false", "错误", "×")
+                }
+                if (q.optString("type") == "short_answer") {
+                    return q.arr("keywords").strings().count { a.contains(norm(it)) } >= 2
+                }
+                return (listOf(q.optString("answer")) + q.arr("acceptedAnswers").strings()).any { norm(it) == a }
+            }
+
+            lateinit var renderExam: () -> Unit
+
+            fun submitPaper() {
+                if (reportMode) return
+                reportRows.clear()
+                var totalAuto = 0
+                var rightAuto = 0
+                qs.forEachIndexed { idx, q ->
+                    val qid = q.getString("id")
+                    val t = q.optString("type")
+                    val userAns = ansObj.optString(qid)
+                    if (t == "coding") {
+                        reportRows.add(Triple(idx + 1, userAns == "done", "编程题 · 请对照 Forge 自评"))
+                    } else {
+                        totalAuto++
+                        val ok = gradeQ(q, userAns)
+                        val pObj = user.obj("progress")
+                        pObj.put(qid, FsrsEngine.scheduleReview(pObj.optJSONObject(qid), ok))
+                        if (ok) rightAuto++
+                        reportRows.add(Triple(idx + 1, ok, "你的作答: ${userAns.ifBlank { "未填" }}  |  正解: ${if (t == "tf") if (q.optBoolean("answer")) "正确" else "错误" else q.optString("answer")}"))
+                    }
+                }
+                reportRight = rightAuto
+                reportScore = if (totalAuto == 0) 100 else (100 * rightAuto / totalAuto)
+                val examsArr = user.arr("exams")
+                val entry = JSONObject().put("id", pid).put("score", reportScore).put("right", rightAuto).put("total", totalAuto).put("now", System.currentTimeMillis())
+                val nextArr = JSONArray().put(entry)
+                for (i in 0 until min(29, examsArr.length())) nextArr.put(examsArr.get(i))
+                user.put("exams", nextArr)
+                user.obj("nativePapers").remove(pid)
+                xp(5 * rightAuto)
+                reportMode = true
+                celebrationOverlay.burst("模考得分 $reportScore%", "对 $rightAuto / $totalAuto 题 · 错题已进魔典", if (reportScore >= 60) palette.emerald else palette.amber, false, dark, motion)
+                renderExam()
+            }
+
+            timerLabel.post(object : Runnable {
+                override fun run() {
+                    if (!timerLabel.isAttachedToWindow || reportMode) return
+                    val left = (expires - System.currentTimeMillis()) / 1000
+                    if (left <= 0) {
+                        toast("考试时间到，已自动交卷", ToastKind.WARN)
+                        submitPaper()
+                    } else {
+                        timerLabel.text = "⏱ ${left / 60}:${(left % 60).toString().padStart(2, '0')}  ·  ${paper.optString("title")}"
+                        timerLabel.postDelayed(this, 1000L)
+                    }
+                }
+            })
+
+            sheetBtn.setOnClickListener {
+                GlassSheetDialog.showSheet(this@MainActivity, "答题卡", "已答 ${ansObj.length()} / ${qs.size} 题 · 点击跳题", dark, motion) { host, d ->
+                    qs.indices.chunked(5).forEach { chunk ->
+                        val r = LinearLayout(this@MainActivity).apply { orientation = 0 }
+                        chunk.forEachIndexed { ci, qi ->
+                            val qid = qs[qi].getString("id")
+                            val answered = ansObj.optString(qid).isNotBlank()
+                            val isCur = qi == pos
+                            val cell = TextView(this@MainActivity).apply {
+                                text = "${qi + 1}"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                                setTextColor(if (isCur || answered) Color.WHITE else ink)
+                                setPadding(0, dp(10), 0, dp(10))
+                                background = shape(when { isCur -> accent; answered -> palette.emerald; else -> tint }, 12)
+                                setOnClickListener {
+                                    d.dismissAnimated { pos = qi; draft.put("position", pos); save(); renderExam() }
+                                }
+                            }
+                            r.addView(cell, LinearLayout.LayoutParams(0, W, 1f).apply { if (ci > 0) marginStart = dp(6) })
+                        }
+                        host.addView(r, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+                    }
+                    val subBtn = TextView(this@MainActivity).apply {
+                        text = "交卷自动批改"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                        setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(12)); background = shape(palette.rose, 99)
+                        setOnClickListener { d.dismissAnimated { submitPaper() } }
+                    }
+                    host.addView(subBtn, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(16) })
+                }
+            }
+
+            renderExam = {
+                bodyHost.removeAllViews()
+                if (reportMode) {
+                    bodyHost.group(card = true) {
+                        label("批改完成！", 20, palette.emerald, true)
+                        label("得分：$reportScore%（答对 $reportRight 题）", 24, blue, true, 6)
+                        label("所有错题已自动导入封印魔典。", 13, sub, gap = 4)
+                    }
+                    reportRows.forEach { (num, ok, info) ->
+                        bodyHost.group(card = true, gap = 8, pad = 12) {
+                            label("#$num  ${if (ok) "✓ 正确" else "✗ 有误"}", 14, if (ok) palette.emerald else palette.rose, true)
+                            label(info, 12, sub, gap = 4)
+                        }
+                    }
+                    bodyHost.button("返回模考高塔") { back() }
+                } else {
+                    val q = qs[pos]
+                    val qid = q.getString("id")
+                    val type = q.optString("type")
+                    val curAns = ansObj.optString(qid)
+                    bodyHost.group(card = true, gap = 0) {
+                        label("第 ${pos + 1} / ${qs.size} 题  ·  ${FsrsEngine.TYPE_LABELS[type] ?: type}", 12, blue, true)
+                        label(q.optString("stem"), 16, ink, true, 6)
+                        q.arr("images").strings().forEach { img -> pic(img, 0) { zoom(img) } }
+                    }
+                    val opts = if (type == "tf") listOf("正确" to "正确", "错误" to "错误")
+                    else q.arr("options").objects().map { it.optString("key") to "${it.optString("key")}   ${it.optString("text")}" }
+                    if (opts.isNotEmpty()) {
+                        opts.forEach { (k, t) ->
+                            val picked = curAns == k
+                            bodyHost.group(true, true, 8, 13, {
+                                ansObj.put(qid, k); save(); SoundFx.play(Sfx.TICK); renderExam()
+                            }) {
+                                label((if (picked) "●  " else "○  ") + t, 14, if (picked) blue else ink, picked, flex = true)
+                            }
+                        }
+                    } else if (type == "coding") {
+                        bodyHost.button("打开对应实训练习") {
+                            labs.firstOrNull { it.optString("id") == "exam-lab-$qid" }?.let { editor(it, false) } ?: toast("可在编程Tab练习", ToastKind.INFO)
+                        }
+                        bodyHost.label(if (curAns == "done") "✓ 已标记完成" else "标记为已完成", 14, palette.emerald, true, 8, fill = palette.emeraldBg) {
+                            ansObj.put(qid, if (curAns == "done") "" else "done"); save(); renderExam()
+                        }
+                    } else {
+                        val e = bodyHost.input(curAns, "输入作答...", if (type == "short_answer") 3 else 1)
+                        flush = { ansObj.put(qid, e.text.toString()); save() }
+                        bodyHost.button("保存本题作答") { ansObj.put(qid, e.text.toString()); save(); toast("已暂存", ToastKind.OK) }
+                    }
+                    bodyHost.group(true, gap = 14) {
+                        label("‹ 上一题", 14, if (pos > 0) blue else sub, true, flex = true, fill = tint) {
+                            flush?.invoke(); if (pos > 0) { pos--; draft.put("position", pos); save(); renderExam() }
+                        }.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6) }
+                        if (pos < qs.lastIndex) {
+                            label("下一题 ›", 14, Color.WHITE, true, flex = true, fill = accent) {
+                                flush?.invoke(); pos++; draft.put("position", pos); save(); renderExam()
+                            }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6) }
+                        } else {
+                            label("交卷批改 ✓", 14, Color.WHITE, true, flex = true, fill = palette.rose) {
+                                flush?.invoke()
+                                GlassSheetDialog.confirm(this@MainActivity, "确认交卷？", "当前已答 ${ansObj.length()} / ${qs.size} 题。", "立即交卷", dark = dark, motion = motion) { submitPaper() }
+                            }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6) }
+                        }
+                    }
+                }
+            }
+            renderExam()
+        }
     }
+
+    // ==================== RPG DUEL QUIZ ====================
+
+    private fun quiz(qs: List<JSONObject>, unitId: Int = 0) {
+        if (qs.isEmpty()) { toast("暂无题目", ToastKind.INFO); return }
+        val resolvedUnit = if (unitId > 0) unitId else qs.first().optInt("unitId", 1)
+
+        push("battle") {
+            var pos = 0
+            var heroHp = 100
+            val bossMaxHp = (qs.size * 100).coerceAtLeast(100)
+            var bossHp = bossMaxHp
+            var combo = 0
+            var score = 0
+            var lensCharges = 3
+            var bookCharges = 2
+            var rewindCharges = 2
+            var spellUsedThisQ = ""
+            var eliminatedKey = ""
+            var graded = false
+            var rightNow = false
+            var lastReply = ""
+            var shieldBroken = false
+            val pickedKws = mutableSetOf<String>()
+
+            val duel = DuelStageView(context, dark, avatar, resolvedUnit, user.optString("name", "见习魔导士")) { motion }
+            addView(duel, LinearLayout.LayoutParams(F, dp(126)))
+            val spellBar = LinearLayout(context).apply { orientation = 0 }
+            addView(spellBar, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+            val qHost = LinearLayout(context).apply { orientation = 1 }
+            addView(qHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+
+            fun recordFsrs(q: JSONObject, ok: Boolean, usedHint: Boolean, selfRating: String? = null) {
+                val id = q.getString("id")
+                val pObj = user.obj("progress")
+                pObj.put(id, FsrsEngine.scheduleReview(pObj.optJSONObject(id), ok, usedHint, selfRating))
+                user.put("today", if (user.optString("day") == day()) user.optInt("today") + 1 else 1).put("day", day())
+                xp(if (ok) 5 else 0)
+            }
+
+            fun openMiniBook(uId: Int) {
+                val u = courses.firstOrNull { it.optInt("id") == uId } ?: return
+                val favSet = user.arr("favoriteCards").strings().toMutableSet()
+                GlassSheetDialog.showSheet(this@MainActivity, "语法圣典 · ${u.getString("title")}", "速记考点卡（可收藏到魔典）", dark, motion) { host, _ ->
+                    u.arr("cards").objects().forEach { c ->
+                        val cid = c.getString("id")
+                        val card = LinearLayout(this@MainActivity).apply {
+                            orientation = 1; setPadding(dp(12), dp(12), dp(12), dp(12))
+                            background = shape(palette.subtleCard, 16, palette.panelBorder)
+                        }
+                        card.label(c.getString("title"), 15, ink, true)
+                        c.arr("bullets").strings().take(3).forEach {
+                            card.label(RichText.render("• $it", dark, resources.displayMetrics.density), 12, ink, gap = 4)
+                        }
+                        val fBtn = TextView(this@MainActivity).apply {
+                            textSize = 12f; typeface = Typeface.DEFAULT_BOLD; setPadding(dp(10), dp(5), dp(10), dp(5))
+                            fun sync() {
+                                val on = cid in favSet
+                                text = if (on) "★ 已收藏" else "☆ 收藏"
+                                setTextColor(if (on) palette.amber else sub)
+                                background = shape(if (on) palette.amberBg else tint, 99)
+                            }
+                            sync()
+                            setOnClickListener {
+                                if (cid in favSet) favSet.remove(cid) else favSet.add(cid)
+                                user.put("favoriteCards", JSONArray(favSet.toList())); save(); SoundFx.play(Sfx.GEM); sync()
+                            }
+                        }
+                        card.addView(fBtn, LinearLayout.LayoutParams(W, W).apply { topMargin = dp(8) })
+                        host.addView(card, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+                    }
+                }
+            }
+
+            lateinit var renderTurn: () -> Unit
+
+            fun renderSpells(q: JSONObject) {
+                spellBar.removeAllViews()
+                val type = q.optString("type")
+                val lensOk = !graded && ((type in listOf("mcq", "bug_hunt") && q.arr("options").length() >= 3) || (type in listOf("fill", "code_trace") && q.optString("answer").isNotBlank()))
+                val bookOk = !graded && type != "coding"
+                val rewindOk = graded && !rightNow
+
+                fun spellBtn(id: String, text: String, count: Int, applicable: Boolean, col: Int, onUse: () -> Unit): TextView {
+                    val used = spellUsedThisQ == id
+                    val tv = TextView(context).apply {
+                        this.text = "$text ($count)"
+                        textSize = 11.5f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                        setTextColor(when { used -> palette.emerald; applicable && spellUsedThisQ.isEmpty() && count > 0 -> col; else -> sub })
+                        alpha = if (used || (applicable && spellUsedThisQ.isEmpty() && count > 0)) 1f else 0.55f
+                        setPadding(dp(8), dp(9), dp(8), dp(9))
+                        background = shape(if (used) palette.emeraldBg else panel, 14, palette.panelBorder)
+                        setOnClickListener {
+                            when {
+                                spellUsedThisQ.isNotEmpty() -> { toast("每题限用 1 个道具", ToastKind.WARN); shakeError(motion, hapticOn) }
+                                count <= 0 -> { toast("本轮该道具次数已用完", ToastKind.WARN); shakeError(motion, hapticOn) }
+                                !applicable -> { toast("当前题型/状态不适用该道具（未扣次）", ToastKind.WARN); shakeError(motion, hapticOn) }
+                                else -> { SoundFx.play(Sfx.SPELL); onUse() }
+                            }
+                        }
+                    }
+                    return tv
+                }
+
+                spellBar.addView(spellBtn("lens", "👁 透镜", lensCharges, lensOk, palette.sky) {
+                    lensCharges--; spellUsedThisQ = "lens"
+                    if (type in listOf("mcq", "bug_hunt")) {
+                        val wrongOpt = q.arr("options").objects().firstOrNull { it.optString("key") != q.optString("answer") }
+                        if (wrongOpt != null) {
+                            eliminatedKey = wrongOpt.optString("key")
+                            toast("排错透镜已排除干扰项 $eliminatedKey", ToastKind.INFO)
+                        }
+                    } else {
+                        val ans = q.optString("answer")
+                        toast("提示：首字符是「${ans.firstOrNull() ?: '?'}」，共 ${ans.length} 字", ToastKind.INFO)
+                    }
+                    renderTurn()
+                }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(5) })
+
+                spellBar.addView(spellBtn("book", "📖 圣典", bookCharges, bookOk, palette.amber) {
+                    bookCharges--; spellUsedThisQ = "book"
+                    openMiniBook(q.optInt("unitId", resolvedUnit))
+                    renderSpells(q)
+                }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(5) })
+
+                spellBar.addView(spellBtn("rewind", "↺ 回溯", rewindCharges, rewindOk, palette.emerald) {
+                    rewindCharges--; spellUsedThisQ = "rewind"
+                    heroHp = min(100, heroHp + 12)
+                    duel.triggerHeal(12)
+                    graded = false; lastReply = ""
+                    toast("时光已回溯！恢复 +12 HP 请重答", ToastKind.OK)
+                    renderTurn()
+                }, LinearLayout.LayoutParams(0, W, 1f))
+            }
+
+            renderTurn = {
+                qHost.removeAllViews()
+                if (pos >= qs.size) {
+                    duel.setState(heroHp, 0, bossMaxHp, combo, "战斗胜利")
+                    spellBar.removeAllViews()
+                    qHost.group(card = true, gap = 0) {
+                        label("🏆 试炼通关！", 24, palette.amber, true)
+                        label("本轮答对  $score / ${qs.size} 题", 19, blue, true, 8)
+                        label("答错或使用提示的题目已自动收录进魔典。", 13, sub, gap = 6)
+                    }
+                    qHost.button("返回") { back() }
+                    celebrationOverlay.burst("试炼通关！", "答对 $score / ${qs.size} 题", palette.amber, false, dark, motion)
+                } else {
+                    val q = qs[pos]
+                    val id = q.getString("id")
+                    val type = q.optString("type")
+                    val fav = user.arr("favorite")
+                    val favIdx = fav.strings().indexOf(id)
+                    val answer = if (type == "tf") (if (q.optBoolean("answer")) "正确" else "错误") else q.optString("answer")
+
+                    duel.setState(heroHp, bossHp, bossMaxHp, combo, "第 ${pos + 1} / ${qs.size} 回合 · ${FsrsEngine.TYPE_LABELS[type] ?: type}")
+                    renderSpells(q)
+
+                    qHost.group(card = true, gap = 0) {
+                        group(true, gap = 0) {
+                            label("第 ${pos + 1} / ${qs.size} 题 · ${q.optString("source")}", 12, blue, true, flex = true)
+                            label(if (favIdx < 0) "☆ 收藏" else "★ 已收藏", 12, palette.amber, true) {
+                                if (favIdx < 0) fav.put(id) else fav.remove(favIdx)
+                                save(); SoundFx.play(Sfx.GEM); renderTurn()
+                            }
+                        }
+                        label(q.optString("stem"), 16, ink, true, 8)
+                        q.arr("images").strings().forEach { img -> pic(img, 0) { zoom(img) } }
+                    }
+
+                    fun submit(v: String, manual: Boolean? = null, selfRating: String? = null) {
+                        if (graded) return
+                        fun norm(t: String) = Normalizer.normalize(t, Normalizer.Form.NFKC).lowercase().filterNot { it.isWhitespace() }
+                        lastReply = v
+                        rightNow = manual ?: if (type == "short_answer") {
+                            q.arr("keywords").strings().count { norm(v).contains(norm(it)) } >= 2
+                        } else {
+                            (listOf(answer) + q.arr("acceptedAnswers").strings()).any { norm(it) == norm(v) }
+                        }
+                        graded = true
+                        if (rightNow) {
+                            score++
+                            combo++
+                            val dmg = (100 * (1.0 + min(1.0, combo * 0.15))).toInt()
+                            bossHp = (bossHp - dmg).coerceAtLeast(0)
+                            val isCrit = combo >= 3
+                            duel.triggerHeroStrike(dmg, isCrit, bossHp == 0)
+                            SoundFx.play(if (isCrit) Sfx.CRIT else Sfx.ATTACK)
+                            if (hapticOn) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        } else {
+                            combo = 0
+                            heroHp = (heroHp - 12).coerceAtLeast(10)
+                            duel.triggerBossStrike(12)
+                            SoundFx.play(Sfx.HURT)
+                            if (hapticOn) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
+                        recordFsrs(q, rightNow, spellUsedThisQ.isNotEmpty(), selfRating)
+                        renderTurn()
+                    }
+
+                    if (!graded) {
+                        when {
+                            type == "tf" -> {
+                                qHost.group(true, gap = 10) {
+                                    label("🛡 正确 (√)", 15, palette.emerald, true, flex = true, fill = palette.emeraldBg) { submit("正确") }.apply {
+                                        (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
+                                    }
+                                    label("⚔ 错误 (×)", 15, palette.rose, true, flex = true, fill = palette.roseBg) { submit("错误") }.apply {
+                                        (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6)
+                                    }
+                                }
+                            }
+                            type == "mcq" || type == "bug_hunt" -> {
+                                q.arr("options").objects().forEach { o ->
+                                    val k = o.optString("key")
+                                    val elim = k == eliminatedKey
+                                    val t = "$k   ${o.optString("text")}"
+                                    qHost.group(true, true, 8, 13, if (elim) null else ({ submit(k) })) {
+                                        label(t, 14, if (elim) sub else ink, false, flex = true).apply {
+                                            if (elim) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                                        }
+                                        if (elim) label("已排除", 11, palette.rose, true)
+                                    }.apply { if (elim) alpha = 0.4f }
+                                }
+                            }
+                            type == "short_answer" -> {
+                                val kws = q.arr("keywords").strings()
+                                qHost.label("两步奥义破盾：① 点选回忆采分关键词 → ② 击碎护盾自评", 12, sub, gap = 10)
+                                val kwWrap = LinearLayout(context).apply { orientation = 1 }
+                                kws.chunked(3).forEach { chunk ->
+                                    val row = LinearLayout(context).apply { orientation = 0; setPadding(0, dp(6), 0, 0) }
+                                    chunk.forEachIndexed { ci, kw ->
+                                        val on = kw in pickedKws
+                                        val tv = TextView(context).apply {
+                                            text = "✦ $kw"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                                            setTextColor(if (on) Color.WHITE else palette.amber)
+                                            setPadding(dp(8), dp(7), dp(8), dp(7))
+                                            background = shape(if (on) palette.amber else palette.amberBg, 99)
+                                            setOnClickListener {
+                                                if (kw in pickedKws) pickedKws.remove(kw) else pickedKws.add(kw)
+                                                SoundFx.play(Sfx.TICK); renderTurn()
+                                            }
+                                        }
+                                        row.addView(tv, LinearLayout.LayoutParams(0, W, 1f).apply { if (ci > 0) marginStart = dp(6) })
+                                    }
+                                    kwWrap.addView(row)
+                                }
+                                qHost.addView(kwWrap)
+                                if (!shieldBroken) {
+                                    qHost.button("💥 击碎护盾，查看满分模板", palette.amber) {
+                                        shieldBroken = true; SoundFx.play(Sfx.SHIELD_BREAK); renderTurn()
+                                    }
+                                } else {
+                                    qHost.group(card = true, gap = 10) {
+                                        label(answer, 14, ink)
+                                        group(true, gap = 10) {
+                                            label("重来", 13, palette.rose, true, flex = true, fill = palette.roseBg) { submit("", false, "again") }.apply {
+                                                (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5)
+                                            }
+                                            label("模糊", 13, palette.amber, true, flex = true, fill = palette.amberBg) { submit("", true, "hard") }.apply {
+                                                (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(5)
+                                            }
+                                            label("已掌握", 13, palette.emerald, true, flex = true, fill = palette.emeraldBg) { submit("", true, "good") }
+                                        }
+                                    }
+                                }
+                            }
+                            type == "coding" -> {
+                                val matchingLab = labs.firstOrNull { it.optString("id") == "exam-lab-$id" }
+                                if (matchingLab != null) {
+                                    qHost.button("前往代码锻造坊编写", accent) { editor(matchingLab, false) }
+                                }
+                                val e = qHost.input(lastReply, "也可在此记录思路后自评", 5)
+                                qHost.button("查看参考答案并自评", palette.emerald) {
+                                    GlassSheetDialog.confirm(
+                                        activity = this@MainActivity,
+                                        title = "参考答案",
+                                        body = "$answer\n\n${q.optString("explanation")}",
+                                        confirmText = "已通过",
+                                        cancelText = "需复习",
+                                        dark = dark,
+                                        motion = motion,
+                                    ) { submit(e.text.toString(), true) }
+                                }
+                            }
+                            else -> {
+                                val e = qHost.input(lastReply, if (type == "code_trace") "输入运行输出结果" else "输入填空答案", 2)
+                                qHost.button("出招验证") {
+                                    if (e.text.isNotBlank()) submit(e.text.toString())
+                                    else { toast("请先填写答案", ToastKind.WARN); e.shakeError(motion, hapticOn) }
+                                }
+                            }
+                        }
+                    } else {
+                        qHost.group(card = true, gap = 10) {
+                            label(if (rightNow) "✓ 漂亮命中！+5 XP" else "✗ 已加入复习队列", 17, if (rightNow) palette.emerald else palette.rose, true)
+                            if (lastReply.isNotBlank()) label("你的答案：$lastReply", 13, sub, gap = 6)
+                            label("参考答案：$answer", 14, ink, true, 6)
+                            val exp = q.optString("explanation")
+                            if (exp.isNotBlank()) label(exp, 13, sub, gap = 6)
+                        }
+                        qHost.button(if (pos + 1 == qs.size) "结算战利品 🏆" else "下一回合 ›") {
+                            pos++; graded = false; lastReply = ""; eliminatedKey = ""; spellUsedThisQ = ""; shieldBroken = false; pickedKws.clear()
+                            SoundFx.play(Sfx.PAGE_TURN)
+                            renderTurn()
+                        }
+                    }
+                    if (motion) qHost.animateStaggerEntrance(true, 4)
+                }
+            }
+            renderTurn()
+        }
+    }
+
+    // ==================== TAB 1: 代码战场 (ARENAS) ====================
 
     private fun Column.challenges() {
         label("代码战场", 27, ink, true, 12)
-        label("编写指令，收集宝石，抵达传送门。", 15, sub, gap = 6)
+        label("编写指令，收集宝石，击败守卫，抵达传送门。", 14, sub, gap = 4)
         Art.get(context, "coco-assets/pages/courses/banners/arena-dueling-grounds.png")?.let { bmp ->
             val card = FrameLayout(context).apply {
                 background = shape(tint, 18)
@@ -865,132 +1757,413 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(F, dp(112)).apply { topMargin = dp(12) }
                 elevation = dp(2).toFloat()
             }
-            card.addView(
-                ImageView(context).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    setImageBitmap(bmp)
-                    contentDescription = "代码战场横幅"
-                },
-                FrameLayout.LayoutParams(F, F),
-            )
+            card.addView(ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(bmp) }, FrameLayout.LayoutParams(F, F))
             addView(card)
         }
+        val starsObj = user.obj("arenaStars")
         levels.forEachIndexed { i, l ->
-            tile((if (user.obj("passed").optBoolean(l.getString("id"))) "✓  " else "${i + 1}   ") + l.getString("title"), l.optString("subtitle")) {
+            val lid = l.getString("id")
+            val passed = user.obj("passed").optBoolean(lid)
+            val st = starsObj.optInt(lid, if (passed) 2 else 0)
+            val starBadge = if (passed) "★".repeat(st.coerceIn(1, 3)) else ""
+            tile((if (passed) "✓ " else "${i + 1}. ") + l.getString("title"), l.optString("subtitle"), starBadge) {
                 editor(l, true)
             }
         }
     }
 
+    // ==================== TAB 2: 编程实训 (CODE FORGE) ====================
+
     private fun Column.programs() {
         label("编程实训", 27, ink, true, 12)
-        button("自由编程   ›") { editor(null, false) }
-        labs.forEach { l ->
-            tile(l.getString("title"), if (user.obj("practiced").optBoolean(l.getString("id"))) "已练习" else "单元 " + l.optInt("unitId")) {
-                editor(l, false)
+        button("自由编程 · 离线子集 ›") { editor(null, false) }
+
+        val unitFilterIds = listOf(0) + labs.map { it.optInt("unitId") }.distinct().sorted()
+        var filterUid = 0
+        val chipScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+        val chipRow = LinearLayout(context).apply { orientation = 0 }
+        chipScroll.addView(chipRow)
+        addView(chipScroll, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
+        val listHost = LinearLayout(context).apply { orientation = 1 }
+        addView(listHost, LinearLayout.LayoutParams(F, W))
+
+        lateinit var renderList: () -> Unit
+        renderList = {
+            chipRow.removeAllViews()
+            unitFilterIds.forEachIndexed { idx, uid ->
+                val on = filterUid == uid
+                val tv = TextView(context).apply {
+                    text = if (uid == 0) "全部 (${labs.size})" else "单元 $uid"
+                    textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(if (on) Color.WHITE else sub)
+                    setPadding(dp(12), dp(7), dp(12), dp(7))
+                    background = shape(if (on) accent else tint, 99)
+                    setOnClickListener { filterUid = uid; SoundFx.play(Sfx.TICK); renderList() }
+                }
+                chipRow.addView(tv, LinearLayout.LayoutParams(W, W).apply { if (idx > 0) marginStart = dp(6) })
+            }
+            listHost.removeAllViews()
+            val shown = if (filterUid == 0) labs else labs.filter { it.optInt("unitId") == filterUid }
+            shown.forEach { l ->
+                val lid = l.getString("id")
+                val modeBadge = when (l.optString("mode")) {
+                    "io_sandbox" -> "虚拟IO"
+                    "jdbc_sandbox" -> "H2库"
+                    "swing_sandbox" -> "Swing"
+                    else -> "控制台"
+                }
+                val practiced = user.obj("practiced").optBoolean(lid)
+                listHost.tile(
+                    (if (practiced) "✓ " else "") + l.getString("title"),
+                    "单元 ${l.optInt("unitId")} · ${if (practiced) "已练习" else "未完成"}",
+                    modeBadge,
+                ) { editor(l, false) }
             }
         }
+        renderList()
     }
 
+    // ==================== PARSONS BLOCKS ====================
+
     private fun blocks(puzzle: JSONObject, done: (String) -> Unit) {
-        val pool = puzzle.arr("blocks").objects().shuffled().toMutableList()
+        val rawBlocks = puzzle.arr("blocks").objects()
+        val pool = rawBlocks.shuffled().toMutableList()
         val selected = mutableListOf<Pair<JSONObject, String>>()
         val prefix = puzzle.optString("wrapperPrefix", "")
         val suffix = puzzle.optString("wrapperSuffix", "")
+        var showHint = false
         fun program() = (listOf(prefix) + selected.map { it.second } + suffix).joinToString("\n")
-        push {
-            label("积木拼装", 24, ink, true)
-            label("按顺序选择代码块，点击已选的代码块可撤回。", 14, sub, gap = 8)
-            group(card = true) {
-                if (prefix.isNotBlank()) label(prefix, 13, sub)
-                selected.forEachIndexed { i, part ->
-                    label(part.second, 14, blue, false, 6, fill = tint) {
-                        pool.add(selected.removeAt(i).first); refresh()
-                    }.apply { gravity = Gravity.START; typeface = Typeface.MONOSPACE }
+
+        push(curContextKey) {
+            label("积木拼装工坊", 23, ink, true)
+            label("点击下方代码块按顺序拼装；点击已选块可撤回。", 13, sub, gap = 6)
+            val container = LinearLayout(context).apply { orientation = 1 }
+            addView(container, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+
+            lateinit var render: () -> Unit
+            render = {
+                container.removeAllViews()
+                container.group(card = true, gap = 0) {
+                    if (prefix.isNotBlank()) label(prefix, 12, sub).apply { typeface = Typeface.MONOSPACE }
+                    selected.forEachIndexed { idx, part ->
+                        val tv = label("${idx + 1}.  ${part.second}", 13, blue, false, 6, fill = tint) {
+                            pool.add(selected.removeAt(idx).first)
+                            SoundFx.play(Sfx.TICK); render()
+                        }
+                        tv.gravity = Gravity.START; tv.typeface = Typeface.MONOSPACE
+                    }
+                    if (suffix.isNotBlank()) label(suffix, 12, sub, gap = 6).apply { typeface = Typeface.MONOSPACE }
                 }
-                if (suffix.isNotBlank()) label(suffix, 13, sub, gap = 6)
-            }
-            button("写入编辑器") {
-                if (selected.isEmpty()) toast("请先选择代码块")
-                else AlertDialog.Builder(context).setMessage("用拼装结果替换当前编辑器内容？")
-                    .setPositiveButton("写入") { _, _ -> done(program()); back() }
-                    .setNegativeButton("取消", null).show()
-            }
-            pool.forEach { b ->
-                val line = b.optString("display", b.optString("code"))
-                fun add(value: String) { if (pool.remove(b)) { selected.add(b to value); refresh() } }
-                tile(line) {
-                    if ("____" !in line) add(line) else {
-                        val field = EditText(context).apply { setSingleLine(); hint = "补全空白部分" }
-                        AlertDialog.Builder(context).setTitle("填写代码").setMessage(line).setView(field)
-                            .setPositiveButton("加入") { _, _ -> add(line.replace("____", field.text.toString())) }
-                            .setNegativeButton("取消", null).show()
+                container.group(true, gap = 10) {
+                    label(if (showHint) "隐藏提示" else "填空小提示", 13, palette.amber, true, flex = true, fill = palette.amberBg) {
+                        showHint = !showHint; SoundFx.play(Sfx.TICK); render()
+                    }.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6) }
+                    label("写入编辑器", 14, Color.WHITE, true, flex = true, fill = accent) {
+                        if (selected.isEmpty()) toast("请先选择代码块", ToastKind.WARN)
+                        else GlassSheetDialog.confirm(this@MainActivity, "写入编辑器", "用当前拼装结果替换编辑器内容？", "写入", dark = dark, motion = motion) {
+                            done(program()); back()
+                        }
+                    }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6) }
+                }
+                pool.forEach { b ->
+                    val line = b.optString("display", b.optString("code"))
+                    val isDistractor = b.optBoolean("isDistractor", false)
+                    val blankHint = if (showHint && b.optString("blankAnswer").isNotBlank()) "提示: ${b.optString("blankAnswer").take(2)}..." else ""
+                    val card = container.group(true, true, 8, 12) {
+                        label(line, 13, if (isDistractor && showHint) palette.rose else ink, false, flex = true).apply { typeface = Typeface.MONOSPACE }
+                        if (blankHint.isNotBlank()) label(blankHint, 11, palette.amber, true)
+                    }
+                    card.setOnClickListener {
+                        if (isDistractor) {
+                            toast("注意：这是干扰块，不用选它哦！", ToastKind.WARN)
+                            card.shakeError(motion, hapticOn)
+                            return@setOnClickListener
+                        }
+                        if ("____" !in line) {
+                            if (pool.remove(b)) { selected.add(b to line); SoundFx.play(Sfx.GEM); render() }
+                        } else {
+                            GlassSheetDialog.promptInput(
+                                activity = this@MainActivity,
+                                title = "补全空白代码",
+                                message = line,
+                                hint = "填写 ____ 处内容",
+                                confirmText = "加入",
+                                mono = true,
+                                dark = dark,
+                                motion = motion,
+                            ) { fillText ->
+                                if (pool.remove(b)) { selected.add(b to line.replace("____", fillText)); SoundFx.play(Sfx.GEM); render() }
+                            }
+                        }
                     }
                 }
             }
+            render()
         }
     }
 
+    // ==================== UNIFIED EDITOR (ARENA + 3-TIER FORGE) ====================
+
     private fun editor(item: JSONObject?, arena: Boolean, seed: String = "") {
         val id = item?.getString("id") ?: if (seed.isEmpty()) "free" else "example" + seed.hashCode()
+        val mode = item?.optString("mode") ?: "console_oop"
         val draft = user.obj("drafts").obj(id)
-        val base = when {
+        val starter = when {
             arena -> item!!.optString("starterCode")
             item != null -> item.optString("skeletonCode")
             seed.contains("class ") -> seed
-            else -> "class Main {\n  public static void main(String[] args) {\n    " + seed.ifBlank { "System.out.println(\"Hello, Java!\");" } + "\n  }\n}"
+            else -> "class Main {\n  public static void main(String[] args) {\n    ${seed.ifBlank { "System.out.println(\"Hello, Java!\");" }}\n  }\n}"
         }
-        val stdin = mapOf("lab-2-3" to "1 5", "lab-5-2" to "admin admin", "lab-6-2" to "2 4 6 8 10")[id] ?: item?.optString("stdin").orEmpty()
-        push {
+        val whiteboard = if (!arena && item != null) {
+            "public class ${item.optString("mainClass", "Main")} {\n    public static void main(String[] args) {\n        // 考场白板模式 (1.5× XP)：请独立写出完整代码\n    }\n}\n"
+        } else starter
+        val stdinDefault = mapOf("lab-2-3" to "1 5", "lab-5-2" to "admin admin", "lab-6-2" to "2 4 6 8 10")[id] ?: item?.optString("stdin").orEmpty()
+
+        push(if (arena) "arena" else "forge") {
+            var tier = if (arena) 2 else 2 // 2=骨架/常规, 3=白板 (1.5x XP)
             label(item?.optString("title") ?: "自由编程", 22, ink, true)
-            label(if (arena) item!!.optString("goal") else item?.optString("prompt") ?: "离线运行 Java 教学子集。", 15, sub, gap = 10)
+            label(if (arena) item!!.optString("goal") else item?.optString("prompt") ?: "离线运行 Java 教学子集。", 13, sub, gap = 6)
+
             if (!arena) {
                 item?.optJSONArray("images")?.strings()?.forEach { img -> pic(img, 0) { zoom(img) } }
             }
-            val map = if (arena) Board(context, item!!, avatar).also { addView(it, F, dp(186)) } else null
-            val code = input(draft.optString("body", base), "Java", 8)
+
+            // 60fps Arena Board + playback controls + live vars
+            val board = if (arena) Board(context, item!!, avatar, dark).also {
+                it.motionEnabled = motion; it.soundEnabled = soundOn; it.hapticEnabled = hapticOn
+                addView(it, LinearLayout.LayoutParams(F, dp(200)).apply { topMargin = dp(10) })
+            } else null
+
+            val liveVarHost = if (arena) LinearLayout(context).apply { orientation = 0 } else null
+            if (arena) {
+                val speeds = listOf(0.5f, 1f, 2f)
+                var spIdx = 1
+                val playLabel = TextView(context).apply {
+                    text = "▶ 回放"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; setTextColor(blue)
+                    setPadding(dp(11), dp(7), dp(11), dp(7)); background = shape(tint, 99)
+                }
+                val frameInfo = TextView(context).apply {
+                    text = "0 / 0"; textSize = 11.5f; typeface = Typeface.MONOSPACE; setTextColor(sub)
+                    gravity = Gravity.CENTER
+                }
+                board!!.onFrameChanged = { idx, total, f ->
+                    frameInfo.text = "$idx / $total"
+                    playLabel.text = if (board.isPlaying()) "⏸ 暂停" else "▶ 回放"
+                    liveVarHost?.removeAllViews()
+                    f?.optJSONObject("vars")?.let { vo ->
+                        val ks = vo.keys()
+                        while (ks.hasNext()) {
+                            val k = ks.next()
+                            liveVarHost?.addView(TextView(context).apply {
+                                text = "$k=${vo.optString(k)}"; textSize = 11f; typeface = Typeface.MONOSPACE
+                                setTextColor(palette.sky); setPadding(dp(8), dp(3), dp(8), dp(3))
+                                background = shape(palette.skyBg, 99)
+                            }, LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(6) })
+                        }
+                    }
+                }
+                val ctrlRow = LinearLayout(context).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
+                playLabel.setOnClickListener {
+                    val nowPlaying = board.togglePlay()
+                    playLabel.text = if (nowPlaying) "⏸ 暂停" else "▶ 回放"
+                }
+                ctrlRow.addView(playLabel)
+                ctrlRow.addView(TextView(context).apply {
+                    text = "⏭ 单步"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink)
+                    setPadding(dp(11), dp(7), dp(11), dp(7)); background = shape(tint, 99)
+                    setOnClickListener { board.stepForward() }
+                }, LinearLayout.LayoutParams(W, W).apply { marginStart = dp(6) })
+                ctrlRow.addView(TextView(context).apply {
+                    text = "1.0×"; textSize = 12f; typeface = Typeface.MONOSPACE; setTextColor(palette.amber)
+                    setPadding(dp(10), dp(7), dp(10), dp(7)); background = shape(palette.amberBg, 99)
+                    setOnClickListener {
+                        spIdx = (spIdx + 1) % speeds.size
+                        board.setSpeed(speeds[spIdx])
+                        text = "${speeds[spIdx]}×"
+                        SoundFx.play(Sfx.TICK)
+                    }
+                }, LinearLayout.LayoutParams(W, W).apply { marginStart = dp(6) })
+                ctrlRow.addView(frameInfo, LinearLayout.LayoutParams(0, W, 1f))
+                addView(ctrlRow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+                liveVarHost?.let { addView(it, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }) }
+            }
+
+            // Tier selector row
+            val code = input(draft.optString("body", starter), "Java 代码", 9)
+            val tierRow = LinearLayout(context).apply { orientation = 0 }
             item?.optJSONObject("parsons")?.let { puzzle ->
-                label("积木拼装   ›", 15, blue, true, 8) {
-                    blocks(puzzle) { text -> draft.put("body", text); save() }
+                tierRow.addView(TextView(context).apply {
+                    text = "🧱 Lv.1 积木"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                    setTextColor(palette.amber); setPadding(dp(10), dp(8), dp(10), dp(8)); background = shape(palette.amberBg, 12)
+                    setOnClickListener { blocks(puzzle) { txt -> code.setText(txt); draft.put("body", txt); save() } }
+                }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(6) })
+            }
+            if (!arena && item != null) {
+                tierRow.addView(TextView(context).apply {
+                    text = "Lv.2 骨架"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                    setTextColor(blue); setPadding(dp(10), dp(8), dp(10), dp(8)); background = shape(tint, 12)
+                    setOnClickListener { tier = 2; code.setText(starter); SoundFx.play(Sfx.TICK) }
+                }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(6) })
+                tierRow.addView(TextView(context).apply {
+                    text = "Lv.3 白板 (1.5×)"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                    setTextColor(palette.purple); setPadding(dp(10), dp(8), dp(10), dp(8)); background = shape(palette.purpleBg, 12)
+                    setOnClickListener { tier = 3; code.setText(whiteboard); SoundFx.play(Sfx.TICK) }
+                }, LinearLayout.LayoutParams(0, W, 1f))
+            }
+            if (tierRow.childCount > 0) addView(tierRow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+
+            // Quick Java symbol / snippet bar (inserts directly at cursor!)
+            val snippets = if (arena) listOf(
+                ";" to ";", "()" to "()", "{}" to "{}", "\"" to "\"",
+                "右移" to "hero.moveRight();\n", "捡宝石" to "hero.collectGem();\n",
+                "攻击" to "hero.attack(\"right\");\n", "for" to "for (int i = 0; i < 3; i++) {\n  \n}\n",
+            ) else listOf(
+                ";" to ";", "{" to "{", "}" to "}", "(" to "(", ")" to ")", "\"" to "\"", "=" to "=",
+                "println" to "System.out.println(\"\");", "for" to "for (int i = 0; i < 5; i++) {\n  \n}",
+            )
+            val snipScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+            val snipRow = LinearLayout(context).apply { orientation = 0 }
+            snippets.forEachIndexed { idx, (lbl, txt) ->
+                snipRow.addView(TextView(context).apply {
+                    text = lbl; textSize = 12f; typeface = Typeface.MONOSPACE; setTextColor(blue)
+                    setPadding(dp(11), dp(7), dp(11), dp(7)); background = shape(tint, 10)
+                    setOnClickListener {
+                        val s = code.selectionStart.coerceAtLeast(0)
+                        val e = code.selectionEnd.coerceAtLeast(0)
+                        code.text.replace(min(s, e), maxOf(s, e), txt)
+                        SoundFx.play(Sfx.TICK)
+                    }
+                }, LinearLayout.LayoutParams(W, W).apply { if (idx > 0) marginStart = dp(5) })
+            }
+            snipScroll.addView(snipRow)
+            val codeIdx = indexOfChild(code)
+            addView(snipScroll, codeIdx, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+
+            val data = if (arena) null else input(draft.optString("stdin", stdinDefault), "标准输入 stdin（可选，空格分隔）")
+            flush = { draft.put("body", code.text.toString()).put("stdin", data?.text?.toString().orEmpty()); save() }
+
+            val diagHost = LinearLayout(context).apply { orientation = 1 }
+            val outBox = label("支持离线教学 Java 子集（非完整 JDK）。", 13, sub, gap = 8).apply {
+                setTextIsSelectable(true)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = shape(palette.subtleCard, 14, palette.panelBorder)
+                layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) }
+            }
+            val run = button("▶ 编译运行") {}
+            addView(diagHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+
+            // Offline multi-modal preview card for IO / JDBC / Swing labs
+            if (!arena && mode in listOf("io_sandbox", "jdbc_sandbox", "swing_sandbox")) {
+                group(card = true, gap = 12) {
+                    val labelTitle = when (mode) {
+                        "io_sandbox" -> "📁 离线虚拟文件系统沙箱"
+                        "jdbc_sandbox" -> "🗄 离线 H2-MySQL 示例数据表 (ebook.book)"
+                        else -> "🖥 离线 Swing 组件检验器"
+                    }
+                    label(labelTitle, 13, palette.sky, true)
+                    val previewText = when (mode) {
+                        "io_sandbox" -> "初始目录：/workspace/source.txt (128B)\n目标产物：按题干完成 File / Stream 复制与读写，下方可标记练习完成。"
+                        "jdbc_sandbox" -> "id | name        | price\n1  | Java 核心技术 | ¥99.0\n2  | 算法导论     | ¥128.0\n（移动端仅做 SQL 与 JDBC 语法对照，无内嵌 H2 JVM）"
+                        else -> "检测项：JFrame / Layout / JButton / JTextField / ActionListener\n可点运行做关键词检查，完成后手动勾选掌握。"
+                    }
+                    label(previewText, 12, palette.codeText, gap = 6).apply {
+                        typeface = Typeface.MONOSPACE
+                        setPadding(dp(10), dp(8), dp(10), dp(8))
+                        background = shape(palette.codeBg, 12)
+                        layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }
+                    }
+                    button("标记此沙箱实训已完成 (+5 XP)", palette.emerald) {
+                        if (!user.obj("practiced").optBoolean(id)) {
+                            user.obj("practiced").put(id, true); xp(5)
+                            SoundFx.play(Sfx.VICTORY)
+                            toast("已标记完成 +5 XP", ToastKind.OK)
+                        } else toast("该实训已标记完成", ToastKind.INFO)
+                    }
                 }
             }
-            val data = if (arena) null else input(draft.optString("stdin", stdin), "标准输入")
-            flush = { draft.put("body", code.text.toString()).put("stdin", data?.text?.toString().orEmpty()); save() }
-            val result = label("仅支持教学语法子集，不是完整 JDK。", 14, sub, gap = 12)
-            val run = button("运行") { }
+
             run.setOnClickListener {
                 val src = code.text.toString()
                 val args = data?.text?.toString().orEmpty()
-                flush?.invoke(); run.isEnabled = false; result.text = "运行中…"
+                flush?.invoke()
+                SoundFx.play(Sfx.COMPILE_RUN)
+                run.isEnabled = false
+                outBox.text = "编译运行中…"
+                diagHost.removeAllViews()
                 worker.execute {
                     val r = Engine.execute(applicationContext, src, if (arena) item else null, args)
                     runOnUiThread {
                         if (isDestroyed || !run.isAttachedToWindow) return@runOnUiThread
                         run.isEnabled = true
                         val ok = r.optBoolean("passed")
-                        val text = r.optString("stdout")
-                        result.text = (if (ok) if (arena) "通关成功" else "执行结束" else r.optString("error")) + "\n" + text
-                        result.setTextIsSelectable(true)
-                        map?.play(r.arr("frames"), motion)
-                        if (map != null) scroll.smoothScrollTo(0, maxOf(0, map.top - safe.top - dp(10)))
-                        if (ok && item != null) {
-                            val log = user.obj(if (arena) "passed" else "practiced")
-                            if (!log.optBoolean(id)) { log.put(id, true); xp(if (arena) item.optInt("xp", 50) else 5) }
+                        val stdout = r.optString("stdout")
+                        val errRaw = r.optString("error")
+                        val frames = r.arr("frames")
+
+                        if (ok) {
+                            val lineCount = src.lines().count { it.trim().isNotEmpty() && !it.trim().startsWith("//") }
+                            val opt = item?.optInt("optimalLines", 99) ?: 99
+                            val stars = when { lineCount <= opt -> 3; lineCount <= opt + 3 -> 2; else -> 1 }
+                            outBox.text = (if (arena) "🎉 通关成功！${"★".repeat(stars)} ($lineCount 行 / 最佳≤$opt 行)" else "✓ 执行通过") +
+                                if (stdout.isNotBlank()) "\n$stdout" else ""
+                            outBox.setTextColor(palette.emerald)
+                            if (item != null) {
+                                val log = user.obj(if (arena) "passed" else "practiced")
+                                if (!log.optBoolean(id)) {
+                                    log.put(id, true)
+                                    if (arena) user.obj("arenaStars").put(id, stars)
+                                    val baseXp = if (arena) item.optInt("xp", 50) else 5
+                                    xp(if (tier == 3) (baseXp * 1.5).toInt() else baseXp)
+                                } else if (arena && stars > user.obj("arenaStars").optInt(id)) {
+                                    user.obj("arenaStars").put(id, stars); save()
+                                }
+                            }
+                            if (arena) {
+                                val idx = levels.indexOfFirst { it.optString("id") == id }
+                                val next = levels.getOrNull(idx + 1)
+                                if (next != null) {
+                                    diagHost.button("下一关：${next.getString("title")} ›", palette.emerald) { back(); editor(next, true) }
+                                }
+                            }
+                        } else {
+                            val d = ErrorTranslator.translate(errRaw, src)
+                            outBox.text = stdout.ifBlank { "运行未通过，请查看上方中文报错诊断。" }
+                            outBox.setTextColor(palette.rose)
+                            diagHost.group(card = true, gap = 0, pad = 12) {
+                                label("❌ ${d.title}${d.line?.let { "（第 $it 行附近）" }.orEmpty()}", 14, palette.rose, true)
+                                label(d.explanation, 13, ink, gap = 5)
+                                label("💡 修复建议：${d.fixHint}", 12, palette.amber, true, 5)
+                                if (d.raw.isNotBlank()) label("原始输出：${d.raw}", 11, sub, gap = 5).apply { typeface = Typeface.MONOSPACE }
+                            }
+                            diagHost.shakeError(motion, hapticOn)
+                        }
+                        board?.play(frames, ok, motion)
+                        if (board != null) scroll.smoothScrollTo(0, maxOf(0, board.top - safe.top - dp(10)))
+                    }
+                }
+            }
+
+            if (item != null) {
+                val hint = if (arena) item.arr("hints").strings().joinToString("\n") else item.arr("expectedContains").strings().joinToString("  |  ")
+                if (hint.isNotBlank()) label("💡 提示 / 校验词：$hint", 12, sub, gap = 10)
+                tile("查看参考代码") {
+                    push(curContextKey) {
+                        label("参考代码", 22, ink, true)
+                        group(card = true) {
+                            label(item.optString("solutionCode"), 13, palette.codeText).apply {
+                                typeface = Typeface.MONOSPACE; setTextIsSelectable(true)
+                                setPadding(dp(12), dp(10), dp(12), dp(10))
+                                background = shape(palette.codeBg, 14)
+                            }
                         }
                     }
                 }
             }
-            if (item != null) {
-                val hint = if (arena) item.arr("hints").strings().joinToString("\n") else item.arr("expectedContains").strings().joinToString("\n")
-                if (hint.isNotBlank()) label(hint, 14, sub, gap = 12)
-                tile("查看参考代码") {
-                    push { label(item.optString("solutionCode"), 14).apply { typeface = Typeface.MONOSPACE; setTextIsSelectable(true) } }
+            label("重置代码", 14, palette.rose, true, 8) {
+                GlassSheetDialog.confirm(this@MainActivity, "重置代码", "恢复到初始模板代码？", "恢复", danger = true, dark = dark, motion = motion) {
+                    code.setText(starter)
+                    toast("已恢复初始模板", ToastKind.INFO)
                 }
-            }
-            label("重置代码", 15, blue, true, 10) {
-                AlertDialog.Builder(context).setMessage("恢复初始代码？")
-                    .setPositiveButton("恢复") { _, _ -> code.setText(base) }
-                    .setNegativeButton("取消", null).show()
             }
         }
     }

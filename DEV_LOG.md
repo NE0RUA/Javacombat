@@ -442,3 +442,31 @@ npm test                     # 运行全部判题与 API 测试
 1. 将五个主页面、课程、答题、编程编辑器和棋盘切换到 Kotlin 原生 View / Canvas 与 Compose Runtime，保留原签名和 SharedPreferences 进度副本。构建切换至 app/src/native 和 build/native。
 2. 移除页面对 WebView 的依赖，直接从 assets 读取角色与题图。系统边缘透明，控件单独处理 Insets。加入可选边缘模糊。
 3. 桌面 Java 读取最终 APK 验证 193 张图片、关卡、积木、24 个实训样例和执行上限。没有真机连接，软件模拟器未完成启动。未确认真机渲染或性能。功能差异见 android/README.md。
+
+## 2026-12-27 Android 1.2.1（121）
+
+对照 `main` 分支 v1.1（`f8e8f37`）完成全功能与内容对齐、统一 HyperOS 4 × Miuix 视觉动效体系与全链路性能优化（未修改 `main` 分支，保留 `cn.javacombat.adventure` 包名与 `interactive_progress` 存档兼容）：
+
+1. **v1.1 功能与内容全量对齐**：
+   - **8 步零基础互动启蒙学院**（`TutorialEngine.kt`）：Step 1 热身翻卡与英文输入法铁律、Step 2 16 张主动回忆闪卡（4 分类 + `words` 进度持久化）+ 10 关中英文符号找茬（`tutorialSymbols`）、Step 3 6 词片 `HelloJava` 拼装工坊（含解释浮卡 + `Engine` 实跑 + 故意删分号/中文分号报错演示）、Step 4 手把手 2D 引导舞台、Step 5 5 类收纳盒 + 8 张拖拽/点选值卡片与精准错因提示、Step 6 `if / else if / else` 滑块与 `&& / || / !` 宝箱开关、Step 7 `for` 滑块连跳 + `while` 喝药 + `break / continue` 走廊、Step 8 4 题信心小测 + 礼花毕业 `+40 XP`。
+   - **随身零基础助教**（`AssistantSheet.kt`）：完整移植全部 **31 条**符号/关键字词典（实时搜索过滤）、按页面上下文自适应指引与快速直达入口，以可下滑关闭的 Bottom Sheet 呈现。
+   - **双页微课 & 12 套原生交互示范**（`MicroLabView.kt`、`MainActivity.kt`）：48 张微课卡支持「第 1 页 · 互动示范」与「第 2 页 · 考点精讲」原位切换、4 色语义高亮（`ThemeTokens.kt` `RichText`：琥珀重点/天蓝代码/翠绿结论/玫红易错）、右上角 `★ 收藏`（`favoriteCards`）、章节目录 Bottom Sheet 与前后节切换。
+   - **RPG 对决与封印魔典**（`DuelStageView.kt`、`RadarHeatmapView.kt`）：英雄 vs 单元 Boss 动态对决舞台（延迟白条血条、Combo 脉冲、能量光弹、暴击/受击/击杀爆炸与回血特效）；3 张战术法术卡（排错透镜/语法圣典/时光回溯，每题限用 1 次不误扣）；简答两步关键词破盾；精确移植 `server/fsrs.js` 与可点击 **9×7 掌握度热力矩阵**、`TOP` 错题知识点排行、收藏汇总、8 条考前速查、一键清空二次确认（保留 XP/通关/收藏）。
+   - **终焉模考高塔 & 代码锻造坊**：拆分 12 套综合模拟卷与 9 份单元测试（显示最高分与原图标记），限时模考配备**答题卡 Bottom Sheet** 与完整批改报告；38 个实训支持单位筛选、`Lv.1 积木 / Lv.2 骨架 / Lv.3 白板 (1.5× XP)`、快捷符号栏与 `io_sandbox` / `jdbc_sandbox` / `swing_sandbox` 离线检验预览卡片。
+   - **离线判题与 24 条中文报错规则**（`world.mjs`、`ThemeTokens.kt` `ErrorTranslator`）：增强 `world.mjs` 输出 `tx/ty`、`kill`、`blocked`、`summon` 伙伴类型与实时 `vars` 变量快照；完整移植 `server/judge/errorTranslator.js` 的 24 条规则并兼容离线 Rhino 子集报错与全角符号检测。
+2. **美学、双向转场、战斗/击杀特效与零依赖音效**：
+   - **全局替换原生弹窗与 Toast**（`MotionUi.kt`）：新增 `GlassSheetDialog`（Bottom Sheet 顶部手柄支持**跟手下滑关闭**与居中玻璃弹窗，统一具备打开/关闭双向动画）、`GlassToastOverlay`（顶部悬浮玻璃胶囊提示）、`CelebrationOverlay`（升级/通关/毕业 60 颗礼花与弹跳横幅）、按压微缩弹簧（`attachPressSpring`）、错误震动反馈（`shakeError`）与列表错峰入场。
+   - **60fps 战场特效引擎**（`Art.kt` `Board`）：`Choreographer` 驱动抛物线跳步、残影、落地水波环、双层发光剑气弧、**KO 击杀爆发与微震**、宝石钻石粒子、密码门解锁金片、冰/火召唤法阵、受阻撞墙红火花、弹性带尾气泡与 65 颗通关礼花；`ZoomImageDialog` 补齐双向缩放开合与下滑关闭。
+   - **零依赖程序化音效**（`SoundFx.kt`）：纯 Kotlin 合成 17 种 22.05 kHz 16-bit PCM WAV 音效并经单一 `SoundPool` 播放（支持在「我的」中独立开关）。
+3. **性能优化**：
+   - `GlassFrame.kt`：改为 **0.5× 降采样 `RenderNode` 模糊缓存**（约降低 4× GPU 填充开销）、脏标记避免底栏弹簧期间重复录制页面背景、空闲时跳过透镜折射 Pass（第 4 遍绘制零开销）、移除树形递归查找 `ScrollView`。
+   - `HyperOs4Dock.kt`：以零分配 `lerpColor` 替代 `ArgbEvaluator`，缓存各 Tab 颜色与缩放避免无效重绘。
+   - `Island.kt`：接入滚动视差与离屏/后台暂停剔除，夜间增加轻盈流星，日间增加柔和光晕。
+   - `MainActivity.kt`：150ms 防抖异步 `save()`（`onPause()` 同步落盘）、启动异步预热头像与音效池、接入 `onTrimMemory` 缓存回收、预建题库/微课索引并复用背景渐变。
+4. **验证结果**（无 ADB 真机连接，真机观感与触控流畅度待用户实测）：
+   - `node android/native-assets.mjs && node --test android/tests/domain.test.mjs`：**8/8 PASS**（新增 `tx/ty`、`kill`/`blocked`/`unlock` 与 `vars` 单测）。
+   - `cd android && ./gradlew assembleDebug --no-daemon`：**BUILD SUCCESSFUL**（`versionCode=121`, `versionName=1.2.1`，0 错误）。
+   - `NativeCheck.java`：`193 PNGs decoded, avatar opacity checked, no HTML or WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
+   - 包体检：`zipalign -c -P 16 4` **PASS**，V2 Debug 签名通过，无 `INTERNET` 权限。
+   - 产物：`android/output/JavaCombat-Android-1.2.1-debug.apk`（`10,303,516` B / **9.83 MB**，SHA-256 `4c57508cd31395a636c96219d55971c27ff8cc0b5c74c173fbb8d3cf13267fa7`）。
+

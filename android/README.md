@@ -1,36 +1,41 @@
-# JavaCombat Android 1.2.0
+# JavaCombat Android 1.2.1
 
-包名 `cn.javacombat.adventure`，`versionCode 120`。使用原有调试签名覆盖安装 `1.1.3` 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
+包名 `cn.javacombat.adventure`，`versionCode 121`。使用原有调试签名覆盖安装 `1.1.3` / `1.2.0` 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
 
-## 原生实现与本次修复
+## 核心特性（已对齐 `main` v1.1 全部功能与内容）
 
-1. **HyperOS 4 液态玻璃悬浮底栏 + 真高斯模糊 + 跟手拖动**（`HyperOs4Dock.kt`、`GlassFrame.kt`）：
-   - 根部常驻 `GlassFrame` + `HyperOs4Dock`（切页不再销毁重建底栏，避免闪烁和弹簧速度中断）。
-   - Android 12+（API 31+）启用硬件加速 `RenderNode` + `RenderEffect`：`26dp` 实时高斯模糊链路叠加 `1.38×` 饱和度增强，精准裁剪在底栏胶囊轮廓内（绝不自采样底栏自身）；顶部滚动时同步提供 `18dp` 渐进式模糊消融带。
-   - 按住或拖动底栏滑块时叠加**光学折射透镜层**（`14dp` 模糊 + `1.045×` 微微放大）与非对称弹簧果冻拉伸，支持 1:1 跟手横向拖动、边缘橡皮筋阻尼、速度甩动吸附与跨格震动反馈，图标与文字随胶囊重叠度实时渐变缩放；深浅主题自适应。
-2. **贴图与图片加载全面修复**（`Art.kt`、`Island.kt`、`MainActivity.kt`）：
-   - `Art.get()` 支持路径归一化（兼容 `/coco-assets/...`、`/media/...`、裸文件名与旧版/异常存档值并兜底 `duck_anya.png`）、字节流两遍解码（`ARGB_8888`、最大边 `2048px` 防 OOM、`Bitmap.DENSITY_NONE` 防止高 DPI 异常放大）与 16–32 MiB 动态 LRU 缓存。
-   - 新增 `AspectImageView` 在 `ScrollView`/`LinearLayout` 内精确按自然宽高比测量，解决 180 张原卷代码截图、4 张实训配图与战场横幅在部分机型塌陷或无法显示的问题；新增全屏双指缩放（1×–5×）与双击 2.5× 放大的 `ZoomImageDialog`。
-   - `Island` 与 `Board` 使用独立洁净的 `bitmapPaint` 并按比例绘制英雄鸭贴图（不再变形或受文字画笔颜色污染）；首页单元卡片展示对应 `duck_*.png` 贴图，代码战场顶部展示 `arena-dueling-grounds.png` 横幅。
-   - `app/build.gradle` 配置 `noCompress += ['png', 'json', 'js']` 并确保 `merge*Assets` 强制依赖 `bundleNative`。
-3. **离线执行引擎**：保留原 `Rhino 1.7.15.1`（MPL 2.0，见 `assets/NOTICE.txt`）受限教学解释器与 193 张原生 PNG 资产，无 HTML / Vue / WebView 依赖。
+1. **HyperOS 4 液态玻璃与统一动效系统**（`GlassFrame.kt`、`HyperOs4Dock.kt`、`MotionUi.kt`）：
+   - 常驻 62dp 全胶囊悬浮底栏，API 31+ 启用 **0.5× 降采样 `RenderNode` 实时高斯模糊** + `1.38×` 饱和度增强 + 脏标记缓存（约 4× 更低 GPU 填充开销），按压/拖动时按需叠加光学透镜折射与非对称弹簧果冻拉伸。
+   - 全 App 移除原生 `AlertDialog` 与系统 `Toast`，统一采用带双向开合动画与下滑关闭手势的 `GlassSheetDialog`、顶部悬浮 `GlassToastOverlay` 与升级/通关/毕业 `CelebrationOverlay`。
+   - 双向页面推入/返回快照转场、按压弹簧缩放、错误抖动、错峰入场与 17 种零依赖程序化 PCM 音效（`SoundFx.kt`）。
+2. **8 步零基础互动学院 + 31 条随身助教**（`TutorialEngine.kt`、`AssistantSheet.kt`）：
+   - 涵盖热身翻卡、英文输入法铁律、16 张闪卡挑战、10 关符号找茬、6 词片 `HelloJava` 拼装与真实报错体验、手把手 2D 引导、8 张变量收纳盒（拖拽/点选）、`if/else` 与组合条件、`for/while/break/continue` 及 4 题毕业小测。
+3. **48 张双页微课 + 12 套交互示范 + 4 色重点高亮**（`MicroLabView.kt`、`ThemeTokens.kt`）：
+   - 支持「互动示范 / 考点精讲」原位切换、琥珀/天蓝/翠绿/玫红语义标注、收藏到魔典与章节目录 Bottom Sheet。
+4. **60fps 2D 代码战场 + 38 个实训锻造坊**（`Art.kt`、`MainActivity.kt`）：
+   - 抛物线跳步、残影、双层发光剑气、KO 击杀爆发与微震、冰/火法阵、密码门解锁金片、65 颗通关礼花、回放/单步/倍速/实时变量表、24 条中文报错翻译与全角符号检测；支持三阶难度（Lv.1 积木 / Lv.2 骨架 / Lv.3 白板 1.5× XP）、快捷符号栏与 IO/JDBC/Swing 离线检验预览。
+5. **RPG 试炼 + FSRS 封印魔典 + 模考高塔**（`DuelStageView.kt`、`RadarHeatmapView.kt`）：
+   - 英雄 vs 单元 Boss 延迟白条血条、Combo 脉冲、光弹/暴击/击杀/回血特效、3 张战术法术卡、简答两步破盾；精确移植 `server/fsrs.js` 与可点击 9×7 掌握度热力矩阵、错题考点排行、收藏汇总、8 条速查与一键清空二次确认；12 套模考卷 + 9 份单元测试支持答题卡 Bottom Sheet、倒计时与交卷批改报告。
+6. **100% 离线与性能优化**：
+   - 无 `INTERNET` 权限、无 WebView / HTML 依赖，内含 Rhino 1.7.15.1（MPL 2.0，见 `assets/NOTICE.txt`）与 193 张原生 PNG 贴图（LRU 缓存 + `onTrimMemory` 回收 + 离屏岛屿剔除 + 150ms 防抖异步存档）。
 
 ## Gradle 一键构建与验证
 
-环境要求：JDK 21、Android SDK `platforms;android-37.0` + `build-tools;37.0.0`、Node.js（仓库根目录已安装 `client/node_modules`）。
+环境要求：JDK 21、Android SDK `platforms;android-37.0` + `build-tools;37.0.0`、Node.js。
 
 ```bash
 # 1. 安装 client 依赖（供 native-assets.mjs 读取 typescript）
 npm ci --prefix client
 
-# 2. 跑领域逻辑与解释器测试
+# 2. 生成离线资源并运行领域测试（8/8 通过）
+node android/native-assets.mjs
 node --test android/tests/domain.test.mjs
 
-# 3. 构建 Debug APK（自动执行 bundleNative）
+# 3. 构建 Debug APK
 cd android
 ./gradlew assembleDebug
 
-# 4. 运行 NativeCheck 校验 APK 内 193 张 PNG、零 WebView 依赖与全部关卡/实训
+# 4. 校验 APK 内 193 张 PNG、零 WebView 依赖与全部关卡/实训
 RHINO=$(find ~/.gradle/caches -name "rhino-1.7.15.1.jar" | head -n 1)
 java -Dfile.encoding=UTF-8 -cp "$RHINO" tests/NativeCheck.java app/build/outputs/apk/debug/app-debug.apk
 ```

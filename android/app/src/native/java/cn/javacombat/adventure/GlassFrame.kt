@@ -10,12 +10,10 @@ import android.widget.ScrollView
 
 /**
  * Hardware-accelerated Gaussian blur host (Android 12+ / API 31+):
- * 1. Renders a smooth top progressive blur strip behind the status bar when scrolled.
- * 2. Renders real-time 26dp Gaussian blur + 1.38x vibrancy saturation clipped precisely
- *    to HyperOs4Dock's floating pill silhouette (plus floating elevation shadow).
- * 3. Renders a subtle optical lens refraction pass (14dp blur + 1.045x zoom) inside
- *    the active sliding capsule as the user presses or drags across tabs.
- * Never self-samples the dock view so there is zero recursion.
+ * 1. Uses 0.5x downsampled RenderNodes (~4x lower GPU blur fill cost with identical softness).
+ * 2. Caches backdrop recordings via dirty flag so dock spring animations stay silky without re-recording the page.
+ * 3. Only records & composites the optical lens pass when the user is actively pressing or dragging (lensProgress > 0.01).
+ * 4. Hosts optional transitionLayer & overlayLayer cleanly outside blur sampling.
  */
 internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     var safeTop = 0
@@ -24,6 +22,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         set(value) {
             if (field != value) {
                 field = value
+                backdropDirty = true
                 invalidate()
             }
         }
@@ -31,27 +30,46 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         set(value) {
             if (field != value) {
                 field = value
+                backdropDirty = true
                 invalidate()
             }
         }
 
+    var activeScrollView: ScrollView? = null
     var pageHost: View? = null
     var dockView: HyperOs4Dock? = null
+    var transitionLayer: View? = null
+    var overlayLayer: View? = null
 
+    private var backdropDirty = true
+    private var lastDockLeft = -1
+    private var lastDockTop = -1
+    private var lastDockW = 0
+    private var lastDockH = 0
+    private var lastTopStripH = 0
+    private var lastScrollPositive = false
+
+    fun invalidateBackdrop() {
+        backdropDirty = true
+        invalidate()
+    }
+
+    private val scale = 0.5f
     private val density = resources.displayMetrics.density
+
     private val topEdgeEffect = if (Build.VERSION.SDK_INT >= 31) {
-        RenderEffect.createBlurEffect(18f * density, 18f * density, Shader.TileMode.CLAMP)
+        RenderEffect.createBlurEffect(9f * density, 9f * density, Shader.TileMode.CLAMP)
     } else null
 
     private val dockBlurEffect = if (Build.VERSION.SDK_INT >= 31) {
-        val blur = RenderEffect.createBlurEffect(26f * density, 26f * density, Shader.TileMode.CLAMP)
+        val blur = RenderEffect.createBlurEffect(13f * density, 13f * density, Shader.TileMode.CLAMP)
         val sat = ColorMatrix().apply { setSaturation(1.38f) }
         val vibrancy = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(sat))
         RenderEffect.createChainEffect(vibrancy, blur)
     } else null
 
     private val lensBlurEffect = if (Build.VERSION.SDK_INT >= 31) {
-        val blur = RenderEffect.createBlurEffect(14f * density, 14f * density, Shader.TileMode.CLAMP)
+        val blur = RenderEffect.createBlurEffect(7f * density, 7f * density, Shader.TileMode.CLAMP)
         val sat = ColorMatrix().apply { setSaturation(1.48f) }
         val vibrancy = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(sat))
         RenderEffect.createChainEffect(vibrancy, blur)
@@ -83,14 +101,9 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     private val pillWorldRect = RectF()
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    private fun findActiveScrollView(view: View?): ScrollView? {
-        if (view is ScrollView) return view
-        if (view is ViewGroup) {
-            for (i in 0 until view.childCount) {
-                findActiveScrollView(view.getChildAt(i))?.let { return it }
-            }
-        }
-        return null
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        backdropDirty = true
     }
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -106,23 +119,38 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         // 1. Draw the full scrollable page layer normally
         drawChild(canvas, host, drawingTime)
 
+        // Draw outgoing transition snapshot right over pageHost (never sampled into dock blur)
+        transitionLayer?.let { tl ->
+            if (tl.visibility == View.VISIBLE) drawChild(canvas, tl, drawingTime)
+        }
+
         if (hw && width > 0 && height > 0) {
-            // 2. Top progressive blur strip behind status bar when scrolled
-            val scroller = findActiveScrollView(host)
+            // 2. Top progressive blur strip behind status bar when scrolled (0.5x downsampled & cached)
+            val scroller = activeScrollView
+            val scrollPositive = scroller != null && scroller.scrollY > 0
             val uNode = upperNode
-            if (uNode != null && scroller != null && scroller.scrollY > 0 && safeTop > 0) {
-                val stripH = minOf(height / 3, safeTop + (26f * density).toInt())
+            if (uNode != null && scrollPositive && safeTop > 0) {
+                val stripH = minOf(height / 3, safeTop + (24f * density).toInt())
                 if (stripH > 0) {
-                    uNode.setPosition(0, 0, width, stripH)
-                    val rec = uNode.beginRecording(width, stripH)
-                    try {
-                        background?.draw(rec)
-                        drawChild(rec, host, drawingTime)
-                    } finally {
-                        uNode.endRecording()
+                    val rw = (width * scale).toInt().coerceAtLeast(1)
+                    val rh = (stripH * scale).toInt().coerceAtLeast(1)
+                    if (backdropDirty || stripH != lastTopStripH || !lastScrollPositive) {
+                        uNode.setPosition(0, 0, rw, rh)
+                        val rec = uNode.beginRecording(rw, rh)
+                        try {
+                            rec.scale(scale, scale)
+                            background?.draw(rec)
+                            drawChild(rec, host, drawingTime)
+                        } finally {
+                            uNode.endRecording()
+                        }
+                        lastTopStripH = stripH
                     }
                     val count = canvas.saveLayer(0f, 0f, width.toFloat(), stripH.toFloat(), null)
+                    canvas.save()
+                    canvas.scale(1f / scale, 1f / scale)
                     canvas.drawRenderNode(uNode)
+                    canvas.restore()
                     matrix.setScale(1f, -stripH.toFloat())
                     matrix.postTranslate(0f, stripH.toFloat())
                     blend.setLocalMatrix(matrix)
@@ -131,15 +159,16 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                     canvas.restoreToCount(count)
                 }
             }
+            lastScrollPositive = scrollPositive
 
-            // 3. HyperOS 4 floating dock live Gaussian blur + shadow + optical lens refraction
+            // 3. HyperOS 4 floating dock live Gaussian blur + shadow + on-demand optical lens refraction
             val dNode = dockNode
             val lNode = lensNode
             if (dock != null && dock.visibility == View.VISIBLE && dock.alpha > 0.01f && dock.width > 0 && dock.height > 0 && dNode != null) {
                 val dw = dock.width
                 val dh = dock.height
-                val dl = dock.left.toFloat()
-                val dt = dock.top.toFloat()
+                val dl = dock.left
+                val dt = dock.top
                 val cx = dl + dw / 2f + dock.translationX
                 val cy = dt + dh / 2f + dock.translationY
                 val halfW = (dw / 2f) * dock.scaleX
@@ -147,7 +176,6 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 dockRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
                 val radius = dockRect.height() / 2f
 
-                // Soft floating drop shadow beneath capsule
                 val shadowAlpha = ((if (darkTheme) 0.48f else 0.16f) * dock.alpha * 255f).toInt().coerceIn(0, 255)
                 shadowPaint.color = shadowAlpha shl 24
                 canvas.drawRoundRect(
@@ -160,15 +188,24 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                     shadowPaint,
                 )
 
-                // Record background + pageHost (never dock itself) into dock blur node
-                dNode.setPosition(0, 0, dw, dh)
-                val rec = dNode.beginRecording(dw, dh)
-                try {
-                    rec.translate(-dl, -dt)
-                    background?.draw(rec)
-                    drawChild(rec, host, drawingTime)
-                } finally {
-                    dNode.endRecording()
+                val rw = (dw * scale).toInt().coerceAtLeast(1)
+                val rh = (dh * scale).toInt().coerceAtLeast(1)
+                val needsDockRecord = backdropDirty || dl != lastDockLeft || dt != lastDockTop || dw != lastDockW || dh != lastDockH
+                if (needsDockRecord) {
+                    dNode.setPosition(0, 0, rw, rh)
+                    val rec = dNode.beginRecording(rw, rh)
+                    try {
+                        rec.scale(scale, scale)
+                        rec.translate(-dl.toFloat(), -dt.toFloat())
+                        background?.draw(rec)
+                        drawChild(rec, host, drawingTime)
+                    } finally {
+                        dNode.endRecording()
+                    }
+                    lastDockLeft = dl
+                    lastDockTop = dt
+                    lastDockW = dw
+                    lastDockH = dh
                 }
 
                 val layerCount = if (dock.alpha < 0.99f) {
@@ -191,19 +228,22 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 canvas.translate(cx, cy)
                 canvas.scale(dock.scaleX, dock.scaleY)
                 canvas.translate(-dw / 2f, -dh / 2f)
+                canvas.save()
+                canvas.scale(1f / scale, 1f / scale)
                 canvas.drawRenderNode(dNode)
+                canvas.restore()
 
-                // Optical lens refraction pass inside active sliding capsule
+                // Secondary optical lens pass only when actively pressed/dragged (0 cost when idle)
                 val lp = dock.lensProgress
                 val ind = dock.indicatorRectLocal
-                if (lNode != null && ind.right > ind.left && ind.bottom > ind.top) {
-                    val pw = ind.width().toInt().coerceAtLeast(1)
-                    val ph = ind.height().toInt().coerceAtLeast(1)
+                if (lNode != null && lp > 0.01f && ind.right > ind.left && ind.bottom > ind.top) {
+                    val pw = (ind.width() * scale).toInt().coerceAtLeast(1)
+                    val ph = (ind.height() * scale).toInt().coerceAtLeast(1)
                     val zoom = 1f + 0.045f * lp
                     lNode.setPosition(0, 0, pw, ph)
                     val lRec = lNode.beginRecording(pw, ph)
                     try {
-                        lRec.scale(zoom, zoom, pw / 2f, ph / 2f)
+                        lRec.scale(scale * zoom, scale * zoom, pw / 2f, ph / 2f)
                         lRec.translate(-(dl + ind.left), -(dt + ind.top))
                         background?.draw(lRec)
                         drawChild(lRec, host, drawingTime)
@@ -217,17 +257,24 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                     canvas.save()
                     canvas.clipPath(lensClipPath)
                     canvas.translate(ind.left, ind.top)
+                    canvas.scale(1f / scale, 1f / scale)
                     canvas.drawRenderNode(lNode)
                     canvas.restore()
                 }
                 canvas.restore()
                 canvas.restoreToCount(layerCount)
             }
+            backdropDirty = false
         }
 
         // 4. Composite razor-sharp floating dock chrome, pill tint, icons & labels on top
         if (dock != null && dock.visibility == View.VISIBLE) {
             drawChild(canvas, dock, drawingTime)
+        }
+
+        // 5. Composite persistent overlays (toast, confetti celebration) cleanly on top
+        overlayLayer?.let { ol ->
+            if (ol.visibility == View.VISIBLE) drawChild(canvas, ol, drawingTime)
         }
     }
 }
