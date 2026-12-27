@@ -1,33 +1,54 @@
 import java.util.zip.ZipFile;
 import javax.imageio.ImageIO;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.HashSet;
 import org.mozilla.javascript.Context;
-import org.mozilla.javascript.Function;
 import org.mozilla.javascript.Scriptable;
 
 class NativeCheck {
     public static void main(String[] args) throws Exception {
         try(var zip=new ZipFile(args[0]);var cx=Context.enter()) {
-            int count=0;
+            int pngCount=0;
+            Set<String> sfxFound=new HashSet<>();
+            String[] expectedSfx = {
+                "click","tick","modal_open","modal_close","page_turn","splash_chime",
+                "step","compile_run","spell","attack","crit","shield_break",
+                "hurt","error","victory","level_up","gem","clear"
+            };
             for(var e:java.util.Collections.list(zip.entries())){
                 var name=e.getName();
                 if(name.endsWith(".html")||name.endsWith(".css")||name.endsWith(".vue"))throw new AssertionError(name);
+                if(name.contains("duck_"))throw new AssertionError("Legacy duck sprite bundled: "+name);
                 if(name.endsWith(".dex")){
                     String bytes=new String(zip.getInputStream(e).readAllBytes(),StandardCharsets.ISO_8859_1);
                     if(bytes.contains("Landroid/webkit/WebView;")||bytes.contains("InteractiveSession"))throw new AssertionError("WebView dependency");
                 }
+                if(name.startsWith("assets/sfx/")&&name.endsWith(".ogg")){
+                    if(e.getSize()<=500)throw new AssertionError("SFX too small: "+name+" ("+e.getSize()+")");
+                    String base=name.substring("assets/sfx/".length(),name.length()-4);
+                    sfxFound.add(base);
+                    continue;
+                }
                 if(!name.startsWith("assets/")||!name.endsWith(".png"))continue;
                 var image=ImageIO.read(zip.getInputStream(e));
                 if(image==null)throw new AssertionError(name);
-                if(name.contains("duck_")){
-                    int pixels=0;
-                    for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++)if((image.getRGB(x,y)>>>24)>100)pixels++;
-                    if(pixels<100)throw new AssertionError("Blank: "+name);
+                if(name.startsWith("assets/art/characters/")||name.startsWith("assets/art/enemies/")){
+                    int opaque=0,transp=0;
+                    for(int y=0;y<image.getHeight();y++)for(int x=0;x<image.getWidth();x++){
+                        int a=image.getRGB(x,y)>>>24;
+                        if(a>180)opaque++;
+                        else if(a<25)transp++;
+                    }
+                    if(opaque<100||transp<100)throw new AssertionError("Bad cutout alpha in "+name+" opaque="+opaque+" transp="+transp);
                 }
-                count++;
+                pngCount++;
             }
-            if(count!=193)throw new AssertionError(count);
-            System.out.println("193 PNGs decoded, avatar opacity checked, no HTML or WebView");
+            if(pngCount!=191)throw new AssertionError("Expected 191 PNGs, got "+pngCount);
+            for(String s:expectedSfx){
+                if(!sfxFound.contains(s))throw new AssertionError("Missing SFX: "+s+".ogg");
+            }
+            System.out.println("191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView");
             cx.setOptimizationLevel(-1);cx.setLanguageVersion(Context.VERSION_ES6);cx.setClassShutter(name->false);
             Scriptable env=cx.initSafeStandardObjects();
             for(String path:new String[]{"engine.js","arena-levels.json","labs.json","catalog.json","question-bank.json","papers.json"}){

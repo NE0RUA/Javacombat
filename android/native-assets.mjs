@@ -5,13 +5,24 @@ import ts from '../client/node_modules/typescript/lib/typescript.js'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const target='build/native'
+fs.rmSync(target,{recursive:true,force:true})
 const read=p=>fs.readFileSync(p,'utf8')
 const write=(p,text)=>fs.writeFileSync(target+'/'+p,text)
 fs.mkdirSync(target,{recursive:true})
-const art=[process.env.JAVACOMBAT_ASSETS_DIR,'../assets/coco-assets','E:/JavaCombat/app/assets/coco-assets','build/mobile/coco-assets'].find(p=>p&&fs.existsSync(p+'/pages/play/duck_anya.png'))
-if(!art)throw Error('Missing coco-assets')
-for(const name of ['play','courses/banners'])fs.cpSync(path.join(art,'pages',name),target+'/coco-assets/pages/'+name,{recursive:true})
+
+// New curated mobile art (6 selectable anime heroes + unified Boss + 3 generated enemies + banner)
+const mobileArt='../assets/mobile-art'
+if(!fs.existsSync(mobileArt+'/characters/char_whale.png'))throw Error('Missing mobile-art characters')
+fs.cpSync(mobileArt,target+'/art',{recursive:true})
+
+// Original main studio-grade 44.1kHz stereo OGG SFX (hall reverb + compressor)
+const sfxDir='../assets/sfx'
+if(!fs.existsSync(sfxDir+'/click.ogg'))throw Error('Missing OGG sfx')
+fs.cpSync(sfxDir,target+'/sfx',{recursive:true})
+
+// 180 original exam code screenshots
 fs.cpSync('../data/media',target+'/media',{recursive:true})
+
 for(const name of ['labs','arena-levels','question-bank','papers']){
  const rows=JSON.parse(read('../data/'+name+'.json'))
  if(name==='arena-levels')for(const row of rows)row.parsons=puzzle(row)

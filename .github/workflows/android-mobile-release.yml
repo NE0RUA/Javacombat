@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (e.g. v1.2.1-android)'
+        description: 'Release tag (e.g. v1.2.2-android)'
         required: false
-        default: 'v1.2.1-android'
+        default: 'v1.2.2-android'
       publish_release:
         description: 'Publish as GitHub Prerelease'
         type: boolean
@@ -157,7 +157,7 @@ jobs:
           ## JavaCombat Android v${VERSION} (Debug)
 
           - 自动构建自 \`${GITHUB_SHA::7}\`（\`${GITHUB_REF_NAME}\`）
-          - 已通过 \`domain.test.mjs\`、\`NativeCheck.java\`（193 张 PNG / 11 战场 / 11 积木 / 24 实训 / 零 WebView）及 16 KB \`zipalign\` 校验
+          - 已通过 \`domain.test.mjs\`、\`NativeCheck.java\`（191 张 PNG 去背校验 / 18 个原版立体声 OGG 音效 / 11 战场 / 11 积木 / 24 实训 / 零 WebView）及 16 KB \`zipalign\` 校验
           - 文件：\`${APK_NAME}\`（\`${SIZE_BYTES}\` bytes）
           - SHA-256：\`${SHA256}\`
 

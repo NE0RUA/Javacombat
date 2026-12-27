@@ -20,28 +20,76 @@ import kotlin.math.*
 import kotlin.random.Random
 
 /**
+ * Selectable player hero metadata (excludes unified Boss `boss_dragon.png`).
+ */
+internal data class HeroProfile(
+    val file: String,
+    val name: String,
+    val title: String,
+    val accent: Int,
+)
+
+/**
  * Offline asset texture loader with path normalization, two-pass ARGB_8888 decoding,
- * DENSITY_NONE fix, pre-warm support, memory-trim hook, and dynamic LRU cache.
+ * DENSITY_NONE fix, pre-warm support, memory-trim hook, dynamic LRU cache,
+ * and top-biased anime portrait crop helpers.
  */
 internal object Art {
-    const val DEFAULT_AVATAR = "duck_anya.png"
+    const val DEFAULT_AVATAR = "char_whale.png"
+    const val BOSS_AVATAR = "boss_dragon.png"
+    const val ARENA_BANNER = "art/banners/arena_banner.png"
 
-    private val AVATAR_FILES = listOf(
-        "duck_anya.png", "duck_amara.png", "duck_arryn.png", "duck_hattori.png",
-        "duck_hush.png", "duck_illia.png", "duck_nalfar.png", "duck_okar.png",
-        "duck_omarn.png", "duck_pender.png", "duck_ritic.png", "duck_senick.png",
+    val SELECTABLE_HEROES: List<HeroProfile> = listOf(
+        HeroProfile("char_whale.png", "沧澜鲸汐", "潮汐魔导", 0xFF0A84FF.toInt()),
+        HeroProfile("char_daisy.png", "绯菊典仪", "琥珀学者", 0xFFFF9F0A.toInt()),
+        HeroProfile("char_starcat.png", "星瞳猫灵", "星界灵猫", 0xFFA855F7.toInt()),
+        HeroProfile("char_zmaid.png", "曜墨书侍", "执卷司书", 0xFF3B82F6.toInt()),
+        HeroProfile("char_fan.png", "青花执扇", "清韵策士", 0xFF2563EB.toInt()),
+        HeroProfile("char_flute.png", "棱镜笛音", "光鸣吟游", 0xFF64D2FF.toInt()),
     )
 
+    private val SELECTABLE_SET = SELECTABLE_HEROES.map { it.file }.toSet()
+
+    private val UNIT_HERO_MAP = mapOf(
+        1 to "char_whale.png",
+        2 to "char_daisy.png",
+        3 to "char_starcat.png",
+        4 to "char_zmaid.png",
+        5 to "char_fan.png",
+        6 to "char_flute.png",
+        8 to "char_whale.png",
+        11 to "char_daisy.png",
+        12 to "char_flute.png",
+        101 to "char_starcat.png",
+        102 to "char_fan.png",
+        103 to "char_zmaid.png",
+    )
+
+    private val ENEMY_MAP = mapOf(
+        "slime" to "art/enemies/enemy_slime.png",
+        "golem" to "art/enemies/enemy_golem.png",
+        "knight" to "art/enemies/enemy_knight.png",
+        "boss" to "art/characters/$BOSS_AVATAR",
+    )
+
+    private val PREWARM_FILES = SELECTABLE_HEROES.map { "art/characters/${it.file}" } +
+        listOf(
+            "art/characters/$BOSS_AVATAR",
+            "art/enemies/enemy_slime.png",
+            "art/enemies/enemy_golem.png",
+            "art/enemies/enemy_knight.png",
+            ARENA_BANNER,
+        )
+
     private val cache = object : LruCache<String, Bitmap>(
-        (Runtime.getRuntime().maxMemory() / 8L).toInt().coerceIn(16 * 1024 * 1024, 32 * 1024 * 1024),
+        (Runtime.getRuntime().maxMemory() / 7L).toInt().coerceIn(20 * 1024 * 1024, 48 * 1024 * 1024),
     ) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
     }
 
     fun prewarmAvatars(context: Context) {
         val app = context.applicationContext
-        AVATAR_FILES.forEach { get(app, it) }
-        get(app, "coco-assets/pages/courses/banners/arena-dueling-grounds.png")
+        PREWARM_FILES.forEach { get(app, it) }
     }
 
     fun trimMemory(level: Int) {
@@ -88,17 +136,15 @@ internal object Art {
             out.add(clean)
             if (!hasExt) out.add("$clean.png")
         }
-        out.add("coco-assets/pages/play/$base")
+        out.add("art/characters/$base")
+        out.add("art/enemies/$base")
+        out.add("art/banners/$base")
         out.add("media/$base")
-        out.add("coco-assets/pages/courses/banners/$base")
         if (!hasExt) {
-            out.add("coco-assets/pages/play/$base.png")
+            out.add("art/characters/$base.png")
+            out.add("art/enemies/$base.png")
+            out.add("art/banners/$base.png")
             out.add("media/$base.png")
-            out.add("coco-assets/pages/courses/banners/$base.png")
-        }
-        if (!base.startsWith("duck_")) {
-            val stem = base.substringBeforeLast('.')
-            out.add("coco-assets/pages/play/duck_$stem.png")
         }
         return out.toList()
     }
@@ -146,16 +192,135 @@ internal object Art {
 
     fun resolveAvatar(c: Context, raw: String?): String {
         val base = raw?.let { normalizePath(it).substringAfterLast('/') }.orEmpty()
-        if (base.isEmpty() || base.equals("null", ignoreCase = true)) return DEFAULT_AVATAR
-        val hit = findLoaded(c, base)
-        if (hit != null && hit.first.startsWith("coco-assets/pages/play/")) {
-            return hit.first.substringAfterLast('/')
-        }
+        if (base in SELECTABLE_SET) return base
+        // Legacy duck_*.png or boss_dragon.png cleanly migrate to default selectable hero
         return DEFAULT_AVATAR
     }
 
+    fun heroProfile(file: String): HeroProfile =
+        SELECTABLE_HEROES.firstOrNull { it.file == file } ?: SELECTABLE_HEROES.first()
+
     fun getAvatar(c: Context, raw: String?): Bitmap? =
-        get(c, resolveAvatar(c, raw)) ?: get(c, DEFAULT_AVATAR)
+        get(c, "art/characters/${resolveAvatar(c, raw)}") ?: get(c, "art/characters/$DEFAULT_AVATAR")
+
+    fun getBoss(c: Context): Bitmap? = get(c, "art/characters/$BOSS_AVATAR")
+
+    fun getEnemy(c: Context, kind: String): Bitmap? =
+        get(c, ENEMY_MAP[kind.lowercase()] ?: "art/enemies/enemy_slime.png")
+
+    fun getUnitArt(c: Context, unitId: Int): Bitmap? {
+        val file = UNIT_HERO_MAP[unitId] ?: DEFAULT_AVATAR
+        return get(c, "art/characters/$file")
+    }
+
+    /**
+     * Draws a top-biased CENTER_CROP portrait clipped to a circle so anime faces stay sharp & framed.
+     */
+    fun drawCircularPortrait(
+        canvas: Canvas,
+        bmp: Bitmap,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        bmpPaint: Paint,
+        clipPath: Path,
+        dstRect: RectF,
+        biasY: Float = 0.08f,
+    ) {
+        val diam = radius * 2f
+        val sc = maxOf(diam / bmp.width.toFloat(), diam / bmp.height.toFloat())
+        val dw = bmp.width * sc
+        val dh = bmp.height * sc
+        val left = cx - dw / 2f
+        val top = (cy - radius) - (dh - diam) * biasY
+        dstRect.set(left, top, left + dw, top + dh)
+
+        clipPath.reset()
+        clipPath.addCircle(cx, cy, radius, Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(clipPath)
+        canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
+        canvas.restore()
+    }
+
+    /**
+     * Draws a top-biased CENTER_CROP portrait clipped to a rounded rectangle.
+     */
+    fun drawRoundedPortrait(
+        canvas: Canvas,
+        bmp: Bitmap,
+        bounds: RectF,
+        cornerR: Float,
+        bmpPaint: Paint,
+        clipPath: Path,
+        dstRect: RectF,
+        biasY: Float = 0.08f,
+    ) {
+        val bw = bounds.width()
+        val bh = bounds.height()
+        val sc = maxOf(bw / bmp.width.toFloat(), bh / bmp.height.toFloat())
+        val dw = bmp.width * sc
+        val dh = bmp.height * sc
+        val left = bounds.centerX() - dw / 2f
+        val top = bounds.top - (dh - bh) * biasY
+        dstRect.set(left, top, left + dw, top + dh)
+
+        clipPath.reset()
+        clipPath.addRoundRect(bounds, cornerR, cornerR, Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(clipPath)
+        canvas.drawBitmap(bmp, null, dstRect, bmpPaint)
+        canvas.restore()
+    }
+}
+
+/**
+ * Crisp circular or rounded-square anime portrait badge with top-biased face crop and optional glow ring.
+ */
+internal class AvatarBadgeView(
+    context: Context,
+    private val bmp: Bitmap?,
+    private val bgColor: Int,
+    private val ringColor: Int = 0,
+    private val ringWidthDp: Float = 1.5f,
+    private val cornerRadiusDp: Float = -1f, // < 0 means full circle
+    private val biasY: Float = 0.08f,
+) : View(context) {
+    private val density = resources.displayMetrics.density
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = bgColor }
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = ringColor
+    }
+    private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val clipPath = Path()
+    private val bounds = RectF()
+    private val dst = RectF()
+
+    override fun onDraw(c: Canvas) {
+        if (width <= 0 || height <= 0) return
+        val sw = if (ringColor != 0) ringWidthDp * density else 0f
+        val inset = sw / 2f
+        val w = width.toFloat()
+        val h = height.toFloat()
+        bounds.set(inset, inset, w - inset, h - inset)
+        val r = if (cornerRadiusDp < 0f) min(bounds.width(), bounds.height()) / 2f else cornerRadiusDp * density
+        if (cornerRadiusDp < 0f) {
+            c.drawCircle(w / 2f, h / 2f, r, fillPaint)
+            bmp?.let { Art.drawCircularPortrait(c, it, w / 2f, h / 2f, r, bmpPaint, clipPath, dst, biasY) }
+            if (ringColor != 0) {
+                ringPaint.strokeWidth = sw
+                c.drawCircle(w / 2f, h / 2f, r, ringPaint)
+            }
+        } else {
+            c.drawRoundRect(bounds, r, r, fillPaint)
+            bmp?.let { Art.drawRoundedPortrait(c, it, bounds, r, bmpPaint, clipPath, dst, biasY) }
+            if (ringColor != 0) {
+                ringPaint.strokeWidth = sw
+                c.drawRoundRect(bounds, r, r, ringPaint)
+            }
+        }
+    }
 }
 
 /**
@@ -471,9 +636,15 @@ internal class Glyph(c: Context, val index: Int, color: Int) : View(c) {
     }
 
     override fun onDraw(c: Canvas) {
-        if (width <= 0 || height <= 0) return
+        val cw = width - paddingLeft - paddingRight
+        val ch = height - paddingTop - paddingBottom
+        if (cw <= 0 || ch <= 0) return
+        val size = minOf(cw, ch).toFloat()
+        val dx = paddingLeft + (cw - size) / 2f
+        val dy = paddingTop + (ch - size) / 2f
         c.save()
-        c.scale(width / 24f, height / 24f)
+        c.translate(dx, dy)
+        c.scale(size / 24f, size / 24f)
         fun line(vararg pts: Int) {
             path.reset()
             path.moveTo(pts[0].toFloat(), pts[1].toFloat())
@@ -570,6 +741,10 @@ internal class Board(
     private val enemies = item.optJSONArray("enemies")?.objects().orEmpty()
     private val doorList = item.optJSONArray("doors")?.objects().orEmpty()
     private val bmp = Art.getAvatar(c, avatar)
+    private val bossBmp = Art.getBoss(c)
+    private val slimeBmp = Art.getEnemy(c, "slime")
+    private val golemBmp = Art.getEnemy(c, "golem")
+    private val knightBmp = Art.getEnemy(c, "knight")
     private val density = resources.displayMetrics.density
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -586,6 +761,7 @@ internal class Board(
     private val dashPortalOuter = DashPathEffect(floatArrayOf(10f, 7f), 0f)
     private val dashPortalInner = DashPathEffect(floatArrayOf(6f, 6f), 0f)
     private val path = Path()
+    private val clipPath = Path()
     private val box = RectF()
     private val dst = RectF()
 
@@ -1228,15 +1404,16 @@ internal class Board(
         c.save()
         c.translate(hx, hy)
         c.scale(sx, sy)
+        val tokenR = cellSize * 0.36f
+        paint.color = 0xFF0E182B.toInt()
+        c.drawCircle(0f, 0f, tokenR, paint)
         bmp?.let {
-            val maxW = cellSize * 0.80f
-            val maxH = cellSize * 0.84f
-            val ratio = minOf(maxW / it.width, maxH / it.height)
-            val dw = it.width * ratio
-            val dh = it.height * ratio
-            dst.set(-dw / 2f, cellSize * 0.30f - dh, dw / 2f, cellSize * 0.30f)
-            c.drawBitmap(it, null, dst, bitmapPaint)
+            Art.drawCircularPortrait(c, it, 0f, 0f, tokenR - (1.8f * density).coerceAtLeast(1.5f), bitmapPaint, clipPath, dst, biasY = 0.08f)
         }
+        strokePaint.pathEffect = null
+        strokePaint.color = 0xFFFBBF24.toInt()
+        strokePaint.strokeWidth = (2.1f * density).coerceAtLeast(1.8f)
+        c.drawCircle(0f, 0f, tokenR, strokePaint)
         c.restore()
 
         // Elastic speech bubble
@@ -1423,48 +1600,60 @@ internal class Board(
     }
 
     private fun drawGuard(c: Canvas, cx: Float, cy: Float, kind: String, hp: Int, maxHp: Int, seedX: Int) {
-        val breath = if (motionEnabled) 1f + sin(clock * 3.6f + seedX) * 0.06f else 1f
-        val r = cellSize * 0.27f
-        paint.color = 0x3A000000
-        c.drawOval(cx - cellSize * 0.22f, cy + cellSize * 0.26f, cx + cellSize * 0.22f, cy + cellSize * 0.35f, paint)
-        val bodyColor = when (kind) {
-            "boss" -> 0xFFB91C1C.toInt()
-            "golem" -> 0xFF7C3AED.toInt()
-            "knight" -> 0xFFDC2626.toInt()
-            else -> 0xFFE53935.toInt()
+        val breath = if (motionEnabled) 1f + sin(clock * 3.6f + seedX) * 0.055f else 1f
+        val r = cellSize * 0.34f
+        paint.color = 0x42000000
+        c.drawOval(cx - cellSize * 0.26f, cy + cellSize * 0.24f, cx + cellSize * 0.26f, cy + cellSize * 0.35f, paint)
+        val auraColor = when (kind) {
+            "boss" -> 0xFFFF453A.toInt()
+            "golem" -> 0xFFFF9F0A.toInt()
+            "knight" -> 0xFFA855F7.toInt()
+            else -> 0xFF38BDF8.toInt()
         }
-        paint.color = (0x38 shl 24) or (bodyColor and 0x00FFFFFF)
-        c.drawCircle(cx, cy, r * 1.35f * breath, paint)
+        paint.color = (0x34 shl 24) or (auraColor and 0x00FFFFFF)
+        c.drawCircle(cx, cy, r * 1.24f * breath, paint)
 
         c.save()
         c.translate(cx, cy)
         c.scale(breath, 2f - breath)
-        path.reset()
-        path.moveTo(0f, -r * 0.95f)
-        path.lineTo(r * 0.85f, -r * 0.52f)
-        path.lineTo(r * 0.72f, r * 0.28f)
-        path.lineTo(0f, r)
-        path.lineTo(-r * 0.72f, r * 0.28f)
-        path.lineTo(-r * 0.85f, -r * 0.52f)
-        path.close()
-        paint.color = bodyColor
-        c.drawPath(path, paint)
-        strokePaint.pathEffect = null
-        strokePaint.color = 0xEEFFD54F.toInt()
-        strokePaint.strokeWidth = (cellSize * 0.045f).coerceAtLeast(1.4f)
-        c.drawPath(path, strokePaint)
-        // Glowing eyes
-        paint.color = 0xFFFFF59D.toInt()
-        c.drawCircle(-r * 0.26f, -r * 0.14f, r * 0.12f, paint)
-        c.drawCircle(r * 0.26f, -r * 0.14f, r * 0.12f, paint)
+        if (kind == "boss") {
+            val br = cellSize * 0.37f
+            paint.color = 0xFF1A0F1F.toInt()
+            c.drawCircle(0f, 0f, br, paint)
+            bossBmp?.let {
+                Art.drawCircularPortrait(c, it, 0f, 0f, br - (1.8f * density).coerceAtLeast(1.5f), bitmapPaint, clipPath, dst, biasY = 0.08f)
+            }
+            strokePaint.pathEffect = null
+            strokePaint.color = 0xFFFF453A.toInt()
+            strokePaint.strokeWidth = (2.1f * density).coerceAtLeast(1.8f)
+            c.drawCircle(0f, 0f, br, strokePaint)
+        } else {
+            val sprite = when (kind) {
+                "golem" -> golemBmp
+                "knight" -> knightBmp
+                else -> slimeBmp
+            }
+            if (sprite != null) {
+                val maxW = cellSize * 0.84f
+                val maxH = cellSize * 0.86f
+                val sc = minOf(maxW / sprite.width, maxH / sprite.height)
+                val dw = sprite.width * sc
+                val dh = sprite.height * sc
+                dst.set(-dw / 2f, cellSize * 0.33f - dh, dw / 2f, cellSize * 0.33f)
+                c.drawBitmap(sprite, null, dst, bitmapPaint)
+            } else {
+                paint.color = auraColor
+                c.drawCircle(0f, 0f, r * 0.8f, paint)
+            }
+        }
         c.restore()
 
         // Enemy HP bar
         val ratio = (hp.toFloat() / maxHp.coerceAtLeast(1)).coerceIn(0f, 1f)
-        val bw = cellSize * 0.62f
-        val bh = (4f * density).coerceAtLeast(3f)
+        val bw = cellSize * 0.66f
+        val bh = (4.2f * density).coerceAtLeast(3f)
         val bx = cx - bw / 2f
-        val by = cy - cellSize * 0.42f
+        val by = cy - cellSize * 0.45f
         paint.color = 0xCC0F172A.toInt()
         c.drawRoundRect(bx, by, bx + bw, by + bh, bh / 2f, bh / 2f, paint)
         paint.color = if (ratio > 0.5f) 0xFFEF4444.toInt() else 0xFFFBBF24.toInt()

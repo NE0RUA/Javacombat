@@ -262,15 +262,28 @@ class MainActivity : Activity() {
             card.addView(AspectImageView(this@MainActivity, bmp), FrameLayout.LayoutParams(F, W))
             addView(card)
         } else {
-            val bmp = Art.getAvatar(this@MainActivity, name)
-            val img = ImageView(this@MainActivity).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setImageBitmap(bmp)
-                contentDescription = name
-                clipToOutline = true
-                if (fn != null) press(0, 24, fn = fn)
+            val heroFile = Art.resolveAvatar(this@MainActivity, name)
+            val hero = Art.heroProfile(heroFile)
+            val bmp = Art.getAvatar(this@MainActivity, heroFile)
+            val badge = AvatarBadgeView(
+                context = this@MainActivity,
+                bmp = bmp,
+                bgColor = if (dark) 0xFF16243D.toInt() else tint,
+                ringColor = (0x99 shl 24) or (hero.accent and 0x00FFFFFF),
+                ringWidthDp = if (size >= 60) 2.2f else 1.5f,
+                cornerRadiusDp = -1f,
+            ).apply {
+                contentDescription = hero.name
+                if (fn != null) {
+                    attachPressSpring { motion }
+                    setOnClickListener {
+                        if (hapticOn) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                        SoundFx.play(Sfx.CLICK, 0.8f)
+                        fn()
+                    }
+                }
             }
-            addView(img, dp(size), dp(size))
+            addView(badge, dp(size), dp(size))
         }
     }
 
@@ -499,10 +512,12 @@ class MainActivity : Activity() {
         composition.render { key(version) { Widget({ renderPage() }) } }
         glassFrame.requestApplyInsets()
 
-        // Prewarm offline assets, indexes & procedural sound pool asynchronously
+        // Prewarm offline assets, indexes & original main OGG sound pool asynchronously
+        val isColdStart = saved == null
         worker.execute {
             Art.prewarmAvatars(applicationContext)
             SoundFx.init(applicationContext)
+            if (isColdStart && soundOn) SoundFx.playOnceLoaded(Sfx.SPLASH_CHIME, 0.65f)
             bank; byId; byUnit; byKpId; cardById; uniqueBank; levels; labs; papers
         }
     }
@@ -662,7 +677,7 @@ class MainActivity : Activity() {
             label("  JavaCombat", 20, ink, true, flex = true)
             addView(
                 Glyph(context, 5, ink).apply {
-                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    setPadding(dp(11), dp(11), dp(11), dp(11))
                     contentDescription = "搜索"
                     press(panel, 22, palette.panelBorder) { search() }
                 },
@@ -675,7 +690,7 @@ class MainActivity : Activity() {
                 press(panel, 22, palette.panelBorder) { openAssistant() }
                 layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(6); marginEnd = dp(6) }
             }
-            pic(avatar, 44) { select(4) }
+            pic(avatar, 42) { select(4) }
         }
         val last = user.optString("nativeLesson", "u1-c1")
         val card = cardById[last]?.second
@@ -719,17 +734,21 @@ class MainActivity : Activity() {
             }
             courses.filter { it.optBoolean("isExtension") == extra }.forEach { u ->
                 val cards = u.arr("cards").objects()
-                val unitIconBmp = Art.get(context, u.optString("icon"))
+                val unitIconBmp = Art.getUnitArt(context, u.optInt("id"))
                 group(true, true, 11, 14, { unit(u) }) {
                     if (unitIconBmp != null) {
-                        val iconView = ImageView(context).apply {
-                            scaleType = ImageView.ScaleType.FIT_CENTER
-                            setImageBitmap(unitIconBmp)
-                            background = shape(tint, 16)
-                            setPadding(dp(4), dp(4), dp(4), dp(4))
-                            clipToOutline = true
-                        }
-                        addView(iconView, dp(48), dp(48))
+                        addView(
+                            AvatarBadgeView(
+                                context = context,
+                                bmp = unitIconBmp,
+                                bgColor = tint,
+                                ringColor = palette.panelBorder,
+                                ringWidthDp = 1.0f,
+                                cornerRadiusDp = 14f,
+                            ),
+                            dp(48),
+                            dp(48),
+                        )
                     } else {
                         addView(Glyph(context, 0, blue).apply {
                             background = shape(tint, 16); setPadding(dp(11), dp(11), dp(11), dp(11))
@@ -1011,23 +1030,61 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            courses.chunked(6).forEach { row ->
+            val activeHero = Art.heroProfile(avatar)
+            label("切换出战角色（当前：${activeHero.name} · ${activeHero.title}）", 12, sub, true, 14)
+            Art.SELECTABLE_HEROES.chunked(3).forEach { row ->
                 group(true, gap = 8) {
-                    row.forEach { u ->
-                        val path = u.getString("icon")
-                        val name = Art.resolveAvatar(context, path)
-                        val img = ImageView(context).apply {
-                            scaleType = ImageView.ScaleType.FIT_CENTER
-                            setImageBitmap(Art.getAvatar(context, path))
-                            contentDescription = name
-                            clipToOutline = true
-                            setPadding(dp(4), dp(4), dp(4), dp(4))
-                            press(if (name == avatar) tint else 0, 18) {
-                                user.put("avatar", name)
-                                save(); refresh()
+                    row.forEachIndexed { idx, hero ->
+                        val selected = hero.file == avatar
+                        val card = LinearLayout(context).apply {
+                            orientation = 1
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            setPadding(dp(8), dp(10), dp(8), dp(9))
+                            val bg = if (selected) (0x24 shl 24) or (hero.accent and 0x00FFFFFF) else palette.subtleCard
+                            val bd = if (selected) hero.accent else palette.panelBorder
+                            background = shape(bg, 16, bd)
+                            attachPressSpring { motion }
+                            setOnClickListener {
+                                if (!selected) {
+                                    user.put("avatar", hero.file)
+                                    save()
+                                    SoundFx.play(Sfx.GEM, 0.75f)
+                                    if (hapticOn) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                                    toast("已切换为 ${hero.name}", ToastKind.OK)
+                                    refresh()
+                                }
                             }
                         }
-                        addView(img, LinearLayout.LayoutParams(0, dp(52), 1f))
+                        card.addView(
+                            AvatarBadgeView(
+                                context = context,
+                                bmp = Art.getAvatar(context, hero.file),
+                                bgColor = if (dark) 0xFF101B2E.toInt() else Color.WHITE,
+                                ringColor = if (selected) hero.accent else palette.panelBorder,
+                                ringWidthDp = if (selected) 2.4f else 1.1f,
+                                cornerRadiusDp = -1f,
+                            ),
+                            LinearLayout.LayoutParams(dp(56), dp(56)),
+                        )
+                        card.addView(TextView(context).apply {
+                            text = if (selected) "✓ ${hero.name}" else hero.name
+                            textSize = 12f
+                            typeface = Typeface.DEFAULT_BOLD
+                            gravity = Gravity.CENTER
+                            setTextColor(if (selected) hero.accent else ink)
+                            maxLines = 1
+                            setPadding(0, dp(6), 0, 0)
+                        })
+                        card.addView(TextView(context).apply {
+                            text = hero.title
+                            textSize = 10f
+                            gravity = Gravity.CENTER
+                            setTextColor(sub)
+                            maxLines = 1
+                        })
+                        addView(card, LinearLayout.LayoutParams(0, W, 1f).apply {
+                            if (idx > 0) marginStart = dp(8)
+                        })
                     }
                 }
             }
@@ -1062,7 +1119,7 @@ class MainActivity : Activity() {
         label("学习助手", 19, ink, true, 20)
         tile("零基础随身助教 · 31 条词典", "搜索符号/关键字与本页指引") { openAssistant() }
         tile("8 步零基础启蒙学院", "单词闪卡、拼装工坊与循环实验") { tutorial() }
-        tile("JavaCombat  1.2.1", "开源许可与离线数据") {
+        tile("JavaCombat  1.2.2", "开源许可与离线数据") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -1750,11 +1807,11 @@ class MainActivity : Activity() {
     private fun Column.challenges() {
         label("代码战场", 27, ink, true, 12)
         label("编写指令，收集宝石，击败守卫，抵达传送门。", 14, sub, gap = 4)
-        Art.get(context, "coco-assets/pages/courses/banners/arena-dueling-grounds.png")?.let { bmp ->
+        Art.get(context, Art.ARENA_BANNER)?.let { bmp ->
             val card = FrameLayout(context).apply {
                 background = shape(tint, 18)
                 clipToOutline = true
-                layoutParams = LinearLayout.LayoutParams(F, dp(112)).apply { topMargin = dp(12) }
+                layoutParams = LinearLayout.LayoutParams(F, dp(116)).apply { topMargin = dp(12) }
                 elevation = dp(2).toFloat()
             }
             card.addView(ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(bmp) }, FrameLayout.LayoutParams(F, F))
@@ -1823,86 +1880,7 @@ class MainActivity : Activity() {
         renderList()
     }
 
-    // ==================== PARSONS BLOCKS ====================
-
-    private fun blocks(puzzle: JSONObject, done: (String) -> Unit) {
-        val rawBlocks = puzzle.arr("blocks").objects()
-        val pool = rawBlocks.shuffled().toMutableList()
-        val selected = mutableListOf<Pair<JSONObject, String>>()
-        val prefix = puzzle.optString("wrapperPrefix", "")
-        val suffix = puzzle.optString("wrapperSuffix", "")
-        var showHint = false
-        fun program() = (listOf(prefix) + selected.map { it.second } + suffix).joinToString("\n")
-
-        push(curContextKey) {
-            label("积木拼装工坊", 23, ink, true)
-            label("点击下方代码块按顺序拼装；点击已选块可撤回。", 13, sub, gap = 6)
-            val container = LinearLayout(context).apply { orientation = 1 }
-            addView(container, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
-
-            lateinit var render: () -> Unit
-            render = {
-                container.removeAllViews()
-                container.group(card = true, gap = 0) {
-                    if (prefix.isNotBlank()) label(prefix, 12, sub).apply { typeface = Typeface.MONOSPACE }
-                    selected.forEachIndexed { idx, part ->
-                        val tv = label("${idx + 1}.  ${part.second}", 13, blue, false, 6, fill = tint) {
-                            pool.add(selected.removeAt(idx).first)
-                            SoundFx.play(Sfx.TICK); render()
-                        }
-                        tv.gravity = Gravity.START; tv.typeface = Typeface.MONOSPACE
-                    }
-                    if (suffix.isNotBlank()) label(suffix, 12, sub, gap = 6).apply { typeface = Typeface.MONOSPACE }
-                }
-                container.group(true, gap = 10) {
-                    label(if (showHint) "隐藏提示" else "填空小提示", 13, palette.amber, true, flex = true, fill = palette.amberBg) {
-                        showHint = !showHint; SoundFx.play(Sfx.TICK); render()
-                    }.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6) }
-                    label("写入编辑器", 14, Color.WHITE, true, flex = true, fill = accent) {
-                        if (selected.isEmpty()) toast("请先选择代码块", ToastKind.WARN)
-                        else GlassSheetDialog.confirm(this@MainActivity, "写入编辑器", "用当前拼装结果替换编辑器内容？", "写入", dark = dark, motion = motion) {
-                            done(program()); back()
-                        }
-                    }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6) }
-                }
-                pool.forEach { b ->
-                    val line = b.optString("display", b.optString("code"))
-                    val isDistractor = b.optBoolean("isDistractor", false)
-                    val blankHint = if (showHint && b.optString("blankAnswer").isNotBlank()) "提示: ${b.optString("blankAnswer").take(2)}..." else ""
-                    val card = container.group(true, true, 8, 12) {
-                        label(line, 13, if (isDistractor && showHint) palette.rose else ink, false, flex = true).apply { typeface = Typeface.MONOSPACE }
-                        if (blankHint.isNotBlank()) label(blankHint, 11, palette.amber, true)
-                    }
-                    card.setOnClickListener {
-                        if (isDistractor) {
-                            toast("注意：这是干扰块，不用选它哦！", ToastKind.WARN)
-                            card.shakeError(motion, hapticOn)
-                            return@setOnClickListener
-                        }
-                        if ("____" !in line) {
-                            if (pool.remove(b)) { selected.add(b to line); SoundFx.play(Sfx.GEM); render() }
-                        } else {
-                            GlassSheetDialog.promptInput(
-                                activity = this@MainActivity,
-                                title = "补全空白代码",
-                                message = line,
-                                hint = "填写 ____ 处内容",
-                                confirmText = "加入",
-                                mono = true,
-                                dark = dark,
-                                motion = motion,
-                            ) { fillText ->
-                                if (pool.remove(b)) { selected.add(b to line.replace("____", fillText)); SoundFx.play(Sfx.GEM); render() }
-                            }
-                        }
-                    }
-                }
-            }
-            render()
-        }
-    }
-
-    // ==================== UNIFIED EDITOR (ARENA + 3-TIER FORGE) ====================
+    // ==================== UNIFIED EDITOR (ARENA + EMBEDDED FADED PARSONS + 3-TIER FORGE) ====================
 
     private fun editor(item: JSONObject?, arena: Boolean, seed: String = "") {
         val id = item?.getString("id") ?: if (seed.isEmpty()) "free" else "example" + seed.hashCode()
@@ -1918,9 +1896,13 @@ class MainActivity : Activity() {
             "public class ${item.optString("mainClass", "Main")} {\n    public static void main(String[] args) {\n        // 考场白板模式 (1.5× XP)：请独立写出完整代码\n    }\n}\n"
         } else starter
         val stdinDefault = mapOf("lab-2-3" to "1 5", "lab-5-2" to "admin admin", "lab-6-2" to "2 4 6 8 10")[id] ?: item?.optString("stdin").orEmpty()
+        val puzzleObj = item?.optJSONObject("parsons")
 
         push(if (arena) "arena" else "forge") {
-            var tier = if (arena) 2 else 2 // 2=骨架/常规, 3=白板 (1.5x XP)
+            var tier = when {
+                arena && id == "arena-1-1" && !user.obj("passed").optBoolean(id) && puzzleObj != null -> 1
+                else -> 2 // 1=积木拼装, 2=真Java/骨架, 3=白板 (1.5x XP)
+            }
             label(item?.optString("title") ?: "自由编程", 22, ink, true)
             label(if (arena) item!!.optString("goal") else item?.optString("prompt") ?: "离线运行 Java 教学子集。", 13, sub, gap = 6)
 
@@ -1931,7 +1913,7 @@ class MainActivity : Activity() {
             // 60fps Arena Board + playback controls + live vars
             val board = if (arena) Board(context, item!!, avatar, dark).also {
                 it.motionEnabled = motion; it.soundEnabled = soundOn; it.hapticEnabled = hapticOn
-                addView(it, LinearLayout.LayoutParams(F, dp(200)).apply { topMargin = dp(10) })
+                addView(it, LinearLayout.LayoutParams(F, dp(206)).apply { topMargin = dp(10) })
             } else null
 
             val liveVarHost = if (arena) LinearLayout(context).apply { orientation = 0 } else null
@@ -1988,31 +1970,23 @@ class MainActivity : Activity() {
                 liveVarHost?.let { addView(it, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }) }
             }
 
-            // Tier selector row
-            val code = input(draft.optString("body", starter), "Java 代码", 9)
-            val tierRow = LinearLayout(context).apply { orientation = 0 }
-            item?.optJSONObject("parsons")?.let { puzzle ->
-                tierRow.addView(TextView(context).apply {
-                    text = "🧱 Lv.1 积木"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-                    setTextColor(palette.amber); setPadding(dp(10), dp(8), dp(10), dp(8)); background = shape(palette.amberBg, 12)
-                    setOnClickListener { blocks(puzzle) { txt -> code.setText(txt); draft.put("body", txt); save() } }
-                }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(6) })
+            // Segmented Tier Switcher (right under the Board so Board + Diagnostics stay visible!)
+            val tierSeg = LinearLayout(context).apply {
+                orientation = 0
+                gravity = Gravity.CENTER_VERTICAL
+                background = shape(palette.panel, 16, palette.panelBorder)
+                setPadding(dp(4), dp(4), dp(4), dp(4))
             }
-            if (!arena && item != null) {
-                tierRow.addView(TextView(context).apply {
-                    text = "Lv.2 骨架"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-                    setTextColor(blue); setPadding(dp(10), dp(8), dp(10), dp(8)); background = shape(tint, 12)
-                    setOnClickListener { tier = 2; code.setText(starter); SoundFx.play(Sfx.TICK) }
-                }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(6) })
-                tierRow.addView(TextView(context).apply {
-                    text = "Lv.3 白板 (1.5×)"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
-                    setTextColor(palette.purple); setPadding(dp(10), dp(8), dp(10), dp(8)); background = shape(palette.purpleBg, 12)
-                    setOnClickListener { tier = 3; code.setText(whiteboard); SoundFx.play(Sfx.TICK) }
-                }, LinearLayout.LayoutParams(0, W, 1f))
-            }
-            if (tierRow.childCount > 0) addView(tierRow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+            val parsonsHost = LinearLayout(context).apply { orientation = 1 }
+            val codeHost = LinearLayout(context).apply { orientation = 1 }
 
-            // Quick Java symbol / snippet bar (inserts directly at cursor!)
+            if (puzzleObj != null || (!arena && item != null)) {
+                addView(tierSeg, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+            }
+            addView(parsonsHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+            addView(codeHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+
+            // Code editor area (inside codeHost)
             val snippets = if (arena) listOf(
                 ";" to ";", "()" to "()", "{}" to "{}", "\"" to "\"",
                 "右移" to "hero.moveRight();\n", "捡宝石" to "hero.collectGem();\n",
@@ -2021,6 +1995,19 @@ class MainActivity : Activity() {
                 ";" to ";", "{" to "{", "}" to "}", "(" to "(", ")" to ")", "\"" to "\"", "=" to "=",
                 "println" to "System.out.println(\"\");", "for" to "for (int i = 0; i < 5; i++) {\n  \n}",
             )
+            val code = EditText(this@MainActivity).apply {
+                setText(draft.optString("body", starter))
+                hint = "Java 代码"
+                setHintTextColor(0x889AB2D4.toInt())
+                setTextColor(palette.codeText)
+                textSize = 13.5f
+                minLines = 9
+                gravity = Gravity.TOP
+                typeface = Typeface.MONOSPACE
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = shape(palette.codeBg, 16, palette.panelBorder)
+                layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) }
+            }
             val snipScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
             val snipRow = LinearLayout(context).apply { orientation = 0 }
             snippets.forEachIndexed { idx, (lbl, txt) ->
@@ -2036,12 +2023,15 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(W, W).apply { if (idx > 0) marginStart = dp(5) })
             }
             snipScroll.addView(snipRow)
-            val codeIdx = indexOfChild(code)
-            addView(snipScroll, codeIdx, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+            codeHost.addView(snipScroll, LinearLayout.LayoutParams(F, W))
+            codeHost.addView(code)
 
-            val data = if (arena) null else input(draft.optString("stdin", stdinDefault), "标准输入 stdin（可选，空格分隔）")
+            val data = if (arena) null else codeHost.input(draft.optString("stdin", stdinDefault), "标准输入 stdin（可选，空格分隔）")
             flush = { draft.put("body", code.text.toString()).put("stdin", data?.text?.toString().orEmpty()); save() }
 
+            val run = codeHost.button("▶ 编译运行") {}
+
+            // Shared diagnostics + output panel (visible in BOTH Lv.1 and Lv.2!)
             val diagHost = LinearLayout(context).apply { orientation = 1 }
             val outBox = label("支持离线教学 Java 子集（非完整 JDK）。", 13, sub, gap = 8).apply {
                 setTextIsSelectable(true)
@@ -2049,51 +2039,20 @@ class MainActivity : Activity() {
                 background = shape(palette.subtleCard, 14, palette.panelBorder)
                 layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) }
             }
-            val run = button("▶ 编译运行") {}
             addView(diagHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
 
-            // Offline multi-modal preview card for IO / JDBC / Swing labs
-            if (!arena && mode in listOf("io_sandbox", "jdbc_sandbox", "swing_sandbox")) {
-                group(card = true, gap = 12) {
-                    val labelTitle = when (mode) {
-                        "io_sandbox" -> "📁 离线虚拟文件系统沙箱"
-                        "jdbc_sandbox" -> "🗄 离线 H2-MySQL 示例数据表 (ebook.book)"
-                        else -> "🖥 离线 Swing 组件检验器"
-                    }
-                    label(labelTitle, 13, palette.sky, true)
-                    val previewText = when (mode) {
-                        "io_sandbox" -> "初始目录：/workspace/source.txt (128B)\n目标产物：按题干完成 File / Stream 复制与读写，下方可标记练习完成。"
-                        "jdbc_sandbox" -> "id | name        | price\n1  | Java 核心技术 | ¥99.0\n2  | 算法导论     | ¥128.0\n（移动端仅做 SQL 与 JDBC 语法对照，无内嵌 H2 JVM）"
-                        else -> "检测项：JFrame / Layout / JButton / JTextField / ActionListener\n可点运行做关键词检查，完成后手动勾选掌握。"
-                    }
-                    label(previewText, 12, palette.codeText, gap = 6).apply {
-                        typeface = Typeface.MONOSPACE
-                        setPadding(dp(10), dp(8), dp(10), dp(8))
-                        background = shape(palette.codeBg, 12)
-                        layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }
-                    }
-                    button("标记此沙箱实训已完成 (+5 XP)", palette.emerald) {
-                        if (!user.obj("practiced").optBoolean(id)) {
-                            user.obj("practiced").put(id, true); xp(5)
-                            SoundFx.play(Sfx.VICTORY)
-                            toast("已标记完成 +5 XP", ToastKind.OK)
-                        } else toast("该实训已标记完成", ToastKind.INFO)
-                    }
-                }
-            }
-
-            run.setOnClickListener {
-                val src = code.text.toString()
+            fun runJudge(src: String) {
                 val args = data?.text?.toString().orEmpty()
-                flush?.invoke()
-                SoundFx.play(Sfx.COMPILE_RUN)
+                code.setText(src)
+                draft.put("body", src).put("stdin", args)
+                save()
                 run.isEnabled = false
                 outBox.text = "编译运行中…"
                 diagHost.removeAllViews()
                 worker.execute {
                     val r = Engine.execute(applicationContext, src, if (arena) item else null, args)
                     runOnUiThread {
-                        if (isDestroyed || !run.isAttachedToWindow) return@runOnUiThread
+                        if (isDestroyed || !outBox.isAttachedToWindow) return@runOnUiThread
                         run.isEnabled = true
                         val ok = r.optBoolean("passed")
                         val stdout = r.optString("stdout")
@@ -2139,6 +2098,109 @@ class MainActivity : Activity() {
                         }
                         board?.play(frames, ok, motion)
                         if (board != null) scroll.smoothScrollTo(0, maxOf(0, board.top - safe.top - dp(10)))
+                    }
+                }
+            }
+
+            run.setOnClickListener {
+                SoundFx.play(Sfx.COMPILE_RUN)
+                runJudge(code.text.toString())
+            }
+
+            lateinit var syncTierUi: () -> Unit
+            syncTierUi = {
+                tierSeg.removeAllViews()
+                val options = buildList {
+                    if (puzzleObj != null) add(1 to "🧱 Lv.1 积木拼装")
+                    if (arena) add(2 to "</> Lv.2 真 Java")
+                    else if (item != null) {
+                        add(2 to "Lv.2 骨架")
+                        add(3 to "Lv.3 白板 (1.5×)")
+                    }
+                }
+                options.forEachIndexed { idx, (tVal, txt) ->
+                    val on = tier == tVal
+                    val tv = TextView(context).apply {
+                        text = txt
+                        textSize = 12.5f
+                        typeface = Typeface.DEFAULT_BOLD
+                        gravity = Gravity.CENTER
+                        setTextColor(if (on) Color.WHITE else sub)
+                        setPadding(dp(10), dp(9), dp(10), dp(9))
+                        val bg = if (on) (if (tVal == 1) palette.amber else if (tVal == 3) palette.purple else accent) else 0
+                        background = shape(bg, 12)
+                        attachPressSpring { motion }
+                        setOnClickListener {
+                            if (tier != tVal) {
+                                tier = tVal
+                                SoundFx.play(Sfx.TICK)
+                                if (!arena && tVal == 2) code.setText(starter)
+                                if (!arena && tVal == 3) code.setText(whiteboard)
+                                syncTierUi()
+                            }
+                        }
+                    }
+                    tierSeg.addView(tv, LinearLayout.LayoutParams(0, W, 1f).apply { if (idx > 0) marginStart = dp(4) })
+                }
+
+                val showParsons = tier == 1 && puzzleObj != null
+                parsonsHost.visibility = if (showParsons) View.VISIBLE else View.GONE
+                codeHost.visibility = if (showParsons) View.GONE else View.VISIBLE
+                if (motion) {
+                    val active = if (showParsons) parsonsHost else codeHost
+                    active.alpha = 0.2f
+                    active.animate().alpha(1f).setDuration(200L).setInterpolator(MotionCurves.EASE_IOS).start()
+                }
+            }
+
+            if (puzzleObj != null) {
+                parsonsHost.addView(
+                    FadedParsonsView(
+                        context = context,
+                        puzzle = puzzleObj,
+                        dark = dark,
+                        motion = motion,
+                        haptic = hapticOn,
+                        onRun = { assembled -> runJudge(assembled) },
+                        onSyncToCode = { assembled ->
+                            code.setText(assembled)
+                            draft.put("body", assembled)
+                            save()
+                            tier = 2
+                            syncTierUi()
+                            toast("已写入代码区，可继续编辑", ToastKind.OK)
+                        },
+                    ),
+                )
+            }
+            syncTierUi()
+
+            // Offline multi-modal preview card for IO / JDBC / Swing labs
+            if (!arena && mode in listOf("io_sandbox", "jdbc_sandbox", "swing_sandbox")) {
+                group(card = true, gap = 12) {
+                    val labelTitle = when (mode) {
+                        "io_sandbox" -> "📁 离线虚拟文件系统沙箱"
+                        "jdbc_sandbox" -> "🗄 离线 H2-MySQL 示例数据表 (ebook.book)"
+                        else -> "🖥 离线 Swing 组件检验器"
+                    }
+                    label(labelTitle, 13, palette.sky, true)
+                    val previewText = when (mode) {
+                        "io_sandbox" -> "初始目录：/workspace/source.txt (128B)\n目标产物：按题干完成 File / Stream 复制与读写，下方可标记练习完成。"
+                        "jdbc_sandbox" -> "id | name        | price\n1  | Java 核心技术 | ¥99.0\n2  | 算法导论     | ¥128.0\n（移动端仅做 SQL 与 JDBC 语法对照，无内嵌 H2 JVM）"
+                        else -> "检测项：JFrame / Layout / JButton / JTextField / ActionListener\n可点运行做关键词检查，完成后手动勾选掌握。"
+                    }
+                    label(previewText, 12, palette.codeText, gap = 6).apply {
+                        typeface = Typeface.MONOSPACE
+                        setPadding(dp(10), dp(8), dp(10), dp(8))
+                        background = shape(palette.codeBg, 12)
+                        layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }
+                    }
+                    button("标记此沙箱实训已完成 (+5 XP)", palette.emerald) {
+                        if (!user.obj("practiced").optBoolean(id)) {
+                            user.obj("practiced").put(id, true); xp(5)
+                            SoundFx.play(Sfx.VICTORY)
+                            toast("已标记完成 +5 XP", ToastKind.OK)
+                        } else toast("该实训已标记完成", ToastKind.INFO)
                     }
                 }
             }

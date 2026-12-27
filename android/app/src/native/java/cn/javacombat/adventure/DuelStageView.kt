@@ -32,23 +32,9 @@ internal class DuelStageView(
         var life = 0f; var maxLife = 0.55f; var size = 4f; var color = Color.WHITE
     }
 
-    companion object {
-        private val BOSS_AVATARS = mapOf(
-            1 to "duck_nalfar.png",
-            2 to "duck_okar.png",
-            3 to "duck_hattori.png",
-            4 to "duck_ritic.png",
-            5 to "duck_omarn.png",
-            6 to "duck_pender.png",
-            8 to "duck_senick.png",
-            11 to "duck_arryn.png",
-            12 to "duck_illia.png",
-        )
-    }
-
     private val density = resources.displayMetrics.density
     private val heroBmp = Art.getAvatar(context, heroAvatar)
-    private val bossBmp = Art.getAvatar(context, BOSS_AVATARS[unitId] ?: "duck_nalfar.png")
+    private val bossBmp = Art.getBoss(context)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -319,7 +305,7 @@ internal class DuelStageView(
         textPaint.textAlign = Paint.Align.RIGHT
         textPaint.color = p.rose
         val bossPct = ((bossHp / bossMaxHp) * 100f).roundToInt()
-        c.drawText("编译魔 Boss  $bossPct%", w - 16f * density, barY - 6f * density, textPaint)
+        c.drawText("银龙魔典 Boss  $bossPct%", w - 16f * density, barY - 6f * density, textPaint)
 
         // Center Combo pill
         val mult = min(2.0, 1.0 + combo * 0.2)
@@ -377,27 +363,19 @@ internal class DuelStageView(
 
     private fun drawAvatar(c: Canvas, bmp: Bitmap?, cx: Float, cy: Float, size: Float, ringColor: Int, hitFlash: Float, heal: Float) {
         val r = size / 2f
+        val innerR = r - 2f * density
         paint.color = if (dark) 0xFF0E1728.toInt() else Color.WHITE
         c.drawCircle(cx, cy, r, paint)
         bmp?.let {
-            clipPath.reset()
-            clipPath.addCircle(cx, cy, r - 2f * density, Path.Direction.CW)
-            c.save()
-            c.clipPath(clipPath)
-            val ratio = minOf((size * 0.92f) / it.width, (size * 0.92f) / it.height)
-            val dw = it.width * ratio
-            val dh = it.height * ratio
-            rect.set(cx - dw / 2f, cy - dh / 2f + 2f * density, cx + dw / 2f, cy + dh / 2f + 2f * density)
-            c.drawBitmap(it, null, rect, bitmapPaint)
+            Art.drawCircularPortrait(c, it, cx, cy, innerR, bitmapPaint, clipPath, rect, biasY = 0.08f)
             if (hitFlash > 0.05f) {
                 paint.color = ((hitFlash * 155f).toInt().coerceIn(0, 180) shl 24) or 0xFF5252
-                c.drawCircle(cx, cy, r, paint)
+                c.drawCircle(cx, cy, innerR, paint)
             }
             if (heal > 0.05f) {
                 paint.color = ((heal * 130f).toInt().coerceIn(0, 160) shl 24) or 0x30D158
-                c.drawCircle(cx, cy, r, paint)
+                c.drawCircle(cx, cy, innerR, paint)
             }
-            c.restore()
         }
         strokePaint.color = ringColor
         strokePaint.strokeWidth = 2.4f * density

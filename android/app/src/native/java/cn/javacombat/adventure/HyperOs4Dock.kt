@@ -95,7 +95,6 @@ internal class HyperOs4Dock(
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val pillFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pillRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val pillShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var cachedH = 0
     private var sheenShader: LinearGradient? = null
@@ -106,6 +105,8 @@ internal class HyperOs4Dock(
         setWillNotDraw(false)
         clipChildren = false
         clipToPadding = false
+        elevation = 0f
+        outlineProvider = null
         isClickable = true
         isFocusable = true
 
@@ -618,24 +619,10 @@ internal class HyperOs4Dock(
             canvas.drawRoundRect(dockRect, radius, radius, sheenPaint)
         }
 
-        // 2. Active sliding liquid-glass capsule behind icons/labels
+        // 2. Active sliding liquid-glass capsule behind icons/labels (shadow-free)
         if (initializedSlots && indicatorRectLocal.right > indicatorRectLocal.left) {
             pillDrawRect.set(indicatorRectLocal)
             val pr = pillDrawRect.height() / 2f
-
-            // Subtle pill elevation shadow in light mode (gives HyperOS 4 floating pop)
-            if (!isDark) {
-                pillShadowPaint.color = 0x16122E5B
-                canvas.drawRoundRect(
-                    pillDrawRect.left,
-                    pillDrawRect.top + 1.5f * density,
-                    pillDrawRect.right,
-                    pillDrawRect.bottom + 2.5f * density,
-                    pr,
-                    pr,
-                    pillShadowPaint,
-                )
-            }
 
             pillFillPaint.color = when {
                 isDark && (isPointerDown || isDragging) -> 0x46FFFFFF

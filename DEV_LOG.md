@@ -474,3 +474,30 @@ npm test                     # 运行全部判题与 API 测试
    - 已新增 `.github/workflows/android-mobile-release.yml`（因仓库采用 Git `objectformat = sha256`，已改用原生 `git init --object-format=sha256` 检出替代 `actions/checkout@v4`），支持 `mobile` 分支推送自检、`android-v*` / `v*-android` 标签及手动 `workflow_dispatch` 自动执行 Node 测试、Gradle 构建、`NativeCheck`、16 KB 对齐校验、Artifact 上传与 Prerelease 发布（可选通过 Secrets `ANDROID_DEBUG_KEYSTORE_B64` 还原原调试签名）。
 
 
+
+## 2026-12-27 Android 1.2.2（122）
+
+针对用户实测反馈完成 5 项体验与美术音效全面升级（`main` 分支保持 `f8e8f37` 未改动，保留 `cn.javacombat.adventure` 包名与 `interactive_progress` 存档兼容）：
+
+1. **顶栏搜索图标尺寸与视觉对齐修复**：
+   - 修复 `Art.kt` `Glyph.onDraw()` 忽略 padding 导致放大镜图标溢出的问题，改为按扣除 padding 后的居中正方形区域等比绘制。
+   - `MainActivity.kt` 首页顶栏统一搜索（`dp(11)` padding）、`?` 与圆形 `AvatarBadgeView` 头像均为 `42dp`，并保持顶部裁切人脸居中。
+2. **悬浮底栏去阴影 + 上下双层渐进式模糊**：
+   - `HyperOs4Dock.kt` 移除 `pillShadowPaint`、`elevation` 与 `outlineProvider`；`GlassFrame.kt` 移除 `shadowPaint`，实现完全无阴影的液态玻璃胶囊底栏。
+   - `GlassFrame.kt` 升级为 **0.5× 降采样双层渐进式 `RenderNode` 模糊**（`5.5dp` 柔雾 + `14dp` 深度模糊，单次层级采集 + 主题薄雾叠加 + `PorterDuffXfermode(DST_IN)` 兼容至 `minSdk 26` + 精确子像素对齐），同时作用于**顶部**（随 `scrollY` 动态展开，首屏标题保持锐利）和**底部**（将卡片柔和融入底栏下方）。
+3. **灵动原生积木模式（`FadedParsonsView.kt`）**：
+   - 移除旧版独立跳转 `blocks()` 页面，在 2D 战场棋盘正下方原位嵌入 `FadedParsonsView`，配备 `[ Lv.1 积木拼装 | Lv.2 真 Java ]` 分段切换与共享 `runJudge()`（`arena-1-1` 未通关默认进入 Lv.1）。
+   - 修复旧版遗漏 `distractors` 与字段名 `isDistractor` 错配的 Bug；完整还原 `main` 的 `FadedParsons.vue`：`FlowLayout` 自适应积木池、`LayoutTransition` 顺滑拼装区动画、语义分类色条与缩进引导、行内 `EditText` 填空（`↑`/`↓` 调序保留输入）、干扰陷阱抖动告警条、360° 重置旋转与「拼装并运行」/「写入代码区」。
+4. **原版 `main` 18 套立体声工作室音效**：
+   - 使用 Playwright + 无头 Chrome `OfflineAudioContext(2, ..., 44100)` 完整渲染 `main:client/src/utils/sfx.ts` 的 18 个音效（含 `1.85s` 立体声大厅卷积混响与动态压缩器），统一施加 +7.4 dB（`2.35×`）外放响度补偿（峰值低于 `0.78`，零削波），经 PyAV 内置 `vorbis` 编码为 44.1 kHz 立体声 `.ogg` 打包入 `assets/sfx/`（共 **304.7 KB**）。
+   - `SoundFx.kt` 切换为免解包 `openFd` 直载（`build.gradle` 增加 `noCompress 'ogg'`）、`SoundPool` 8 路并发保留混响尾音，并在冷启动时播放 `splash_chime`。
+5. **新角色抠图、统一 Boss 与定制游戏贴图**：
+   - 通过 `rembg`（`isnet-anime`）+ 黑边净化/透明度曲线精修处理用户提供的 7 张角色原图，输出 `512×512` 透明 RGBA PNG 至 `assets/mobile-art/characters/`（6 位可选英雄：`char_whale.png` 沧澜鲸汐、`char_daisy.png` 绯菊典仪、`char_starcat.png` 星瞳猫灵、`char_zmaid.png` 曜墨书侍、`char_fan.png` 青花执扇、`char_flute.png` 棱镜笛音；以及统一挑战/战场 Boss：`boss_dragon.png` 银龙魔典，不进入玩家自选列表）。
+   - 生成并去背 4 张风格统一贴图：`arena_banner.png`（`1000×320` 星穹符文竞技场横幅）、`enemy_slime.png`（边界泛洪去背保持晶体饱满实体）、`enemy_golem.png`、`enemy_knight.png`（`256×256` RGBA PNG）。均经浅色棋盘格与深海暗底双背景 QA 核验。
+   - 接入 `Art.kt`（顶偏人脸裁切 `AvatarBadgeView`、战场金环英雄徽章与真实怪物贴图）、`DuelStageView.kt`（全挑战统一「银龙魔典 Boss」）、`Island.kt`（柔光光环 + 底部 `DST_IN` 羽化半身像）及 `MainActivity.kt`（「我的」页 2×3 角色画廊切换）。
+6. **验证结果**（当前环境无 ADB 真机，真机触感、模糊流畅度与外放听感待用户实测）：
+   - `node android/native-assets.mjs && node --test android/tests/domain.test.mjs`：**8/8 PASS**。
+   - `./android/gradlew -p android assembleDebug --no-daemon`：**BUILD SUCCESSFUL**（`versionCode=122`, `versionName=1.2.2`）。
+   - `NativeCheck.java`：`191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
+   - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认无 `INTERNET` 权限。
+   - 本地产物：`android/output/JavaCombat-Android-1.2.2-debug.apk`（`13,676,184` B / **13.04 MB**，SHA-256 `63c5029833527a9e63444f070aa5272dbb44466b960e60a7b31bfa6648e4e038`）。

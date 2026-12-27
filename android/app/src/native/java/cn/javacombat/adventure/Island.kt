@@ -26,6 +26,14 @@ internal class Island(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
+    private val featherPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private val featherGrad = LinearGradient(
+        0f, 0f, 0f, 1f,
+        intArrayOf(Color.WHITE, Color.WHITE, 0x00FFFFFF),
+        floatArrayOf(0f, 0.80f, 1f),
+        Shader.TileMode.CLAMP,
+    )
+    private val featherMatrix = Matrix()
     private val art = Art.getAvatar(context, avatar)
     private val path = Path()
     private val rect = RectF()
@@ -155,11 +163,30 @@ internal class Island(
         c.drawPath(path, brush)
         tone(0xFFFFDA57)
         c.drawCircle(46f, -36f, 4f, brush)
+        // Starlight pedestal ring + softly feathered anime bust above the island
         art?.let {
-            val ratio = minOf(88f / it.width, 93f / it.height)
-            val half = it.width * ratio / 2f
-            rect.set(-half - 4f, 32f - it.height * ratio, half - 4f, 32f)
+            val maxH = 104f
+            val maxW = 104f
+            val ratio = minOf(maxW / it.width, maxH / it.height)
+            val dw = it.width * ratio
+            val dh = it.height * ratio
+            val cx = -4f
+            val bottomY = 30f
+            val topY = bottomY - dh
+            rect.set(cx - dw / 2f, topY, cx + dw / 2f, bottomY)
+
+            // Soft magical halo behind bust
+            tone(if (night) 0x337CB9FF else 0x55FFFFFF)
+            c.drawCircle(cx, topY + dh * 0.48f, dw * 0.44f, brush)
+
+            val lc = c.saveLayer(rect.left - 2f, rect.top - 2f, rect.right + 2f, rect.bottom + 2f, null)
             c.drawBitmap(it, null, rect, bitmapPaint)
+            featherMatrix.setScale(1f, dh)
+            featherMatrix.postTranslate(0f, topY)
+            featherGrad.setLocalMatrix(featherMatrix)
+            featherPaint.shader = featherGrad
+            c.drawRect(rect, featherPaint)
+            c.restoreToCount(lc)
         }
         c.restore()
 

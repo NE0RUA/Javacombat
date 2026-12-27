@@ -25,12 +25,12 @@ android {
         applicationId 'cn.javacombat.adventure'
         minSdk 26
         targetSdk 36
-        versionCode 121
-        versionName '1.2.1'
+        versionCode 122
+        versionName '1.2.2'
     }
 
     androidResources {
-        noCompress += ['png', 'json', 'js']
+        noCompress += ['png', 'json', 'js', 'ogg']
     }
 
     sourceSets.main.java.setSrcDirs(['src/native/java'])
