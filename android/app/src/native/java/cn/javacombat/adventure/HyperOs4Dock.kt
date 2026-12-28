@@ -57,9 +57,15 @@ internal class HyperOs4Dock(
         private set
     private var visAnimator: ValueAnimator? = null
 
-    // Exposed geometry for GlassFrame's optical lens refraction pass
+    // Exposed geometry & live touch bloom for GlassFrame's AGSL optical lens pass
     val indicatorRectLocal = RectF()
     var lensProgress = 0f
+        private set
+    var touchLocalX = -1f
+        private set
+    var touchLocalY = -1f
+        private set
+    var touchBloom = 0f
         private set
     var onVisualChanged: (() -> Unit)? = null
 
@@ -98,7 +104,9 @@ internal class HyperOs4Dock(
     private val pillFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pillRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
+    private var cachedW = 0
     private var cachedH = 0
+    private var cachedDark: Boolean? = null
     private var sheenShader: LinearGradient? = null
     private var rimShader: LinearGradient? = null
     private var pillRimShader: LinearGradient? = null
@@ -148,8 +156,11 @@ internal class HyperOs4Dock(
     private fun slotRight(index: Int): Float = slotLeft(index) + slotWidth()
 
     private fun refreshShaders() {
+        val w = width.coerceAtLeast(1).toFloat()
         val h = height.coerceAtLeast(1).toFloat()
+        cachedW = width
         cachedH = height
+        cachedDark = isDark
         sheenShader = if (isDark) {
             LinearGradient(
                 0f, 0f, 0f, h,
@@ -165,18 +176,19 @@ internal class HyperOs4Dock(
                 Shader.TileMode.CLAMP,
             )
         }
+        // Diagonal dual-cap Fresnel specular rim (HIE v1.3.0, zero drop shadow)
         rimShader = if (isDark) {
             LinearGradient(
-                0f, 0f, 0f, h,
-                intArrayOf(0x64FFFFFF, 0x16FFFFFF, 0x36FFFFFF),
-                floatArrayOf(0f, 0.50f, 1f),
+                0f, 0f, w, h,
+                intArrayOf(0x6AFFFFFF, 0x1AFFFFFF, 0x12FFFFFF, 0x42FFFFFF),
+                floatArrayOf(0f, 0.34f, 0.68f, 1f),
                 Shader.TileMode.CLAMP,
             )
         } else {
             LinearGradient(
-                0f, 0f, 0f, h,
-                intArrayOf(0xDEFFFFFF.toInt(), 0x42FFFFFF, 0x8EB8D8FF.toInt()),
-                floatArrayOf(0f, 0.52f, 1f),
+                0f, 0f, w, h,
+                intArrayOf(0xECFFFFFF.toInt(), 0x52FFFFFF, 0x36FFFFFF, 0x9CB8D8FF.toInt()),
+                floatArrayOf(0f, 0.34f, 0.68f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
@@ -437,6 +449,11 @@ internal class HyperOs4Dock(
                 (cy + halfH).coerceAtMost(clampMax),
             )
             lensProgress = ((pressScale - 1f) / 0.10f).coerceIn(0f, 1f)
+            touchBloom = (if (isPointerDown) 1f else lensProgress).coerceIn(0f, 1f)
+            if (touchBloom <= 0.01f && !isPointerDown) {
+                touchLocalX = -1f
+                touchLocalY = -1f
+            }
             return
         }
         val h = height.toFloat()
@@ -455,6 +472,11 @@ internal class HyperOs4Dock(
             (cy + halfH).coerceAtMost(h - 1f),
         )
         lensProgress = ((pressScale - 1f) / 0.10f).coerceIn(0f, 1f)
+        touchBloom = (if (isPointerDown) 1f else lensProgress).coerceIn(0f, 1f)
+        if (touchBloom <= 0.01f && !isPointerDown) {
+            touchLocalX = -1f
+            touchLocalY = -1f
+        }
     }
 
     private fun applyTabVisuals() {
@@ -514,6 +536,8 @@ internal class HyperOs4Dock(
                 tracker = VelocityTracker.obtain().apply { addMovement(event) }
                 downX = event.x
                 downY = event.y
+                touchLocalX = event.x
+                touchLocalY = event.y
                 val downPos = if (verticalMode) event.y else event.x
                 lastMoveX = downPos
                 lastMoveTime = event.eventTime
@@ -540,6 +564,8 @@ internal class HyperOs4Dock(
 
             MotionEvent.ACTION_MOVE -> {
                 tracker?.addMovement(event)
+                touchLocalX = event.x
+                touchLocalY = event.y
                 val dx = event.x - downX
                 val dy = event.y - downY
                 if (!isDragging && hypot(dx, dy) > touchSlop * 0.45f) {
@@ -648,7 +674,7 @@ internal class HyperOs4Dock(
 
     override fun dispatchDraw(canvas: Canvas) {
         if (width <= 0 || height <= 0) return
-        if (cachedH != height) refreshShaders()
+        if (cachedW != width || cachedH != height || cachedDark != isDark) refreshShaders()
 
         val w = width.toFloat()
         val h = height.toFloat()

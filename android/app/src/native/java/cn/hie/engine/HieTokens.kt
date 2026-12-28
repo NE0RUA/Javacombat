@@ -87,3 +87,20 @@ data class HiePalette(
         fun of(dark: Boolean): HiePalette = if (dark) DARK else LIGHT
     }
 }
+
+/**
+ * Named optical glass material presets unified across Android & Web.
+ * Enforces the `refractionRatio >= 2.0` visibility rule so Liquid Glass refraction stays legible.
+ */
+enum class HieGlassMaterial(
+    val blurDp: Float,
+    val saturation: Float,
+    val refractionRatio: Float,
+    val tintAlphaLight: Float,
+    val tintAlphaDark: Float,
+) {
+    ULTRA_THIN(blurDp = 8.0f, saturation = 1.25f, refractionRatio = 2.5f, tintAlphaLight = 0.36f, tintAlphaDark = 0.28f),
+    REGULAR(blurDp = 16.0f, saturation = 1.44f, refractionRatio = 2.5f, tintAlphaLight = 0.58f, tintAlphaDark = 0.42f),
+    CLEAR_LIQUID(blurDp = 5.5f, saturation = 1.56f, refractionRatio = 2.8f, tintAlphaLight = 0.22f, tintAlphaDark = 0.18f),
+    THICK(blurDp = 24.0f, saturation = 1.32f, refractionRatio = 2.0f, tintAlphaLight = 0.78f, tintAlphaDark = 0.62f),
+}

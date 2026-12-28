@@ -451,7 +451,6 @@ class MainActivity : Activity() {
     private var safe = Rect()
     private var keyboard = 0
     private var dockHiddenByScroll = false
-    private var restoringScrollPosition = false
     private var scrollDyAccum = 0
     private var lastTrackedScrollView: ScrollView? = null
     private var selectedArenaIdx = 0
@@ -473,7 +472,7 @@ class MainActivity : Activity() {
             glassFrame.activeScrollView = sv
             onExtraScroll?.invoke(scrollY)
             glassFrame.invalidateBackdrop()
-            if (restoringScrollPosition) return@setOnScrollChangeListener
+            if (glassFrame.isSuppressingScrollTracking) return@setOnScrollChangeListener
             glassFrame.morphController.onContentScroll(scrollY - oldScrollY)
             if (stack.isNotEmpty() || onboardingView != null || keyboard > safe.bottom) return@setOnScrollChangeListener
             if (useSideDock) {
@@ -988,11 +987,8 @@ class MainActivity : Activity() {
         val y = if (useSplit) 0 else offsets.lastOrNull() ?: 0
         if (y > 0) scroll.let { view ->
             view.post {
-                restoringScrollPosition = true
-                try {
+                glassFrame.withSuppressedScrollTracking {
                     view.scrollTo(0, y)
-                } finally {
-                    restoringScrollPosition = false
                 }
                 activeIsland?.scrollOffsetPx = y
                 glassFrame.invalidateBackdrop()
