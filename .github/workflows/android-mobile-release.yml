@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (e.g. v1.2.6-android)'
+        description: 'Release tag (e.g. v1.3.0-android)'
         required: false
-        default: 'v1.2.6-android'
+        default: 'v1.3.0-android'
       publish_release:
         description: 'Publish as GitHub Prerelease'
         type: boolean

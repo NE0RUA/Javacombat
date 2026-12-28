@@ -607,3 +607,26 @@ npm test                     # 运行全部判题与 API 测试
    - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='126' versionName='1.2.6'`、`targetSdkVersion:'36'`、零 `uses-permission`。
    - 本地产物：`android/output/JavaCombat-Android-1.2.6-debug.apk`（`13,424,851` B / **12.80 MB**，SHA-256 `fc3e21ad81b22aa48e5a680264ad069c9d1ed3ab74e08771cae2c83565446e8a`）。
 
+
+## 2026-12-28 Android 1.3.0（130）
+
+内置独立物理与交互内核 **Hyper-Interaction-Engine (`cn.hie.engine`)** 实现“一镜到底”容器变换与预测性边缘返回，并彻底修复实机反馈的 **浮空岛滚动错位 / 横屏切换闪深色** 与 **编译成功双勾 / 文字截断**（`main` 分支保持 `f8e8f37` 未改动，保留 `cn.javacombat.adventure` 包名与 `interactive_progress` 存档兼容）：
+
+1. **内置 `cn.hie.engine` 一镜到底交互内核（新增 `HiePhysics.kt`、`HieTokens.kt`、`HieOneShotMorph.kt`，接入 `GlassFrame.kt`、`Art.kt`、`MainActivity.kt`）**：
+   - 基于 Apple WWDC23 `spring(duration:bounce:)` 闭式解析阻尼弹簧与 Xiaomi HyperOS 4 Soft-Glass 规范，提供 `ONE_SHOT_EXPAND` / `ONE_SHOT_COLLAPSE` / `LIQUID_LENS` 等预设与 5 轴耦合 `SpringRect`，支持中途打断实时速度接管，空闲 0% CPU。
+   - **容器一镜到底与侧滑返回**：`View.press`、横屏闯关/实训 3D 启动键与 `push` / `pushSplit` / `popWithMorph` 串联源卡片→目标页展开与收拢动画；`GlassFrame` 新增左侧 `34dp` 边缘预测性跟手侧滑返回（智能避让 `LiquidGlassSlider`、`EditText` 及可横滑容器）并跳过变形帧内重录模糊。
+   - **缩略图原地放大 & 引导页退场**：4 处题库/模考/实训图片改为 `pic(img, 0)` 自动传递源卡片给 `ZoomImageDialog`，实现原地放大与弹性回弹；`showOrientationOnboarding()` 关闭时增加景深放大淡出与底层抬升。
+   - **独立开源仓库同步发布**：完整双端 SDK（Android + PC/Web 零依赖 ESM）、共享 `spec/physics-tokens.json`、设计手册与交互演示页已发布至 `NE0RUA/Hyper-Interaction-Engine` (`v1.0.0`)。
+2. **修复首页浮空岛滚动错位与横屏切换闪深色（`Island.kt`、`MainActivity.kt`）**：
+   - 移除 `Island.kt` 滚动视差位移（`parallaxY`），让浮空岛与角色严格锁定在横幅内（保留离屏暂停节能）；增加 `ensureSky()` 懒加载渐变与纯色兜底，防止首帧黑屏闪烁。
+   - 首页（竖屏 `home()` 与横屏 `homeSplit()`）的「主线课程 / 拓展秘境」切换改为原地替换 `unitListHost` + `190ms` Soft-Glass 柔和淡入微滑，不再销毁重建左侧浮空岛，并在 `renderPage()` 同步刷新 `glassFrame.invalidateBackdrop()`。
+3. **编译成功弹窗重绘为 iOS 人脸识别式单绿勾圆圈动画（`MotionUi.kt`、`MainActivity.kt`）**：
+   - 新增 `CelebrationStyle`（`CHECKMARK` / `TROPHY` / `LEVEL_UP`）与零分配 `FaceIdCheckmarkView`（画圆 → `PathMeasure` 单绿勾绘制 → 微弹性光环 + API 30+ `CONFIRM` 触感确认）。
+   - `CelebrationOverlay` 剥离标题前导符号杜绝双勾，`CHECKMARK` 模式隐藏杂色纸屑，标题设置 `maxWidth`、`maxLines = 2`、`includeFontPadding = true` 与充足内边距，下方居中清晰显示 **「编译成功！」**；闯关胜利保留 `TROPHY` 礼花庆典。
+4. **验证结果**（当前 VM 未连接 ADB 真机，真机触控手感、一镜到底帧率、浮空岛与打勾动画视觉效果待用户实测）：
+   - `ruby -ryaml -e 'YAML.load_file(".github/workflows/android-mobile-release.yml")'`：**YAML OK**。
+   - `node android/native-assets.mjs && node --test android/tests/domain.test.mjs`：**8/8 PASS**。
+   - `./android/gradlew -p android assembleDebug --no-daemon`：**BUILD SUCCESSFUL**（`versionCode=130`, `versionName=1.3.0`, 1m 5s；零错误，新增 `cn.hie.engine` / `Island.kt` / `GlassFrame.kt` 零警告）。
+   - `NativeCheck.java`：`191 PNGs decoded ... 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`；`ICU regex check passed (52 patterns verified)`。
+   - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='130' versionName='1.3.0'`、`targetSdkVersion:'36'`、零 `uses-permission`。
+   - 本地产物：`android/output/JavaCombat-Android-1.3.0-debug.apk`（`13,462,397` B / **12.84 MB**，SHA-256 `8ba451575ce22c8a4a5663c30a92db74a44279af1d4132476fd1bb989414884d`）。

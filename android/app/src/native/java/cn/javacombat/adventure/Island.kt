@@ -8,7 +8,8 @@ import kotlin.math.sin
 
 /**
  * Native floating island hero banner with:
- * - Scroll-linked vertical parallax (0.36x)
+ * - Strictly frame-locked hero composition (no scroll drift / misalignment)
+ * - Defensive lazy sky gradient initialization (prevents dark first-frame flash)
  * - Automatic off-screen & background pause culling (0% CPU when scrolled away or paused)
  * - Night mode subtle shooting star & Day mode warm halo
  * - Zero allocations in onDraw()
@@ -38,6 +39,8 @@ internal class Island(
     private val path = Path()
     private val rect = RectF()
     private var sky: LinearGradient? = null
+    private var skyW = -1
+    private var skyH = -1
     private var paused = false
 
     var scrollOffsetPx: Int = 0
@@ -57,14 +60,22 @@ internal class Island(
         }
     }
 
+    private fun ensureSky(w: Int, h: Int) {
+        if (sky == null || skyW != w || skyH != h) {
+            skyW = w
+            skyH = h
+            sky = LinearGradient(
+                0f, 0f, w.toFloat(), h.toFloat(),
+                if (night) intArrayOf(0xFF20365E.toInt(), 0xFF284979.toInt(), 0xFF665791.toInt())
+                else intArrayOf(0xFFE1F5FF.toInt(), 0xFFAEDDFF.toInt(), 0xFF68C2FF.toInt()),
+                null,
+                Shader.TileMode.CLAMP,
+            )
+        }
+    }
+
     override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) {
-        sky = LinearGradient(
-            0f, 0f, w.toFloat(), h.toFloat(),
-            if (night) intArrayOf(0xFF20365E.toInt(), 0xFF284979.toInt(), 0xFF665791.toInt())
-            else intArrayOf(0xFFE1F5FF.toInt(), 0xFFAEDDFF.toInt(), 0xFF68C2FF.toInt()),
-            null,
-            Shader.TileMode.CLAMP,
-        )
+        ensureSky(w, h)
     }
 
     private fun tone(hex: Long) {
@@ -75,14 +86,15 @@ internal class Island(
         super.onDraw(c)
         if (width <= 0 || height <= 0) return
         val t = if (motion) (SystemClock.uptimeMillis() % 48000L) / 1000f else 0f
+        ensureSky(width, height)
+        brush.color = if (night) 0xFF284979.toInt() else 0xFFAEDDFF.toInt()
         brush.shader = sky
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), brush)
         brush.shader = null
 
         c.save()
         val scale = minOf(height / 195f, width / 326f)
-        val parallaxY = scrollOffsetPx * 0.36f
-        c.translate(width * 0.763f, height * 0.60f + parallaxY * 0.4f)
+        c.translate(width * 0.763f, height * 0.60f)
         c.scale(scale, scale)
 
         // Day halo / Night moon
@@ -131,8 +143,8 @@ internal class Island(
             c.drawOval(x - r, y - 0.9f, x + r, y + 0.9f, brush)
         }
 
-        // Floating island body with soft bob + parallax
-        c.translate(0f, sin(1.5708f * t) * 5f + parallaxY * 0.25f)
+        // Floating island body with soft idle bob (strictly frame-locked to banner)
+        c.translate(0f, sin(1.5708f * t) * 4.5f)
         tone(0xFF356688)
         path.rewind()
         path.moveTo(-65f, 31f)

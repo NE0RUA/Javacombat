@@ -360,9 +360,15 @@ internal class AspectImageView(
  * with smooth bidirectional open/close animations.
  */
 internal object ZoomImageDialog {
-    fun show(activity: Activity, bitmap: Bitmap, motion: Boolean = true) {
+    fun show(activity: Activity, bitmap: Bitmap, motion: Boolean = true, sourceView: View? = null) {
         val density = activity.resources.displayMetrics.density
         var closing = false
+
+        val srcRectWindow = if (sourceView != null && motion && sourceView.isAttachedToWindow && sourceView.width > 8 && sourceView.height > 8) {
+            val loc = IntArray(2)
+            sourceView.getLocationInWindow(loc)
+            RectF(loc[0].toFloat(), loc[1].toFloat(), (loc[0] + sourceView.width).toFloat(), (loc[1] + sourceView.height).toFloat())
+        } else null
 
         val dialog = object : Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar) {
             override fun onBackPressed() {
@@ -386,7 +392,7 @@ internal object ZoomImageDialog {
         container.addView(scrim, FrameLayout.LayoutParams(-1, -1))
 
         lateinit var closeAction: (Float) -> Unit
-        val zoomView = ZoomableBitmapView(activity, bitmap) { dismissDragY ->
+        val zoomView = ZoomableBitmapView(activity, bitmap, srcRectWindow) { dismissDragY ->
             closeAction(dismissDragY)
         }
         container.addView(zoomView, FrameLayout.LayoutParams(-1, -1))
@@ -430,25 +436,55 @@ internal object ZoomImageDialog {
             },
         )
 
+        var openAnim: ValueAnimator? = null
         closeAction = { dragY ->
             if (!closing) {
                 closing = true
+                openAnim?.cancel()
                 SoundFx.play(Sfx.MODAL_CLOSE)
                 if (!motion) {
                     dialog.superDismiss()
                 } else {
-                    scrim.animate().alpha(0f).setDuration(190L).setInterpolator(MotionCurves.EASE_EXIT).start()
                     hint.animate().alpha(0f).setDuration(140L).start()
                     closeBtn.animate().alpha(0f).setDuration(140L).start()
-                    zoomView.animate()
-                        .alpha(0f)
-                        .scaleX(0.86f)
-                        .scaleY(0.86f)
-                        .translationY(if (dragY > 0f) dragY + 140f * density else 0f)
-                        .setDuration(195L)
-                        .setInterpolator(MotionCurves.EASE_EXIT)
-                        .withEndAction { dialog.superDismiss() }
-                        .start()
+                    if (srcRectWindow != null) {
+                        val cLoc = IntArray(2)
+                        container.getLocationInWindow(cLoc)
+                        val localSrc = RectF(
+                            srcRectWindow.left - cLoc[0],
+                            srcRectWindow.top - cLoc[1],
+                            srcRectWindow.right - cLoc[0],
+                            srcRectWindow.bottom - cLoc[1],
+                        )
+                        val startRect = zoomView.captureCurrentDisplayRect(dragY)
+                        zoomView.resetForCollapseMorph()
+                        scrim.animate().alpha(0f).setDuration(290L).setInterpolator(cn.hie.engine.HieCurves.EASE_IOS).start()
+                        ValueAnimator.ofFloat(0f, 1f).apply {
+                            duration = 300L
+                            interpolator = cn.hie.engine.HieCurves.EASE_SOFT_GLASS
+                            addUpdateListener { anim ->
+                                val t = anim.animatedValue as Float
+                                zoomView.setExternalMorph(startRect, localSrc, t)
+                            }
+                            addListener(object : android.animation.AnimatorListenerAdapter() {
+                                override fun onAnimationEnd(animation: android.animation.Animator) {
+                                    dialog.superDismiss()
+                                }
+                            })
+                            start()
+                        }
+                    } else {
+                        scrim.animate().alpha(0f).setDuration(190L).setInterpolator(MotionCurves.EASE_EXIT).start()
+                        zoomView.animate()
+                            .alpha(0f)
+                            .scaleX(0.86f)
+                            .scaleY(0.86f)
+                            .translationY(if (dragY > 0f) dragY + 140f * density else 0f)
+                            .setDuration(195L)
+                            .setInterpolator(MotionCurves.EASE_EXIT)
+                            .withEndAction { dialog.superDismiss() }
+                            .start()
+                    }
                 }
             }
         }
@@ -457,23 +493,61 @@ internal object ZoomImageDialog {
         dialog.show()
         SoundFx.play(Sfx.MODAL_OPEN)
         if (motion) {
-            scrim.alpha = 0f
-            scrim.animate().alpha(1f).setDuration(220L).setInterpolator(MotionCurves.EASE_IOS).start()
-            zoomView.alpha = 0f
-            zoomView.scaleX = 0.88f
-            zoomView.scaleY = 0.88f
-            zoomView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(MotionCurves.EASE_IOS).start()
+            if (srcRectWindow != null) {
+                scrim.alpha = 0f
+                hint.alpha = 0f
+                closeBtn.alpha = 0f
+                zoomView.alpha = 1f
+                zoomView.post {
+                    val cLoc = IntArray(2)
+                    container.getLocationInWindow(cLoc)
+                    val localSrc = RectF(
+                        srcRectWindow.left - cLoc[0],
+                        srcRectWindow.top - cLoc[1],
+                        srcRectWindow.right - cLoc[0],
+                        srcRectWindow.bottom - cLoc[1],
+                    )
+                    val fitted = zoomView.computeFittedRect()
+                    zoomView.setExternalMorph(localSrc, fitted, 0f)
+                    scrim.animate().alpha(1f).setDuration(300L).setInterpolator(cn.hie.engine.HieCurves.EASE_IOS).start()
+                    hint.animate().alpha(1f).setStartDelay(100L).setDuration(220L).start()
+                    closeBtn.animate().alpha(1f).setStartDelay(80L).setDuration(220L).start()
+                    openAnim = ValueAnimator.ofFloat(0f, 1f).apply {
+                        duration = 360L
+                        interpolator = cn.hie.engine.HieCurves.EASE_SOFT_GLASS
+                        addUpdateListener { anim ->
+                            val t = anim.animatedValue as Float
+                            if (t >= 1f) zoomView.clearExternalMorph()
+                            else zoomView.setExternalMorph(localSrc, fitted, t)
+                        }
+                        start()
+                    }
+                }
+            } else {
+                scrim.alpha = 0f
+                scrim.animate().alpha(1f).setDuration(220L).setInterpolator(MotionCurves.EASE_IOS).start()
+                zoomView.alpha = 0f
+                zoomView.scaleX = 0.88f
+                zoomView.scaleY = 0.88f
+                zoomView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(MotionCurves.EASE_IOS).start()
+            }
         }
     }
 
     private class ZoomableBitmapView(
         c: Context,
         private val bmp: Bitmap,
+        private val sourceRectWindow: RectF?,
         private val onSwipeDismiss: (Float) -> Unit,
     ) : View(c) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        private val clipPath = Path()
         private val dstRect = RectF()
+        private var morphActive = false
+        private val morphFrom = RectF()
+        private val morphTo = RectF()
+        private var morphT = 0f
         private var scale = 1f
         private var panX = 0f
         private var panY = 0f
@@ -484,10 +558,61 @@ internal object ZoomImageDialog {
         private var animator: ValueAnimator? = null
         private val density = resources.displayMetrics.density
 
+        fun computeFittedRect(): RectF {
+            val out = RectF()
+            if (width <= 0 || height <= 0 || bmp.width <= 0 || bmp.height <= 0) return out
+            val pad = 16f * density
+            val availW = (width - pad * 2).coerceAtLeast(1f)
+            val availH = (height - pad * 6).coerceAtLeast(1f)
+            val ratio = min(availW / bmp.width, availH / bmp.height)
+            val drawW = bmp.width * ratio
+            val drawH = bmp.height * ratio
+            val left = (width - drawW) / 2f
+            val top = (height - drawH) / 2f
+            out.set(left, top, left + drawW, top + drawH)
+            return out
+        }
+
+        fun captureCurrentDisplayRect(extraDragY: Float): RectF {
+            val base = computeFittedRect()
+            val cx = width / 2f
+            val cy = height / 2f
+            return RectF(
+                cx + (base.left - cx) * scale + panX,
+                cy + (base.top - cy) * scale + panY + extraDragY,
+                cx + (base.right - cx) * scale + panX,
+                cy + (base.bottom - cy) * scale + panY + extraDragY,
+            )
+        }
+
+        fun resetForCollapseMorph() {
+            animator?.cancel()
+            translationY = 0f
+            alpha = 1f
+            scale = 1f
+            panX = 0f
+            panY = 0f
+            dragDismissY = 0f
+        }
+
+        fun setExternalMorph(from: RectF, to: RectF, t: Float) {
+            morphActive = true
+            morphFrom.set(from)
+            morphTo.set(to)
+            morphT = t.coerceIn(0f, 1f)
+            invalidate()
+        }
+
+        fun clearExternalMorph() {
+            morphActive = false
+            invalidate()
+        }
+
         private val scaleDetector = ScaleGestureDetector(
             c,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    if (morphActive) return false
                     val next = (scale * detector.scaleFactor).coerceIn(1f, 5f)
                     if (next != scale) {
                         val factor = next / scale
@@ -506,6 +631,7 @@ internal object ZoomImageDialog {
             c,
             object : GestureDetector.SimpleOnGestureListener() {
                 override fun onDoubleTap(e: MotionEvent): Boolean {
+                    if (morphActive) return false
                     val target = if (scale > 1.25f) 1f else 2.5f
                     animateTo(
                         target,
@@ -550,6 +676,7 @@ internal object ZoomImageDialog {
         }
 
         override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (morphActive) return true
             scaleDetector.onTouchEvent(event)
             gestureDetector.onTouchEvent(event)
             when (event.actionMasked) {
@@ -571,18 +698,27 @@ internal object ZoomImageDialog {
                             val dy = (event.rawY - downY).coerceAtLeast(0f)
                             dragDismissY = dy
                             translationY = dy
-                            alpha = (1f - dy / (480f * density)).coerceIn(0.35f, 1f)
+                            if (sourceRectWindow == null) {
+                                alpha = (1f - dy / (480f * density)).coerceIn(0.35f, 1f)
+                            } else {
+                                val s = (1f - dy / (950f * density)).coerceIn(0.76f, 1f)
+                                scaleX = s
+                                scaleY = s
+                            }
                         }
                     }
                     lastX = event.x
                     lastY = event.y
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (scale <= 1.02f && dragDismissY > 110f * density) {
+                    if (scale <= 1.02f && dragDismissY > 100f * density) {
+                        scaleX = 1f
+                        scaleY = 1f
                         onSwipeDismiss(dragDismissY)
                     } else if (dragDismissY > 0f) {
                         dragDismissY = 0f
-                        animate().translationY(0f).alpha(1f).setDuration(200L).setInterpolator(MotionCurves.EASE_SPRING).start()
+                        animate().translationY(0f).scaleX(1f).scaleY(1f).alpha(1f)
+                            .setDuration(240L).setInterpolator(MotionCurves.EASE_SPRING).start()
                     }
                 }
             }
@@ -591,16 +727,33 @@ internal object ZoomImageDialog {
 
         override fun onDraw(c: Canvas) {
             if (width <= 0 || height <= 0 || bmp.width <= 0 || bmp.height <= 0) return
-            val pad = 16f * density
-            val availW = (width - pad * 2).coerceAtLeast(1f)
-            val availH = (height - pad * 6).coerceAtLeast(1f)
-            val ratio = min(availW / bmp.width, availH / bmp.height)
-            val drawW = bmp.width * ratio
-            val drawH = bmp.height * ratio
-            val left = (width - drawW) / 2f
-            val top = (height - drawH) / 2f
-            dstRect.set(left, top, left + drawW, top + drawH)
+            if (morphActive) {
+                val l = morphFrom.left + (morphTo.left - morphFrom.left) * morphT
+                val t = morphFrom.top + (morphTo.top - morphFrom.top) * morphT
+                val r = morphFrom.right + (morphTo.right - morphFrom.right) * morphT
+                val b = morphFrom.bottom + (morphTo.bottom - morphFrom.bottom) * morphT
+                dstRect.set(l, t, r, b)
+                val rad = 14f * density
+                val cardPad = 6f * density
+                c.drawRoundRect(
+                    dstRect.left - cardPad,
+                    dstRect.top - cardPad,
+                    dstRect.right + cardPad,
+                    dstRect.bottom + cardPad,
+                    rad,
+                    rad,
+                    cardPaint,
+                )
+                clipPath.reset()
+                clipPath.addRoundRect(dstRect, rad * 0.7f, rad * 0.7f, Path.Direction.CW)
+                val sc = c.save()
+                c.clipPath(clipPath)
+                c.drawBitmap(bmp, null, dstRect, paint)
+                c.restoreToCount(sc)
+                return
+            }
 
+            dstRect.set(computeFittedRect())
             c.save()
             c.translate(panX, panY)
             c.scale(scale, scale, width / 2f, height / 2f)

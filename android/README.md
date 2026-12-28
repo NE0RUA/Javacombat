@@ -1,9 +1,13 @@
-# JavaCombat Android 1.2.6
+# JavaCombat Android 1.3.0
 
-包名 `cn.javacombat.adventure`，`versionCode 126`。使用原有调试签名覆盖安装 `1.1.3` / `1.2.0` / `1.2.1` / `1.2.2` / `1.2.3` / `1.2.4` / `1.2.5` 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
+包名 `cn.javacombat.adventure`，`versionCode 130`。使用原有调试签名覆盖安装 `1.1.3` / `1.2.0` ~ `1.2.6` 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
 
-## 核心特性（对齐 `main` v1.1 + 1.2.6 折叠屏双栏与 ICU 修复）
+## 核心特性（对齐 `main` v1.1 + 1.3.0 内置 HIE 一镜到底引擎与体验精修）
 
+0. **内置 Hyper-Interaction-Engine (`cn.hie.engine`) 一镜到底动效引擎 & 体验修复**：
+   - 全新独立物理与交互内核（`HiePhysics.kt`、`HieTokens.kt`、`HieOneShotMorph.kt`），采用 Apple WWDC 闭式解析阻尼弹簧 `(duration, bounce)` 与小米 HyperOS 4 Soft-Glass 规范，支持卡片→页面容器一镜到底展开与返回收拢、左侧边缘预测性跟手侧滑返回（速度接管）、原卷/实训截图从缩略图原地放大与弹回、引导页景深淡出。
+   - **修复首页浮空岛滚动错位与横屏切换闪深色**：移除滚动视差漂移并增加 `Island` 渐变兜底保护；课程地图「主线课程 / 拓展秘境」切换改为原地平滑过渡，不再重建左侧浮空岛。
+   - **编译成功弹窗重绘为 iOS 人脸识别式单绿勾圆圈动画**：消除双勾与文字截断，采用 `PathMeasure` 分阶段画圆+画勾+微弹性光环与触觉确认，下方居中显示「编译成功！」。
 1. **Android ICU 正则闪退根治与永久校验**（`ThemeTokens.kt`、`NativeCheck.java`）：
    - 修复 `ErrorTranslator` 规则中未转义 `}` 在 Android ICU 下触发的 `PatternSyntaxException`（导致 `ExceptionInInitializerError` / `NoClassDefFoundError`），并将 `JavaSyntax.TOKEN_RE` 中括号字符类转义为 `[\{\}()\[\];]`。
    - 全部 43 条诊断正则接入 `safeRegex()` 安全封装，并在 `NativeCheck.java` 新增静态 ICU 正则合规扫描，防止未来再次回归。

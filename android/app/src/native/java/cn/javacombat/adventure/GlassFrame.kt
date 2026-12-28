@@ -3,21 +3,30 @@ package cn.javacombat.adventure
 import android.content.Context
 import android.graphics.*
 import android.os.Build
+import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ScrollView
+import cn.hie.engine.HieOneShotMorphController
+import kotlin.math.abs
 
 /**
- * Hardware-accelerated progressive Gaussian blur host (Android 12+ / API 31+):
- * 1. Dual-tier progressive blur (5.5dp soft + 14dp deep) on BOTH top & bottom viewport edges,
- *    with 0.5x downsampling and single hierarchy capture per dirty frame into RenderNodes.
- * 2. Top blur expands smoothly with scrollY so the Home header stays razor-sharp at scroll 0.
- * 3. Bottom blur melts scrolling cards softly behind and beneath the floating HyperOS 4 dock.
- * 4. Floating dock uses live frosted RenderNode blur + on-demand optical lens pass, ZERO drop shadows.
+ * Hardware-accelerated progressive Gaussian blur host (Android 12+ / API 31+)
+ * combined with HIE One-Shot ("一镜到底") Container-Transform & Predictive Edge Swipe-Back:
+ * 1. Dual-tier progressive blur (10dp soft + 22dp deep) on BOTH top & bottom viewport edges.
+ * 2. Top blur expands smoothly with scrollY; bottom blur shrinks seamlessly with dock auto-hide.
+ * 3. Floating dock uses live frosted RenderNode blur + cached optical lens pass, ZERO drop shadows.
+ * 4. Delegates active card->page / page->card morphs & edge-back drags to [morphController].
  */
 internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     var safeTop = 0
     var safeBottom = 0
+    var motionEnabled = true
     var effectsEnabled = true
         set(value) {
             if (field != value) {
@@ -48,6 +57,117 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     var dockView: HyperOs4Dock? = null
     var transitionLayer: View? = null
     var overlayLayer: View? = null
+
+    var canEdgeBack: () -> Boolean = { false }
+    var onCommitEdgeBack: ((RectF, Float, Float, Float) -> Unit)? = null
+
+    val morphController = HieOneShotMorphController(this).also {
+        it.onSettle = {
+            backdropDirty = true
+            invalidate()
+        }
+    }
+
+    private val touchSlop = ViewConfiguration.get(ctx).scaledTouchSlop
+    private val edgeZonePx = 34f * ctx.resources.displayMetrics.density
+    private var edgeArmed = false
+    private var edgeDragging = false
+    private var edgeDownX = 0f
+    private var edgeDownY = 0f
+    private var edgeTracker: VelocityTracker? = null
+
+    private fun hasHorizontalClaimant(v: View?, x: Float, y: Float): Boolean {
+        if (v == null || v.visibility != View.VISIBLE) return false
+        if (v is LiquidGlassSlider || v is EditText) return true
+        if (v is HorizontalScrollView && (v.canScrollHorizontally(-1) || v.canScrollHorizontally(1))) return true
+        if (v is ViewGroup) {
+            val sx = x + v.scrollX
+            val sy = y + v.scrollY
+            for (i in v.childCount - 1 downTo 0) {
+                val c = v.getChildAt(i)
+                if (c.visibility == View.VISIBLE &&
+                    sx >= c.left && sx <= c.right &&
+                    sy >= c.top && sy <= c.bottom
+                ) {
+                    if (hasHorizontalClaimant(c, sx - c.left, sy - c.top)) return true
+                }
+            }
+        }
+        return false
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (!motionEnabled || !canEdgeBack() || morphController.isActive) {
+            edgeArmed = false
+            return super.onInterceptTouchEvent(ev)
+        }
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                edgeDragging = false
+                edgeDownX = ev.x
+                edgeDownY = ev.y
+                edgeArmed = ev.x <= edgeZonePx && !hasHorizontalClaimant(pageHost, ev.x, ev.y)
+                if (edgeArmed) {
+                    edgeTracker?.recycle()
+                    edgeTracker = VelocityTracker.obtain().also { it.addMovement(ev) }
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (edgeArmed && !edgeDragging) {
+                    edgeTracker?.addMovement(ev)
+                    val dx = ev.x - edgeDownX
+                    val dy = ev.y - edgeDownY
+                    if (dx > touchSlop * 1.4f && dx > abs(dy) * 1.6f) {
+                        edgeDragging = true
+                        morphController.beginEdgeDrag(darkTheme)
+                        morphController.updateEdgeDrag(dx, dy)
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        return true
+                    } else if (abs(dy) > touchSlop * 1.4f || dx < -touchSlop) {
+                        edgeArmed = false
+                    }
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                edgeArmed = false
+                edgeDragging = false
+                edgeTracker?.recycle()
+                edgeTracker = null
+            }
+        }
+        return super.onInterceptTouchEvent(ev)
+    }
+
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (!edgeDragging) return super.onTouchEvent(ev)
+        edgeTracker?.addMovement(ev)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                morphController.updateEdgeDrag(ev.x - edgeDownX, ev.y - edgeDownY)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val tracker = edgeTracker
+                tracker?.computeCurrentVelocity(1000)
+                val vx = tracker?.xVelocity ?: 0f
+                val vy = tracker?.yVelocity ?: 0f
+                edgeTracker?.recycle()
+                edgeTracker = null
+                edgeArmed = false
+                edgeDragging = false
+                morphController.finishEdgeDrag(vx, vy) { rect, rad, vxx, vyy ->
+                    onCommitEdgeBack?.invoke(rect, rad, vxx, vyy)
+                }
+            }
+        }
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        morphController.cancelAndRecycle()
+        edgeTracker?.recycle()
+        edgeTracker = null
+        super.onDetachedFromWindow()
+    }
 
     private val hostLayoutListener = OnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
         if (l != ol || t != ot || r != or || b != ob) {
@@ -233,6 +353,18 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
 
         if (host == null) {
             super.dispatchDraw(canvas)
+            return
+        }
+
+        // Fast-path during HIE One-Shot ("一镜到底") morph or predictive edge swipe-back
+        if (morphController.isActive) {
+            morphController.drawFrame(canvas, host, { c, v -> drawChild(c, v, drawingTime) }, background)
+            if (dock != null && dock.visibility == View.VISIBLE && dock.alpha > 0.01f) {
+                drawChild(canvas, dock, drawingTime)
+            }
+            overlayLayer?.let { ol ->
+                if (ol.visibility == View.VISIBLE) drawChild(canvas, ol, drawingTime)
+            }
             return
         }
 

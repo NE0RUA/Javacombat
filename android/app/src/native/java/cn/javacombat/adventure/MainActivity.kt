@@ -14,6 +14,7 @@ import android.view.*
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.compose.runtime.*
+import cn.hie.engine.*
 import org.json.*
 import java.text.Normalizer
 import java.text.SimpleDateFormat
@@ -137,13 +138,49 @@ class MainActivity : Activity() {
         if (stroke != 0) setStroke(dp(1), stroke)
     }
 
+    private var pendingMorphOrigin: HieMorphOrigin? = null
+    private var pendingExpandOrigin: HieMorphOrigin? = null
+    private var pendingExpandBackdrop: Bitmap? = null
+
+    private fun markMorphOrigin(view: View?, radiusDp: Float = HiePalette.CARD_RADIUS_DP, fill: Int = panel) {
+        pendingMorphOrigin?.recycle()
+        pendingMorphOrigin = if (motion && view != null && ::glassFrame.isInitialized) {
+            HieMorphOrigin.capture(view, glassFrame, radiusDp, fill)
+        } else null
+    }
+
+    private fun captureScreenBitmap(scaleFactor: Float): Bitmap? {
+        if (!::pageHost.isInitialized || !::glassFrame.isInitialized) return null
+        val w = pageHost.width
+        val h = pageHost.height
+        if (w <= 0 || h <= 0) return null
+        return runCatching {
+            val bw = (w * scaleFactor).toInt().coerceAtLeast(1)
+            val bh = (h * scaleFactor).toInt().coerceAtLeast(1)
+            Bitmap.createBitmap(bw, bh, Bitmap.Config.RGB_565).also { bmp ->
+                val c = Canvas(bmp)
+                c.scale(scaleFactor, scaleFactor)
+                glassFrame.background?.draw(c)
+                pageHost.draw(c)
+            }
+        }.getOrNull()
+    }
+
     internal fun View.press(fill: Int, r: Int = 22, border: Int = 0, fn: () -> Unit) {
         background = RippleDrawable(ColorStateList.valueOf(0x304578DC), shape(fill, r, border), null)
         attachPressSpring { motion }
         setOnClickListener {
             if (hapticOn) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             SoundFx.play(Sfx.CLICK, 0.8f)
-            fn()
+            markMorphOrigin(this, r.toFloat(), if (fill != 0) fill else panel)
+            try {
+                fn()
+            } finally {
+                pendingMorphOrigin?.let {
+                    it.recycle()
+                    pendingMorphOrigin = null
+                }
+            }
         }
     }
 
@@ -260,7 +297,7 @@ class MainActivity : Activity() {
                 attachPressSpring { motion }
                 setOnClickListener {
                     if (hapticOn) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    if (fn != null) fn() else ZoomImageDialog.show(this@MainActivity, bmp, motion)
+                    if (fn != null) fn() else ZoomImageDialog.show(this@MainActivity, bmp, motion, sourceView = this)
                 }
             }
             card.addView(AspectImageView(this@MainActivity, bmp), FrameLayout.LayoutParams(F, W))
@@ -291,9 +328,9 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun zoom(img: String) {
+    private fun zoom(img: String, sourceView: View? = null) {
         val bmp = Art.get(this, img)
-        if (bmp != null) ZoomImageDialog.show(this, bmp, motion) else toast("图片加载失败：$img", ToastKind.ERROR)
+        if (bmp != null) ZoomImageDialog.show(this, bmp, motion, sourceView = sourceView) else toast("图片加载失败：$img", ToastKind.ERROR)
     }
 
     // Orientation & responsive layout state
@@ -328,11 +365,28 @@ class MainActivity : Activity() {
         ) { chosen ->
             user.put("orientationMode", chosen)
             saveNow()
-            onboardingView?.let { overlayRoot.removeView(it) }
+            val removing = onboardingView
             onboardingView = null
-            applyOrientationPreference()
-            insets()
-            refresh(fade = true)
+            if (motion && removing != null && ::pageHost.isInitialized) {
+                pageHost.animate().cancel()
+                pageHost.scaleX = 0.95f
+                pageHost.scaleY = 0.95f
+                pageHost.animate().scaleX(1f).scaleY(1f).setDuration(320L).setInterpolator(HieCurves.EASE_SOFT_GLASS).start()
+                removing.animate().cancel()
+                removing.animate().scaleX(1.07f).scaleY(1.07f).alpha(0f).setDuration(280L)
+                    .setInterpolator(HieCurves.EASE_SOFT_GLASS)
+                    .withEndAction {
+                        overlayRoot.removeView(removing)
+                        applyOrientationPreference()
+                        insets()
+                        refresh(fade = false)
+                    }.start()
+            } else {
+                removing?.let { overlayRoot.removeView(it) }
+                applyOrientationPreference()
+                insets()
+                refresh(fade = false)
+            }
         }
         view.applySafeInsets(safe.left, safe.top, safe.right, safe.bottom)
         onboardingView = view
@@ -373,6 +427,7 @@ class MainActivity : Activity() {
         val portrait: Column.() -> Unit,
         val split: ((Column, Column) -> Unit)? = null,
         val leftWeight: Float = 0.44f,
+        val morphOrigin: HieMorphOrigin? = null,
     )
 
     private var version by mutableIntStateOf(0)
@@ -485,10 +540,23 @@ class MainActivity : Activity() {
         flush?.invoke(); flush = null
         if (::scroll.isInitialized && offsets.isNotEmpty()) offsets[stack.size.coerceAtMost(offsets.lastIndex)] = scroll.scrollY
         prevDepth = stack.size
-        pendingTransitionKind = 1
         curContextKey = contextKey
-        captureAndAnimateOut(1)
-        stack.add(StackEntry(portrait = page))
+        val origin = pendingMorphOrigin
+        pendingMorphOrigin = null
+        if (motion && origin != null && ::glassFrame.isInitialized) {
+            val backdrop = captureScreenBitmap(0.72f)
+            pendingExpandOrigin?.recycle()
+            pendingExpandBackdrop?.let { if (!it.isRecycled) it.recycle() }
+            pendingTransitionKind = 5
+            pendingExpandOrigin = origin
+            pendingExpandBackdrop = backdrop
+            stack.add(StackEntry(portrait = page, morphOrigin = origin))
+        } else {
+            origin?.recycle()
+            pendingTransitionKind = 1
+            captureAndAnimateOut(1)
+            stack.add(StackEntry(portrait = page))
+        }
         offsets.add(0)
         version++
     }
@@ -497,10 +565,23 @@ class MainActivity : Activity() {
         flush?.invoke(); flush = null
         if (::scroll.isInitialized && offsets.isNotEmpty()) offsets[stack.size.coerceAtMost(offsets.lastIndex)] = scroll.scrollY
         prevDepth = stack.size
-        pendingTransitionKind = 1
         curContextKey = contextKey
-        captureAndAnimateOut(1)
-        stack.add(StackEntry(portrait = portrait, split = split, leftWeight = leftWeight))
+        val origin = pendingMorphOrigin
+        pendingMorphOrigin = null
+        if (motion && origin != null && ::glassFrame.isInitialized) {
+            val backdrop = captureScreenBitmap(0.72f)
+            pendingExpandOrigin?.recycle()
+            pendingExpandBackdrop?.let { if (!it.isRecycled) it.recycle() }
+            pendingTransitionKind = 5
+            pendingExpandOrigin = origin
+            pendingExpandBackdrop = backdrop
+            stack.add(StackEntry(portrait = portrait, split = split, leftWeight = leftWeight, morphOrigin = origin))
+        } else {
+            origin?.recycle()
+            pendingTransitionKind = 1
+            captureAndAnimateOut(1)
+            stack.add(StackEntry(portrait = portrait, split = split, leftWeight = leftWeight))
+        }
         offsets.add(0)
         version++
     }
@@ -510,16 +591,51 @@ class MainActivity : Activity() {
         flush?.invoke(); flush = null
         prevTab = tab
         prevDepth = stack.size
+        if (::glassFrame.isInitialized) glassFrame.morphController.cancelAndRecycle()
+        pendingExpandOrigin?.recycle()
+        pendingExpandOrigin = null
+        pendingExpandBackdrop?.let { if (!it.isRecycled) it.recycle() }
+        pendingExpandBackdrop = null
         if (next != tab || stack.isNotEmpty()) {
             pendingTransitionKind = if (next != tab) 3 else 2
             tab = next
             captureAndAnimateOut(pendingTransitionKind)
         }
         curContextKey = when (tab) { 0 -> "home"; 1 -> "arena"; 2 -> "forge"; 3 -> "grimoire"; else -> "profile" }
+        stack.forEach { it.morphOrigin?.recycle() }
         stack.clear()
         offsets.clear()
         offsets.add(0)
         if (::hyperDock.isInitialized) hyperDock.setSelectedTab(tab, animate = motion)
+        version++
+    }
+
+    private fun popWithMorph(startRect: RectF? = null, startRadius: Float = 0f, vx: Float = 0f, vy: Float = 0f) {
+        if (stack.isEmpty()) return
+        prevDepth = stack.size
+        val popped = stack.removeAt(stack.lastIndex)
+        if (offsets.size > 1) offsets.removeAt(offsets.lastIndex)
+        if (stack.isEmpty()) {
+            curContextKey = when (tab) { 0 -> "home"; 1 -> "arena"; 2 -> "forge"; 3 -> "grimoire"; else -> "profile" }
+        }
+        val origin = popped.morphOrigin
+        if (motion && origin != null && ::glassFrame.isInitialized) {
+            val outgoing = captureScreenBitmap(0.75f)
+            pendingTransitionKind = 6
+            glassFrame.morphController.startCollapse(
+                origin = origin,
+                outgoingPage = outgoing,
+                startRect = startRect,
+                startRadius = startRadius,
+                initVx = vx,
+                initVy = vy,
+                dark = dark,
+            ) { origin.recycle() }
+        } else {
+            origin?.recycle()
+            pendingTransitionKind = 2
+            captureAndAnimateOut(2)
+        }
         version++
     }
 
@@ -536,15 +652,7 @@ class MainActivity : Activity() {
             return
         }
         if (stack.isNotEmpty()) {
-            prevDepth = stack.size
-            pendingTransitionKind = 2
-            captureAndAnimateOut(2)
-            stack.removeAt(stack.lastIndex)
-            if (offsets.size > 1) offsets.removeAt(offsets.lastIndex)
-            if (stack.isEmpty()) {
-                curContextKey = when (tab) { 0 -> "home"; 1 -> "arena"; 2 -> "forge"; 3 -> "grimoire"; else -> "profile" }
-            }
-            version++
+            popWithMorph()
         } else if (tab != 0) {
             select(0)
         } else {
@@ -669,6 +777,8 @@ class MainActivity : Activity() {
         glassFrame.transitionLayer = transitionLayer
         glassFrame.dockView = hyperDock
         glassFrame.overlayLayer = overlayRoot
+        glassFrame.canEdgeBack = { stack.isNotEmpty() && onboardingView == null }
+        glassFrame.onCommitEdgeBack = { rect, rad, vx, vy -> popWithMorph(rect, rad, vx, vy) }
         glassFrame.addView(pageHost, FrameLayout.LayoutParams(F, F))
         glassFrame.addView(transitionLayer, FrameLayout.LayoutParams(F, F))
         glassFrame.addView(hyperDock, FrameLayout.LayoutParams(F, dp(62), Gravity.BOTTOM))
@@ -715,6 +825,7 @@ class MainActivity : Activity() {
 
         glassFrame.darkTheme = isDark
         glassFrame.effectsEnabled = effects
+        glassFrame.motionEnabled = motion
         if (lastBgDark != isDark) {
             lastBgDark = isDark
             glassFrame.background = GradientDrawable(
@@ -783,7 +894,7 @@ class MainActivity : Activity() {
             panes.addView(rightScroll, LinearLayout.LayoutParams(0, F, 1f - lw))
             splitRoot.addView(panes, LinearLayout.LayoutParams(F, 0, 1f))
             if (usePushedSplit) {
-                topEntry.split?.invoke(leftCol, rightCol)
+                topEntry.split.invoke(leftCol, rightCol)
             } else {
                 when (tab) {
                     0 -> homeSplit(leftCol, rightCol)
@@ -832,7 +943,20 @@ class MainActivity : Activity() {
         val kind = pendingTransitionKind
         pendingTransitionKind = 0
         val animTarget = if (useSplit) rootView else body
-        if (motion && y == 0 && kind != 0) {
+        if (kind == 5) {
+            val o = pendingExpandOrigin
+            pendingExpandOrigin = null
+            val b = pendingExpandBackdrop
+            pendingExpandBackdrop = null
+            if (o != null && motion) {
+                glassFrame.morphController.startExpand(o, b, isDark)
+            } else {
+                o?.recycle()
+                b?.let { if (!it.isRecycled) it.recycle() }
+            }
+        } else if (kind == 6) {
+            // One-shot collapse draws outgoing page over revealed destination page; keep destination steady.
+        } else if (motion && y == 0 && kind != 0) {
             animTarget.alpha = 0.25f
             when (kind) {
                 1 -> {
@@ -856,6 +980,7 @@ class MainActivity : Activity() {
         }
         prevTab = tab
         prevDepth = stack.size
+        glassFrame.invalidateBackdrop()
         glassFrame.post { glassFrame.invalidateBackdrop() }
         return rootView
     }
@@ -911,7 +1036,9 @@ class MainActivity : Activity() {
     // ==================== TAB 0: 学习 (HOME / UNIT / LESSON / TUTORIAL) ====================
 
     private fun Column.home() {
-        val banner = FrameLayout(this@MainActivity)
+        val banner = FrameLayout(this@MainActivity).apply {
+            setBackgroundColor(if (dark) 0xFF284979.toInt() else 0xFFD9F0FF.toInt())
+        }
         addView(banner, F, dp(if (isLandscape) 186 else 272))
         val isl = Island(context, dark, motion, avatar, onTick = {
             if (::scroll.isInitialized && scroll.scrollY > 0 && effects) glassFrame.invalidateBackdrop()
@@ -977,53 +1104,80 @@ class MainActivity : Activity() {
                 label("学习地图", 22, ink, true, flex = true)
                 label("入门学院 ›", 14, blue, true) { tutorial() }
             }
+            val segTabs = ArrayList<TextView>(2)
+            val unitListHost = LinearLayout(context).apply { orientation = 1 }
+            fun renderHomeUnits(animate: Boolean) {
+                segTabs.forEachIndexed { idx, tv ->
+                    val on = (idx == 1) == extra
+                    tv.setTextColor(if (on) Color.WHITE else sub)
+                    tv.background = shape(if (on) accent else 0, 99)
+                }
+                unitListHost.removeAllViews()
+                val visibleUnits = courses.filter { it.optBoolean("isExtension") == extra }
+                unitListHost.grid2(visibleUnits, gapDp = 10) { _, u ->
+                    val cards = u.arr("cards").objects()
+                    val unitIconBmp = Art.getUnitArt(context, u.optInt("id"))
+                    group(true, true, 11, 14, { unit(u) }) {
+                        if (unitIconBmp != null) {
+                            addView(
+                                AvatarBadgeView(
+                                    context = context,
+                                    bmp = unitIconBmp,
+                                    bgColor = tint,
+                                    ringColor = palette.panelBorder,
+                                    ringWidthDp = 1.0f,
+                                    cornerRadiusDp = 14f,
+                                ),
+                                dp(48),
+                                dp(48),
+                            )
+                        } else {
+                            addView(Glyph(context, 0, blue).apply {
+                                background = shape(tint, 16); setPadding(dp(11), dp(11), dp(11), dp(11))
+                            }, dp(48), dp(48))
+                        }
+                        val details = LinearLayout(context).apply { orientation = 1; setPadding(dp(14), 0, 0, 0) }
+                        addView(details, LinearLayout.LayoutParams(0, W, 1f))
+                        val done = cards.count { user.obj("read").optBoolean(it.getString("id")) }
+                        details.label("UNIT ${u.optInt("id").toString().padStart(2, '0')}  ·  $done / ${cards.size} 节", 11, sub, true)
+                        details.label(u.getString("title"), 16, ink, true, 3)
+                        val pct = if (cards.isEmpty()) 0 else (done * 100 / cards.size)
+                        val bar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                            max = 100
+                            setProgress(pct)
+                            progressTintList = ColorStateList.valueOf(palette.emerald)
+                            progressBackgroundTintList = ColorStateList.valueOf(tint)
+                        }
+                        details.addView(bar, LinearLayout.LayoutParams(F, dp(6)).apply { topMargin = dp(6) })
+                        label(" ›", 22, blue, true)
+                    }
+                }
+                if (animate) {
+                    if (motion) {
+                        unitListHost.animate().cancel()
+                        unitListHost.alpha = 0.35f
+                        unitListHost.translationY = dp(8).toFloat()
+                        unitListHost.animate().alpha(1f).translationY(0f).setDuration(190L)
+                            .setInterpolator(HieCurves.EASE_SOFT_GLASS).start()
+                    }
+                    glassFrame.invalidateBackdrop()
+                }
+            }
             group(true, true, 4, 4) {
                 listOf("主线课程", "拓展秘境").forEachIndexed { i, t ->
                     val on = (i == 1) == extra
-                    label(t, 14, if (on) Color.WHITE else sub, true, flex = true, fill = if (on) accent else 0) {
-                        if (extra != (i == 1)) { extra = i == 1; refresh() }
+                    val tabView = label(t, 14, if (on) Color.WHITE else sub, true, flex = true, fill = if (on) accent else 0) {
+                        if (extra != (i == 1)) {
+                            extra = i == 1
+                            SoundFx.play(Sfx.TICK, 0.7f)
+                            renderHomeUnits(animate = true)
+                        }
                     }
+                    segTabs.add(tabView)
                 }
             }
-            val visibleUnits = courses.filter { it.optBoolean("isExtension") == extra }
-            grid2(visibleUnits, gapDp = 10) { _, u ->
-                val cards = u.arr("cards").objects()
-                val unitIconBmp = Art.getUnitArt(context, u.optInt("id"))
-                group(true, true, 11, 14, { unit(u) }) {
-                    if (unitIconBmp != null) {
-                        addView(
-                            AvatarBadgeView(
-                                context = context,
-                                bmp = unitIconBmp,
-                                bgColor = tint,
-                                ringColor = palette.panelBorder,
-                                ringWidthDp = 1.0f,
-                                cornerRadiusDp = 14f,
-                            ),
-                            dp(48),
-                            dp(48),
-                        )
-                    } else {
-                        addView(Glyph(context, 0, blue).apply {
-                            background = shape(tint, 16); setPadding(dp(11), dp(11), dp(11), dp(11))
-                        }, dp(48), dp(48))
-                    }
-                    val details = LinearLayout(context).apply { orientation = 1; setPadding(dp(14), 0, 0, 0) }
-                    addView(details, LinearLayout.LayoutParams(0, W, 1f))
-                    val done = cards.count { user.obj("read").optBoolean(it.getString("id")) }
-                    details.label("UNIT ${u.optInt("id").toString().padStart(2, '0')}  ·  $done / ${cards.size} 节", 11, sub, true)
-                    details.label(u.getString("title"), 16, ink, true, 3)
-                    val pct = if (cards.isEmpty()) 0 else (done * 100 / cards.size)
-                    val bar = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
-                        max = 100
-                        setProgress(pct)
-                        progressTintList = ColorStateList.valueOf(palette.emerald)
-                        progressBackgroundTintList = ColorStateList.valueOf(tint)
-                    }
-                    details.addView(bar, LinearLayout.LayoutParams(F, dp(6)).apply { topMargin = dp(6) })
-                    label(" ›", 22, blue, true)
-                }
-            }
+            addView(unitListHost, LinearLayout.LayoutParams(F, W))
+            renderHomeUnits(animate = false)
         }
     }
 
@@ -1071,7 +1225,7 @@ class MainActivity : Activity() {
         val ctx = this@MainActivity
         // Left Pane: Framed Hero Card + 2x2 Bento Stats + Tutorial Entry
         val banner = FrameLayout(ctx).apply {
-            background = shape(tint, 22, palette.panelBorder)
+            background = shape(if (dark) 0xFF284979.toInt() else 0xFFD9F0FF.toInt(), 22, palette.panelBorder)
             clipToOutline = true
         }
         val isl = Island(ctx, dark, motion, avatar, onTick = {
@@ -1160,7 +1314,32 @@ class MainActivity : Activity() {
         }
         left.tile("🚀 8 步零基础启蒙学院", "单词闪卡、拼装工坊与循环实验") { tutorial() }
 
-        // Right Pane: Header + Segmented Pill + Single-Column Unit Cards
+        // Right Pane: Header + Segmented Pill + In-Place Unit List (never tears down left Island)
+        val segTabs = ArrayList<TextView>(2)
+        val unitListHost = LinearLayout(ctx).apply { orientation = 1 }
+        fun renderUnitList(animate: Boolean) {
+            segTabs.forEachIndexed { idx, tv ->
+                val on = (idx == 1) == extra
+                tv.setTextColor(if (on) Color.WHITE else sub)
+                tv.background = shape(if (on) accent else 0, 99)
+            }
+            unitListHost.removeAllViews()
+            val visibleUnits = courses.filter { it.optBoolean("isExtension") == extra }
+            visibleUnits.forEach { u -> unitListHost.renderUnitCard(u) }
+            if (animate) {
+                if (::scroll.isInitialized) scroll.smoothScrollTo(0, 0)
+                SoundFx.play(Sfx.TICK, 0.7f)
+                if (hapticOn) unitListHost.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                if (motion) {
+                    unitListHost.animate().cancel()
+                    unitListHost.alpha = 0.35f
+                    unitListHost.translationY = dp(8).toFloat()
+                    unitListHost.animate().alpha(1f).translationY(0f).setDuration(190L)
+                        .setInterpolator(HieCurves.EASE_SOFT_GLASS).start()
+                }
+                glassFrame.invalidateBackdrop()
+            }
+        }
         right.group(true, gap = 0) {
             label("学习地图", 21, ink, true, flex = true)
             val seg = LinearLayout(ctx).apply {
@@ -1170,18 +1349,25 @@ class MainActivity : Activity() {
             }
             listOf("主线课程", "拓展秘境").forEachIndexed { i, t ->
                 val on = (i == 1) == extra
-                seg.addView(TextView(ctx).apply {
+                val tv = TextView(ctx).apply {
                     text = t; textSize = 12.5f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
                     setTextColor(if (on) Color.WHITE else sub)
                     setPadding(dp(12), dp(6), dp(12), dp(6))
                     background = shape(if (on) accent else 0, 99)
-                    setOnClickListener { if (extra != (i == 1)) { extra = i == 1; refresh() } }
-                })
+                    setOnClickListener {
+                        if (extra != (i == 1)) {
+                            extra = i == 1
+                            renderUnitList(animate = true)
+                        }
+                    }
+                }
+                segTabs.add(tv)
+                seg.addView(tv)
             }
             addView(seg)
         }
-        val visibleUnits = courses.filter { it.optBoolean("isExtension") == extra }
-        visibleUnits.forEach { u -> right.renderUnitCard(u) }
+        right.addView(unitListHost, LinearLayout.LayoutParams(F, W))
+        renderUnitList(animate = false)
     }
 
     private fun search() {
@@ -1748,7 +1934,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.2.6", "开源许可与离线数据") {
+        tile("JavaCombat  1.3.0", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -2128,7 +2314,7 @@ class MainActivity : Activity() {
                     bodyHost.group(card = true, gap = 0) {
                         label("第 ${pos + 1} / ${qs.size} 题  ·  ${FsrsEngine.TYPE_LABELS[type] ?: type}", 12, blue, true)
                         label(q.optString("stem"), 16, ink, true, 6)
-                        q.arr("images").strings().forEach { img -> pic(img, 0) { zoom(img) } }
+                        q.arr("images").strings().forEach { img -> pic(img, 0) }
                     }
                     val opts = if (type == "tf") listOf("正确" to "正确", "错误" to "错误")
                     else q.arr("options").objects().map { it.optString("key") to "${it.optString("key")}   ${it.optString("text")}" }
@@ -2346,7 +2532,7 @@ class MainActivity : Activity() {
                             }
                         }
                         label(q.optString("stem"), 16, ink, true, 8)
-                        q.arr("images").strings().forEach { img -> pic(img, 0) { zoom(img) } }
+                        q.arr("images").strings().forEach { img -> pic(img, 0) }
                     }
 
                     fun submit(v: String, manual: Boolean? = null, selfRating: String? = null) {
@@ -2645,7 +2831,14 @@ class MainActivity : Activity() {
                 background = make3dButtonDrawable(0xFF22C55E.toInt(), 0xFF15803D.toInt(), 18)
                 setPadding(dp(16), dp(10), dp(16), dp(13))
                 attachPressSpring { motion }
-                setOnClickListener { editor(lvl, true) }
+                setOnClickListener {
+                    markMorphOrigin(this, 18f, 0xFF22C55E.toInt())
+                    try {
+                        editor(lvl, true)
+                    } finally {
+                        pendingMorphOrigin?.let { it.recycle(); pendingMorphOrigin = null }
+                    }
+                }
             }
             detailHost.addView(cta, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
         }
@@ -2826,7 +3019,7 @@ class MainActivity : Activity() {
                     }
                     label(lab.getString("title"), 19, ink, true, 8)
                     label(lab.optString("prompt"), 13, sub, gap = 6)
-                    lab.optJSONArray("images")?.strings()?.forEach { img -> pic(img, 0) { zoom(img) } }
+                    lab.optJSONArray("images")?.strings()?.forEach { img -> pic(img, 0) }
                 }
 
                 val skel = lab.optString("skeletonCode").trimEnd('\n', '\r')
@@ -2856,7 +3049,14 @@ class MainActivity : Activity() {
                     background = make3dButtonDrawable(0xFF2563EB.toInt(), 0xFF1D4ED8.toInt(), 18)
                     setPadding(dp(16), dp(10), dp(16), dp(13))
                     attachPressSpring { motion }
-                    setOnClickListener { editor(lab, false) }
+                    setOnClickListener {
+                        markMorphOrigin(this, 18f, 0xFF2563EB.toInt())
+                        try {
+                            editor(lab, false)
+                        } finally {
+                            pendingMorphOrigin?.let { it.recycle(); pendingMorphOrigin = null }
+                        }
+                    }
                 }
                 detailHost.addView(cta, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
             }
@@ -3015,7 +3215,7 @@ class MainActivity : Activity() {
             }
 
             if (!arena) {
-                item?.optJSONArray("images")?.strings()?.forEach { img -> leftHost.pic(img, 0) { zoom(img) } }
+                item?.optJSONArray("images")?.strings()?.forEach { img -> leftHost.pic(img, 0) }
             }
 
             // 2. 60fps Arena Board + playback controls + live vars
@@ -3339,7 +3539,7 @@ class MainActivity : Activity() {
 
                                 if (arena) {
                                     val subText = if (earnedXp > 0) "+$earnedXp XP · $lineCount 行代码通关" else "$lineCount 行代码通关 · 已刷新最佳星级"
-                                    celebrationOverlay.burst("🎉 通关成功！ ${"★".repeat(stars)}", subText, palette.amber, false, dark, motion)
+                                    celebrationOverlay.burst("通关成功！ ${"★".repeat(stars)}", subText, palette.amber, false, dark, motion, CelebrationStyle.TROPHY, hapticOn)
                                     val idx = levels.indexOfFirst { it.optString("id") == id }
                                     val next = levels.getOrNull(idx + 1)
                                     if (next != null) {
@@ -3358,8 +3558,8 @@ class MainActivity : Activity() {
                                         diagHost.addView(nextBtn, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
                                     }
                                 } else {
-                                    val subText = if (earnedXp > 0) "+$earnedXp XP · 离线判题通过" else "代码编译与输出校验全部通过"
-                                    celebrationOverlay.burst("✓ 编译运行通过！", subText, palette.emerald, false, dark, motion)
+                                    val subText = if (earnedXp > 0) "+$earnedXp XP · 输出校验通过" else "输出校验全部通过"
+                                    celebrationOverlay.burst("编译成功！", subText, 0xFF30D158.toInt(), false, dark, motion, CelebrationStyle.CHECKMARK, hapticOn)
                                 }
                             } else {
                                 val d = ErrorTranslator.translate(errRaw, src)

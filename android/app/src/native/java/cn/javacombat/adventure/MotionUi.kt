@@ -711,8 +711,129 @@ internal class GlassToastOverlay(context: Context) : FrameLayout(context) {
     }
 }
 
+internal enum class CelebrationStyle { CHECKMARK, TROPHY, LEVEL_UP }
+
 /**
- * Full-screen celebratory confetti + floating glass banner overlay.
+ * Apple Face ID-inspired animated emerald circle + checkmark view.
+ * Phase 1 (0.00..0.42): circular ring sweeps -90deg -> +270deg with soft fill.
+ * Phase 2 (0.36..0.78): single checkmark stroke draws smoothly via PathMeasure.
+ * Phase 3 (0.72..1.00): micro-spring pop + single soft outward pulse ring.
+ * Zero allocations inside onDraw().
+ */
+private class FaceIdCheckmarkView(context: Context) : View(context) {
+    private val density = resources.displayMetrics.density
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = 3.6f * density
+    }
+    private val checkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        strokeWidth = 4.4f * density
+    }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+    private val arcRect = RectF()
+    private val checkPath = Path()
+    private val drawCheckPath = Path()
+    private val pathMeasure = PathMeasure()
+    private var checkLen = 0f
+
+    var accentColor: Int = 0xFF30D158.toInt()
+    var darkMode: Boolean = false
+    var progress: Float = 0f
+        set(value) {
+            val clamped = value.coerceIn(0f, 1f)
+            if (field != clamped) {
+                field = clamped
+                invalidate()
+            }
+        }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val size = min(w, h).toFloat()
+        val inset = 7f * density
+        val left = (w - size) / 2f + inset
+        val top = (h - size) / 2f + inset
+        arcRect.set(left, top, left + size - inset * 2f, top + size - inset * 2f)
+
+        val x0 = arcRect.left + arcRect.width() * 0.255f
+        val y0 = arcRect.top + arcRect.height() * 0.515f
+        val x1 = arcRect.left + arcRect.width() * 0.425f
+        val y1 = arcRect.top + arcRect.height() * 0.685f
+        val x2 = arcRect.left + arcRect.width() * 0.755f
+        val y2 = arcRect.top + arcRect.height() * 0.340f
+        checkPath.rewind()
+        checkPath.moveTo(x0, y0)
+        checkPath.lineTo(x1, y1)
+        checkPath.lineTo(x2, y2)
+        pathMeasure.setPath(checkPath, false)
+        checkLen = pathMeasure.length
+    }
+
+    private fun easeOutCubic(t: Float): Float = 1f - (1f - t.coerceIn(0f, 1f)).pow(3)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (width <= 0 || height <= 0) return
+        val rgb = accentColor and 0x00FFFFFF
+        val cx = width / 2f
+        val cy = height / 2f
+        val baseR = arcRect.width() / 2f
+
+        val ringT = easeOutCubic(progress / 0.44f)
+        val checkT = easeOutCubic((progress - 0.34f) / 0.44f)
+        val popT = ((progress - 0.70f) / 0.30f).coerceIn(0f, 1f)
+        val scale = if (popT > 0f) 1f + sin(popT * PI.toFloat()) * 0.085f else 1f
+
+        // Single soft outward pulse ring during final settle
+        if (popT > 0f && popT < 1f) {
+            val pulseAlpha = ((1f - popT) * 0.38f * 255f).toInt().coerceIn(0, 255)
+            haloPaint.color = (pulseAlpha shl 24) or rgb
+            haloPaint.strokeWidth = (2.8f - 1.6f * popT) * density
+            canvas.drawCircle(cx, cy, baseR + popT * 10f * density, haloPaint)
+        }
+
+        canvas.save()
+        canvas.scale(scale, scale, cx, cy)
+
+        // Subtle tinted interior circle fill
+        if (ringT > 0f) {
+            val fillAlpha = ((if (darkMode) 0x28 else 0x1A) * ringT).toInt().coerceIn(0, 255)
+            fillPaint.color = (fillAlpha shl 24) or rgb
+            canvas.drawCircle(cx, cy, baseR, fillPaint)
+        }
+
+        // Faint background track ring
+        ringPaint.color = ((if (darkMode) 0x2E else 0x22) shl 24) or rgb
+        canvas.drawCircle(cx, cy, baseR, ringPaint)
+
+        // Phase 1: sweeping circular green ring
+        if (ringT > 0f) {
+            ringPaint.color = accentColor
+            canvas.drawArc(arcRect, -90f, 360f * ringT, false, ringPaint)
+        }
+
+        // Phase 2: single green checkmark stroke
+        if (checkT > 0f && checkLen > 0f) {
+            drawCheckPath.rewind()
+            pathMeasure.getSegment(0f, checkLen * checkT, drawCheckPath, true)
+            checkPaint.color = accentColor
+            canvas.drawPath(drawCheckPath, checkPaint)
+        }
+
+        canvas.restore()
+    }
+}
+
+/**
+ * Full-screen celebratory overlay supporting:
+ * - Apple Face ID-style clean emerald circle + animated single checkmark (`CHECKMARK`)
+ * - Confetti + badge celebrations (`TROPHY` / `LEVEL_UP`)
  * Visibility is GONE when idle so it consumes 0% CPU/GPU.
  */
 internal class CelebrationOverlay(context: Context) : FrameLayout(context), Choreographer.FrameCallback {
@@ -731,27 +852,36 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val diamondPath = Path()
+
     private val banner = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        setPadding(dp(28), dp(18), dp(28), dp(18))
+        clipChildren = false
+        clipToPadding = false
+        minimumWidth = dp(200)
+        setPadding(dp(28), dp(22), dp(28), dp(22))
         elevation = dp(14).toFloat()
     }
+    private val faceIdView = FaceIdCheckmarkView(context)
     private val badgeView = TextView(context).apply {
-        textSize = 20f
+        textSize = 22f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         setTextColor(Color.WHITE)
     }
     private val titleView = TextView(context).apply {
-        textSize = 21f
+        textSize = 18.5f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setPadding(0, dp(8), 0, 0)
+        maxLines = 2
+        includeFontPadding = true
+        setPadding(0, dp(10), 0, 0)
     }
     private val subView = TextView(context).apply {
-        textSize = 13.5f
+        textSize = 13f
         gravity = Gravity.CENTER
+        maxLines = 2
+        includeFontPadding = true
         setPadding(0, dp(4), 0, 0)
     }
 
@@ -759,48 +889,99 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
     private var elapsed = 0f
     private var lastNanos = 0L
     private var motionEnabled = true
+    private var hapticEnabled = true
+    private var confirmHapticFired = false
+    private var currentStyle = CelebrationStyle.CHECKMARK
     private var ringColorPrimary = 0xFF30D158.toInt()
     private var ringColorSecondary = 0xFF64D2FF.toInt()
+    private var hideRunnable: Runnable? = null
 
     private fun dp(v: Int) = (v * density + 0.5f).toInt()
 
     init {
         setWillNotDraw(false)
+        clipChildren = false
+        clipToPadding = false
         visibility = GONE
         isClickable = false
         isFocusable = false
-        banner.addView(badgeView, LinearLayout.LayoutParams(dp(44), dp(44)))
-        banner.addView(titleView)
-        banner.addView(subView)
-        addView(banner, LayoutParams(-2, -2, Gravity.CENTER))
+        banner.addView(faceIdView, LinearLayout.LayoutParams(dp(68), dp(68)))
+        banner.addView(badgeView, LinearLayout.LayoutParams(dp(48), dp(48)))
+        banner.addView(titleView, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        banner.addView(subView, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        addView(
+            banner,
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply {
+                leftMargin = dp(24)
+                rightMargin = dp(24)
+            },
+        )
     }
 
-    fun burst(title: String, subtitle: String = "", accentColor: Int = 0xFFFFB545.toInt(), isLevelUp: Boolean = false, dark: Boolean = false, motion: Boolean = true) {
+    fun burst(
+        title: String,
+        subtitle: String = "",
+        accentColor: Int = 0xFF30D158.toInt(),
+        isLevelUp: Boolean = false,
+        dark: Boolean = false,
+        motion: Boolean = true,
+        style: CelebrationStyle? = null,
+        haptic: Boolean = true,
+    ) {
+        hideRunnable?.let { removeCallbacks(it) }
+        hideRunnable = null
         motionEnabled = motion
+        hapticEnabled = haptic
+        confirmHapticFired = false
+
+        val resolvedStyle = style ?: when {
+            isLevelUp -> CelebrationStyle.LEVEL_UP
+            title.contains("通关") || title.contains("🏆") || title.contains("🎉") -> CelebrationStyle.TROPHY
+            else -> CelebrationStyle.CHECKMARK
+        }
+        currentStyle = resolvedStyle
+
         val p = Palette.of(dark)
-        ringColorPrimary = accentColor
+        val cleanTitle = title.replace(Regex("^(?:[✓✔★\\s]|🎉|🏆)+"), "")
+        val isCheck = resolvedStyle == CelebrationStyle.CHECKMARK
+        val effectiveAccent = if (isCheck) 0xFF30D158.toInt() else accentColor
+        ringColorPrimary = effectiveAccent
         ringColorSecondary = if (isLevelUp) p.amber else p.sky
-        val topTint = if (dark) 0xEE1B2C48.toInt() else 0xF8FFFFFF.toInt()
-        val botTint = if (dark) 0xEE121E32.toInt() else 0xF2EEF6FF.toInt()
+
+        val topTint = if (dark) 0xF018263C.toInt() else 0xFAFFFFFF.toInt()
+        val botTint = if (dark) 0xEE111D30.toInt() else 0xF5F4F9FF.toInt()
         banner.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(topTint, botTint),
         ).apply {
             cornerRadius = dp(28).toFloat()
-            setStroke(max(1, dp(2)), (0xAA shl 24) or (accentColor and 0x00FFFFFF))
+            setStroke(max(1, dp(1)), (0x66 shl 24) or (effectiveAccent and 0x00FFFFFF))
         }
-        badgeView.text = when {
-            isLevelUp -> "★"
-            title.contains("🎉") || title.contains("🏆") -> "🎉"
-            else -> "✓"
+
+        val maxTextW = (resources.displayMetrics.widthPixels - dp(96)).coerceIn(dp(180), dp(300))
+        titleView.maxWidth = maxTextW
+        subView.maxWidth = maxTextW
+
+        if (isCheck) {
+            faceIdView.visibility = VISIBLE
+            badgeView.visibility = GONE
+            faceIdView.accentColor = effectiveAccent
+            faceIdView.darkMode = dark
+            faceIdView.progress = if (motion) 0f else 1f
+            titleView.setTextColor(if (dark) 0xFF4ADE80.toInt() else 0xFF15803D.toInt())
+        } else {
+            faceIdView.visibility = GONE
+            badgeView.visibility = VISIBLE
+            badgeView.text = if (resolvedStyle == CelebrationStyle.LEVEL_UP) "★" else "🏆"
+            badgeView.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(effectiveAccent)
+            }
+            titleView.setTextColor(effectiveAccent)
         }
-        badgeView.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(accentColor)
-        }
-        titleView.setTextColor(accentColor)
-        titleView.text = title
-        subView.setTextColor(p.ink)
+
+        titleView.text = cleanTitle.ifBlank { if (isCheck) "编译成功！" else "太棒了！" }
+        subView.setTextColor(if (dark) 0xFFD5E4F7.toInt() else 0xFF334155.toInt())
         subView.text = subtitle
         subView.visibility = if (subtitle.isBlank()) GONE else VISIBLE
 
@@ -813,54 +994,64 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
         val w = width.takeIf { it > 0 }?.toFloat() ?: resources.displayMetrics.widthPixels.toFloat()
         val h = height.takeIf { it > 0 }?.toFloat() ?: resources.displayMetrics.heightPixels.toFloat()
         if (motion) {
-            for (i in 0 until 72) {
-                val originX = when (i % 3) {
-                    0 -> w * 0.50f
-                    1 -> w * 0.16f
-                    else -> w * 0.84f
+            if (!isCheck) {
+                for (i in 0 until 72) {
+                    val originX = when (i % 3) {
+                        0 -> w * 0.50f
+                        1 -> w * 0.16f
+                        else -> w * 0.84f
+                    }
+                    val originY = when (i % 3) {
+                        0 -> h * 0.34f
+                        else -> h * 0.24f
+                    }
+                    val angle = (Random.nextFloat() * PI * 2.0).toFloat()
+                    val speed = (140f + Random.nextFloat() * 260f) * density
+                    pieces.add(
+                        Piece(
+                            x = originX + (Random.nextFloat() - 0.5f) * 32f * density,
+                            y = originY + (Random.nextFloat() - 0.5f) * 20f * density,
+                            vx = cos(angle) * speed * 0.85f,
+                            vy = sin(angle) * speed * 0.65f - 190f * density,
+                            size = (5f + Random.nextFloat() * 5.5f) * density,
+                            rot = Random.nextFloat() * 360f,
+                            vrot = (Random.nextFloat() - 0.5f) * 440f,
+                            color = colors[i % colors.size],
+                            rect = i % 3 != 0,
+                            phase = Random.nextFloat() * 6.283f,
+                        ),
+                    )
                 }
-                val originY = when (i % 3) {
-                    0 -> h * 0.34f
-                    else -> h * 0.24f
-                }
-                val angle = (Random.nextFloat() * PI * 2.0).toFloat()
-                val speed = (140f + Random.nextFloat() * 260f) * density
-                pieces.add(
-                    Piece(
-                        x = originX + (Random.nextFloat() - 0.5f) * 32f * density,
-                        y = originY + (Random.nextFloat() - 0.5f) * 20f * density,
-                        vx = cos(angle) * speed * 0.85f,
-                        vy = sin(angle) * speed * 0.65f - 190f * density,
-                        size = (5f + Random.nextFloat() * 5.5f) * density,
-                        rot = Random.nextFloat() * 360f,
-                        vrot = (Random.nextFloat() - 0.5f) * 440f,
-                        color = colors[i % colors.size],
-                        rect = i % 3 != 0,
-                        phase = Random.nextFloat() * 6.283f,
-                    ),
-                )
             }
+            banner.animate().cancel()
             banner.alpha = 0f
-            banner.scaleX = 0.78f
-            banner.scaleY = 0.78f
-            banner.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(300L).setInterpolator(MotionCurves.EASE_SPRING).start()
-            badgeView.scaleX = 0.4f
-            badgeView.scaleY = 0.4f
-            badgeView.animate().scaleX(1.15f).scaleY(1.15f).setDuration(180L).setInterpolator(MotionCurves.EASE_SPRING)
-                .withEndAction {
-                    badgeView.animate().scaleX(1f).scaleY(1f).setDuration(160L).setInterpolator(MotionCurves.EASE_SPRING).start()
-                }.start()
+            banner.scaleX = 0.84f
+            banner.scaleY = 0.84f
+            banner.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(260L).setInterpolator(MotionCurves.EASE_SPRING).start()
+            if (!isCheck) {
+                badgeView.animate().cancel()
+                badgeView.scaleX = 0.4f
+                badgeView.scaleY = 0.4f
+                badgeView.animate().scaleX(1.15f).scaleY(1.15f).setDuration(180L).setInterpolator(MotionCurves.EASE_SPRING)
+                    .withEndAction {
+                        badgeView.animate().scaleX(1f).scaleY(1f).setDuration(160L).setInterpolator(MotionCurves.EASE_SPRING).start()
+                    }.start()
+            }
             if (!active) {
                 active = true
                 Choreographer.getInstance().postFrameCallback(this)
             }
         } else {
+            banner.animate().cancel()
             banner.alpha = 1f
             banner.scaleX = 1f
             banner.scaleY = 1f
             badgeView.scaleX = 1f
             badgeView.scaleY = 1f
-            postDelayed({ visibility = GONE }, 1100L)
+            faceIdView.progress = 1f
+            val r = Runnable { visibility = GONE }
+            hideRunnable = r
+            postDelayed(r, 1200L)
         }
     }
 
@@ -869,6 +1060,15 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
         val dt = if (lastNanos == 0L) 0.016f else ((frameTimeNanos - lastNanos) / 1_000_000_000f).coerceIn(0.001f, 0.04f)
         lastNanos = frameTimeNanos
         elapsed += dt
+
+        if (currentStyle == CelebrationStyle.CHECKMARK) {
+            faceIdView.progress = (elapsed / 0.80f).coerceIn(0f, 1f)
+            if (!confirmHapticFired && hapticEnabled && elapsed >= 0.56f) {
+                confirmHapticFired = true
+                val code = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                performHapticFeedback(code)
+            }
+        }
 
         val g = 460f * density
         for (i in pieces.indices) {
@@ -879,13 +1079,13 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
             p.vy += g * dt
             p.rot += p.vrot * dt
         }
-        if (elapsed > 1.45f) {
-            val fade = ((1.90f - elapsed) / 0.45f).coerceIn(0f, 1f)
+        if (elapsed > 1.60f) {
+            val fade = ((2.05f - elapsed) / 0.45f).coerceIn(0f, 1f)
             banner.alpha = fade
         }
         invalidate()
 
-        if (elapsed >= 1.90f) {
+        if (elapsed >= 2.05f) {
             active = false
             pieces.clear()
             visibility = GONE
@@ -900,25 +1100,29 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
             val h = height.toFloat()
             val cx = w / 2f
             val cy = h / 2f
-            val maxR = max(w, h) * 0.48f
-            val startR = 24f * density
+            val maxR = max(w, h) * 0.46f
+            val startR = 26f * density
 
-            fun drawRing(offsetSec: Float, col: Int, strokeDp: Float) {
-                val rt = ((elapsed - offsetSec) / 0.85f).coerceIn(0f, 1f)
+            fun drawRing(offsetSec: Float, col: Int, strokeDp: Float, alphaPeak: Float) {
+                val rt = ((elapsed - offsetSec) / 0.82f).coerceIn(0f, 1f)
                 if (rt <= 0f || rt >= 1f) return
                 val eased = 1f - (1f - rt).pow(3)
                 val r = startR + (maxR - startR) * eased
-                val alpha = ((1f - rt) * 0.62f * 255f).toInt().coerceIn(0, 255)
+                val alpha = ((1f - rt) * alphaPeak * 255f).toInt().coerceIn(0, 255)
                 ringPaint.color = (alpha shl 24) or (col and 0x00FFFFFF)
                 ringPaint.strokeWidth = strokeDp * density * (1f - rt * 0.55f)
                 canvas.drawCircle(cx, cy, r, ringPaint)
             }
-            drawRing(0f, ringColorPrimary, 4.5f)
-            drawRing(0.14f, ringColorSecondary, 3.0f)
+            if (currentStyle == CelebrationStyle.CHECKMARK) {
+                drawRing(0.06f, ringColorPrimary, 3.2f, 0.34f)
+            } else {
+                drawRing(0f, ringColorPrimary, 4.5f, 0.62f)
+                drawRing(0.14f, ringColorSecondary, 3.0f, 0.58f)
+            }
         }
 
         if (pieces.isNotEmpty()) {
-            val fade = if (elapsed > 1.38f) ((1.90f - elapsed) / 0.52f).coerceIn(0f, 1f) else 1f
+            val fade = if (elapsed > 1.50f) ((2.05f - elapsed) / 0.55f).coerceIn(0f, 1f) else 1f
             for (p in pieces) {
                 paint.color = p.color
                 paint.alpha = (fade * 255f).toInt()
@@ -944,6 +1148,8 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
 
     override fun onDetachedFromWindow() {
         active = false
+        hideRunnable?.let { removeCallbacks(it) }
+        hideRunnable = null
         Choreographer.getInstance().removeFrameCallback(this)
         super.onDetachedFromWindow()
     }
