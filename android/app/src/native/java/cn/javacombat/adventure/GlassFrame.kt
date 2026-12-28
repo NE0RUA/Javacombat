@@ -356,24 +356,16 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
             return
         }
 
-        // Fast-path during HIE One-Shot ("一镜到底") morph or predictive edge swipe-back
-        if (morphController.isActive) {
+        val morphActive = morphController.isActive
+
+        // 1. Full scrollable page layer (or live HIE One-Shot morph frame — keeping blur passes active below)
+        if (morphActive) {
             morphController.drawFrame(canvas, host, { c, v -> drawChild(c, v, drawingTime) }, background)
-            if (dock != null && dock.visibility == View.VISIBLE && dock.alpha > 0.01f) {
-                drawChild(canvas, dock, drawingTime)
+        } else {
+            drawChild(canvas, host, drawingTime)
+            transitionLayer?.let { tl ->
+                if (tl.visibility == View.VISIBLE) drawChild(canvas, tl, drawingTime)
             }
-            overlayLayer?.let { ol ->
-                if (ol.visibility == View.VISIBLE) drawChild(canvas, ol, drawingTime)
-            }
-            return
-        }
-
-        // 1. Full scrollable page layer
-        drawChild(canvas, host, drawingTime)
-
-        // Outgoing transition snapshot outside blur capture
-        transitionLayer?.let { tl ->
-            if (tl.visibility == View.VISIBLE) drawChild(canvas, tl, drawingTime)
         }
 
         val wF = width.toFloat()
@@ -410,13 +402,17 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 val rw = (width * scale).toInt().coerceAtLeast(1)
                 val rh = (topStripH * scale).toInt().coerceAtLeast(1)
                 val strongRh = (rh * 0.72f).toInt().coerceAtLeast(1)
-                if (backdropDirty || topStripH != lastTopStripH) {
+                if (morphActive || backdropDirty || topStripH != lastTopStripH) {
                     tSrc.setPosition(0, 0, rw, rh)
                     val rec = tSrc.beginRecording(rw, rh)
                     try {
                         rec.scale(scale, scale)
                         background?.draw(rec)
-                        drawChild(rec, host, drawingTime)
+                        if (morphActive) {
+                            morphController.drawFrame(rec, host, { c, v -> drawChild(c, v, drawingTime) }, background)
+                        } else {
+                            drawChild(rec, host, drawingTime)
+                        }
                     } finally {
                         tSrc.endRecording()
                     }
@@ -473,14 +469,18 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 val rh = (botStripH * scale).toInt().coerceAtLeast(1)
                 val strongRh = (rh * 0.72f).toInt().coerceAtLeast(1)
                 val bTop = (height - botStripH).toFloat()
-                if (backdropDirty || botStripH != lastBotStripH) {
+                if (morphActive || backdropDirty || botStripH != lastBotStripH) {
                     bSrc.setPosition(0, 0, rw, rh)
                     val rec = bSrc.beginRecording(rw, rh)
                     try {
                         rec.scale(scale, scale)
                         rec.translate(0f, -bTop)
                         background?.draw(rec)
-                        drawChild(rec, host, drawingTime)
+                        if (morphActive) {
+                            morphController.drawFrame(rec, host, { c, v -> drawChild(c, v, drawingTime) }, background)
+                        } else {
+                            drawChild(rec, host, drawingTime)
+                        }
                     } finally {
                         bSrc.endRecording()
                     }
@@ -553,7 +553,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
 
                 val rw = (dw * scale).toInt().coerceAtLeast(1)
                 val rh = (dh * scale).toInt().coerceAtLeast(1)
-                val needsDockRecord = backdropDirty || dl != lastDockLeft || dt != lastDockTop || dw != lastDockW || dh != lastDockH
+                val needsDockRecord = morphActive || backdropDirty || dl != lastDockLeft || dt != lastDockTop || dw != lastDockW || dh != lastDockH
                 if (needsDockRecord) {
                     dSrc.setPosition(0, 0, rw, rh)
                     val rec = dSrc.beginRecording(rw, rh)
@@ -561,7 +561,11 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                         rec.scale(scale, scale)
                         rec.translate(-dl.toFloat(), -dt.toFloat())
                         background?.draw(rec)
-                        drawChild(rec, host, drawingTime)
+                        if (morphActive) {
+                            morphController.drawFrame(rec, host, { c, v -> drawChild(c, v, drawingTime) }, background)
+                        } else {
+                            drawChild(rec, host, drawingTime)
+                        }
                     } finally {
                         dSrc.endRecording()
                     }
@@ -613,7 +617,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 val ind = dock.indicatorRectLocal
                 if (lNode != null && lp > 0.01f && ind.right > ind.left && ind.bottom > ind.top) {
                     pillWorldRect.set(ind)
-                    val pr = pillWorldRect.height() / 2f
+                    val pr = minOf(pillWorldRect.width(), pillWorldRect.height()) / 2f
                     lensClipPath.reset()
                     lensClipPath.addRoundRect(pillWorldRect, pr, pr, Path.Direction.CW)
                     val zoom = 1f + 0.08f * lp
@@ -627,7 +631,8 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 canvas.restore()
                 canvas.restoreToCount(layerCount)
             }
-            backdropDirty = false
+            // Keep backdropDirty armed while morphing so the very first settled frame cleanly re-captures
+            backdropDirty = morphActive
             } catch (t: Throwable) {
                 CrashLog.record(context, "GlassFrame.blur", t)
                 backdropDirty = false

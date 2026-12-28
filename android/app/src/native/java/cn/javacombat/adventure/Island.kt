@@ -35,6 +35,22 @@ internal class Island(
         Shader.TileMode.CLAMP,
     )
     private val featherMatrix = Matrix()
+    private val skyFadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private val skyFadeGrad = LinearGradient(
+        0f, 0f, 0f, 1f,
+        intArrayOf(
+            0xFFFFFFFF.toInt(),
+            0xFFFFFFFF.toInt(),
+            0xDEFFFFFF.toInt(),
+            0x99FFFFFF.toInt(),
+            0x45FFFFFF.toInt(),
+            0x14FFFFFF.toInt(),
+            0x00FFFFFF,
+        ),
+        floatArrayOf(0f, 0.48f, 0.64f, 0.77f, 0.88f, 0.95f, 1f),
+        Shader.TileMode.CLAMP,
+    )
+    private val skyFadeMatrix = Matrix()
     private val art = Art.getAvatar(context, avatar)
     private val path = Path()
     private val rect = RectF()
@@ -87,14 +103,21 @@ internal class Island(
         if (width <= 0 || height <= 0) return
         val t = if (motion) (SystemClock.uptimeMillis() % 48000L) / 1000f else 0f
         ensureSky(width, height)
+        val wF = width.toFloat()
+        val hF = height.toFloat()
+        val scale = minOf(height / 195f, width / 326f)
+        val islandCenterX = wF * 0.763f
+        val islandCenterY = hF * 0.565f
+
+        // Atmospheric sky layer with smooth multi-stop bottom dissolve into the page background
+        val skyLayer = c.saveLayer(0f, 0f, wF, hF, null)
         brush.color = if (night) 0xFF284979.toInt() else 0xFFAEDDFF.toInt()
         brush.shader = sky
-        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), brush)
+        c.drawRect(0f, 0f, wF, hF, brush)
         brush.shader = null
 
         c.save()
-        val scale = minOf(height / 195f, width / 326f)
-        c.translate(width * 0.763f, height * 0.60f)
+        c.translate(islandCenterX, islandCenterY)
         c.scale(scale, scale)
 
         // Day halo / Night moon
@@ -143,7 +166,19 @@ internal class Island(
             c.drawOval(x - r, y - 0.9f, x + r, y + 0.9f, brush)
         }
 
-        // Floating island body with soft idle bob (strictly frame-locked to banner)
+        c.restore()
+
+        // Smoothly fade the sky & distant atmosphere to transparent at the bottom edge
+        skyFadeMatrix.setScale(1f, hF)
+        skyFadeGrad.setLocalMatrix(skyFadeMatrix)
+        skyFadePaint.shader = skyFadeGrad
+        c.drawRect(0f, 0f, wF, hF, skyFadePaint)
+        c.restoreToCount(skyLayer)
+
+        // Floating island body & avatar rendered crisply above the dissolved horizon
+        c.save()
+        c.translate(islandCenterX, islandCenterY)
+        c.scale(scale, scale)
         c.translate(0f, sin(1.5708f * t) * 4.5f)
         tone(0xFF356688)
         path.rewind()

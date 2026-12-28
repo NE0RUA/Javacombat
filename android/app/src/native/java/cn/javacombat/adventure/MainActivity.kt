@@ -1052,10 +1052,8 @@ class MainActivity : Activity() {
     // ==================== TAB 0: 学习 (HOME / UNIT / LESSON / TUTORIAL) ====================
 
     private fun Column.home() {
-        val banner = FrameLayout(this@MainActivity).apply {
-            setBackgroundColor(if (dark) 0xFF284979.toInt() else 0xFFD9F0FF.toInt())
-        }
-        addView(banner, F, dp(if (isLandscape) 186 else 272))
+        val banner = FrameLayout(this@MainActivity)
+        addView(banner, F, dp(if (isLandscape) 196 else 284))
         val isl = Island(context, dark, motion, avatar, onTick = {
             if (::scroll.isInitialized && scroll.scrollY > 0 && effects) glassFrame.invalidateBackdrop()
         })
@@ -1966,7 +1964,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.0.2 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.0.3 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
