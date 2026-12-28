@@ -134,6 +134,9 @@ class HieOneShotMorphController(
     val isActive: Boolean
         get() = mode != Mode.IDLE
 
+    val isExpanding: Boolean
+        get() = mode == Mode.EXPANDING
+
     var onSettle: (() -> Unit)? = null
 
     private val density = host.resources.displayMetrics.density
@@ -161,6 +164,8 @@ class HieOneShotMorphController(
     private var lastFrameNanos = 0L
     private var collapseCallback: (() -> Unit)? = null
     private var edgeDragProgress = 0f
+    private var expandInterruptedByScroll = false
+    private var collapseInterruptedByScroll = false
 
     private fun startLoop() {
         if (!frameLoopActive) {
@@ -198,24 +203,28 @@ class HieOneShotMorphController(
         fullRect.set(0f, 0f, w, h)
         darkTheme = dark
 
-        val interrupting = mode == Mode.EXPANDING || mode == Mode.COLLAPSING
+        val wasExpanding = mode == Mode.EXPANDING
         if (mode == Mode.COLLAPSING) {
             val cb = collapseCallback
             collapseCallback = null
             cb?.invoke()
         }
+        expandInterruptedByScroll = false
+        collapseInterruptedByScroll = false
         backdropBmp?.let { if (!it.isRecycled && it !== backdrop) it.recycle() }
         outgoingBmp?.let { if (!it.isRecycled) it.recycle() }
         outgoingBmp = null
         backdropBmp = backdrop
         activeOrigin = origin
 
-        if (!interrupting) {
+        // Only inherit mid-air geometry if re-interrupting an active expand;
+        // when interrupting a previous card's collapse, start cleanly from the newly tapped card's rect!
+        if (!wasExpanding) {
             springRect.snap(origin.rect, origin.cornerRadiusPx)
             progressSpring.snap(0f)
         }
-        springRect.retarget(fullRect, 0f, HieSpring.ONE_SHOT_EXPAND, preserveVelocity = interrupting)
-        progressSpring.retarget(1f, preserveVelocity = interrupting, nextSpring = HieSpring.ONE_SHOT_EXPAND)
+        springRect.retarget(fullRect, 0f, HieSpring.ONE_SHOT_EXPAND, preserveVelocity = wasExpanding)
+        progressSpring.retarget(1f, preserveVelocity = wasExpanding, nextSpring = HieSpring.ONE_SHOT_EXPAND)
         mode = Mode.EXPANDING
         startLoop()
         host.invalidate()
@@ -241,6 +250,8 @@ class HieOneShotMorphController(
         collapseCallback = null
         prevCb?.invoke()
 
+        expandInterruptedByScroll = false
+        collapseInterruptedByScroll = false
         backdropBmp?.let { if (!it.isRecycled) it.recycle() }
         backdropBmp = null
         outgoingBmp?.let { if (!it.isRecycled && it !== outgoingPage) it.recycle() }
@@ -270,12 +281,48 @@ class HieOneShotMorphController(
         val h = host.height.toFloat().coerceAtLeast(1f)
         fullRect.set(0f, 0f, w, h)
         darkTheme = dark
-        if (mode == Mode.EXPANDING || mode == Mode.COLLAPSING) return
+        if (mode == Mode.COLLAPSING) return
+        val interruptingExpand = mode == Mode.EXPANDING
         stopLoop()
-        springRect.snap(fullRect, 0f)
+        if (interruptingExpand) {
+            // Seamlessly hand the mid-air expanding page straight to the user's edge-back finger
+            backdropBmp?.let { if (!it.isRecycled) it.recycle() }
+            backdropBmp = null
+            expandInterruptedByScroll = false
+        } else {
+            springRect.snap(fullRect, 0f)
+        }
         edgeDragProgress = 0f
         mode = Mode.EDGE_DRAGGING
         host.invalidate()
+    }
+
+    /**
+     * Called when the live ScrollView scrolls while a One-Shot morph is still in flight:
+     * - During EXPANDING: smoothly accelerates settle to full-screen at 1:1 scale so scrolling never feels misaligned.
+     * - During COLLAPSING: shifts the collapsing card's vertical trajectory by -dyPx so it stays locked to its scrolled slot.
+     */
+    fun onContentScroll(dyPx: Int) {
+        if (dyPx == 0 || mode == Mode.IDLE) return
+        when (mode) {
+            Mode.EXPANDING -> {
+                if (!expandInterruptedByScroll) {
+                    expandInterruptedByScroll = true
+                    springRect.retarget(fullRect, 0f, HieSpring.ONE_SHOT_FAST_SETTLE, preserveVelocity = true)
+                    progressSpring.retarget(1f, preserveVelocity = true, nextSpring = HieSpring.ONE_SHOT_FAST_SETTLE)
+                    host.invalidate()
+                }
+            }
+            Mode.COLLAPSING -> {
+                springRect.shiftY(-dyPx.toFloat())
+                if (!collapseInterruptedByScroll) {
+                    collapseInterruptedByScroll = true
+                    progressSpring.retarget(1f, preserveVelocity = true, nextSpring = HieSpring.ONE_SHOT_FAST_SETTLE)
+                }
+                host.invalidate()
+            }
+            else -> {}
+        }
     }
 
     fun updateEdgeDrag(dxPx: Float, dyPx: Float) {
@@ -332,6 +379,8 @@ class HieOneShotMorphController(
         collapseCallback = null
         mode = Mode.IDLE
         edgeDragProgress = 0f
+        expandInterruptedByScroll = false
+        collapseInterruptedByScroll = false
         recycleTransientBitmaps(recycleOrigin = false)
         activeOrigin = null
         cb?.invoke()
@@ -356,6 +405,8 @@ class HieOneShotMorphController(
             val finishedMode = mode
             mode = Mode.IDLE
             edgeDragProgress = 0f
+            expandInterruptedByScroll = false
+            collapseInterruptedByScroll = false
             recycleTransientBitmaps(recycleOrigin = finishedMode == Mode.COLLAPSING)
             if (finishedMode == Mode.COLLAPSING) {
                 val cb = collapseCallback
@@ -419,9 +470,9 @@ class HieOneShotMorphController(
                 fillPaint.color = palette.bgBottom
                 canvas.drawRect(drawRect, fillPaint)
 
-                // Destination live view scales 0.90 -> 1.0 and fades in smoothly
-                val destAlpha = HieCurves.smoothstep(0.08f, 0.52f, pClamp)
-                val destScale = 0.90f + 0.10f * pClamp
+                // Destination live view scales 0.90 -> 1.0 (locks to 1.0 immediately if user scrolls mid-flight)
+                val destAlpha = if (expandInterruptedByScroll) 1f else HieCurves.smoothstep(0.08f, 0.52f, pClamp)
+                val destScale = if (expandInterruptedByScroll) 1f else (0.90f + 0.10f * pClamp)
                 val lc = if (destAlpha < 0.995f) {
                     canvas.saveLayerAlpha(drawRect, (destAlpha * 255f).toInt().coerceIn(0, 255))
                 } else {
@@ -431,8 +482,8 @@ class HieOneShotMorphController(
                 drawChildFn(canvas, pageHost)
                 canvas.restoreToCount(lc)
 
-                // Source card snapshot fades out gracefully during initial lift
-                activeOrigin?.snapshot?.let { snap ->
+                // Source card snapshot fades out gracefully during initial lift (hidden immediately if user scrolls)
+                if (!expandInterruptedByScroll) activeOrigin?.snapshot?.let { snap ->
                     if (!snap.isRecycled) {
                         val srcAlpha = 1f - HieCurves.smoothstep(0.0f, 0.44f, pClamp)
                         if (srcAlpha > 0.01f) {
@@ -453,8 +504,8 @@ class HieOneShotMorphController(
             }
 
             Mode.COLLAPSING -> {
-                // 1. Live underlying destination screen emerging smoothly (0.935 -> 1.0)
-                val emergeScale = HiePalette.RECEDE_SCALE + (1f - HiePalette.RECEDE_SCALE) * pClamp
+                // 1. Live underlying destination screen emerging smoothly (locks 1:1 when user scrolls mid-collapse)
+                val emergeScale = if (collapseInterruptedByScroll) 1f else (HiePalette.RECEDE_SCALE + (1f - HiePalette.RECEDE_SCALE) * pClamp)
                 val scBg = canvas.save()
                 canvas.scale(emergeScale, emergeScale, w / 2f, h / 2f)
                 backgroundDrawable?.draw(canvas)

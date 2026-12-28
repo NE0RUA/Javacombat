@@ -470,6 +470,7 @@ class MainActivity : Activity() {
     private fun bindScrollDockBehavior(sv: ScrollView, onExtraScroll: ((Int) -> Unit)? = null) {
         sv.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
             glassFrame.activeScrollView = sv
+            glassFrame.morphController.onContentScroll(scrollY - oldScrollY)
             onExtraScroll?.invoke(scrollY)
             glassFrame.invalidateBackdrop()
             if (stack.isNotEmpty() || onboardingView != null || keyboard > safe.bottom) return@setOnScrollChangeListener
@@ -568,6 +569,7 @@ class MainActivity : Activity() {
             stack.add(StackEntry(portrait = page, morphOrigin = origin))
         } else {
             origin?.recycle()
+            if (::glassFrame.isInitialized) glassFrame.morphController.cancelAndRecycle()
             pendingTransitionKind = 1
             captureAndAnimateOut(1)
             stack.add(StackEntry(portrait = page))
@@ -593,6 +595,7 @@ class MainActivity : Activity() {
             stack.add(StackEntry(portrait = portrait, split = split, leftWeight = leftWeight, morphOrigin = origin))
         } else {
             origin?.recycle()
+            if (::glassFrame.isInitialized) glassFrame.morphController.cancelAndRecycle()
             pendingTransitionKind = 1
             captureAndAnimateOut(1)
             stack.add(StackEntry(portrait = portrait, split = split, leftWeight = leftWeight))
@@ -652,6 +655,19 @@ class MainActivity : Activity() {
             captureAndAnimateOut(2)
         }
         version++
+    }
+
+    /** Pops the top stack entry silently without launching a collapse morph (used for in-place lesson/level replacement). */
+    private fun popSilent() {
+        flush?.invoke(); flush = null
+        if (stack.isEmpty()) return
+        prevDepth = stack.size
+        val popped = stack.removeAt(stack.lastIndex)
+        popped.morphOrigin?.recycle()
+        if (offsets.size > 1) offsets.removeAt(offsets.lastIndex)
+        if (stack.isEmpty()) {
+            curContextKey = when (tab) { 0 -> "home"; 1 -> "arena"; 2 -> "forge"; 3 -> "grimoire"; else -> "profile" }
+        }
     }
 
     internal fun back() {
@@ -1596,7 +1612,7 @@ class MainActivity : Activity() {
                                 background = shape(if (cid == id) tint else palette.subtleCard, 14)
                                 setOnClickListener {
                                     d.dismissAnimated {
-                                        if (cid != id) { back(); lessonById(cid) }
+                                        if (cid != id) { popSilent(); lessonById(cid) }
                                     }
                                 }
                             }
@@ -1685,7 +1701,7 @@ class MainActivity : Activity() {
                                     renderSubPage()
                                     scroll.smoothScrollTo(0, 0)
                                 } else if (curIdx > 0) {
-                                    back()
+                                    popSilent()
                                     lessonById(cards[curIdx - 1].getString("id"))
                                 }
                             },
@@ -1706,7 +1722,7 @@ class MainActivity : Activity() {
                                 } else {
                                     if (!user.obj("read").optBoolean(id)) { user.obj("read").put(id, true); xp(10) }
                                     if (curIdx < cards.lastIndex) {
-                                        back()
+                                        popSilent()
                                         lessonById(cards[curIdx + 1].getString("id"))
                                     } else {
                                         toast("已完成本节学习 +10 XP", ToastKind.OK)
@@ -1740,7 +1756,7 @@ class MainActivity : Activity() {
                     background = shape(tint, 99)
                     if (curIdx > 0) {
                         attachPressSpring { motion }
-                        setOnClickListener { SoundFx.play(Sfx.PAGE_TURN); back(); lessonById(cards[curIdx - 1].getString("id")) }
+                        setOnClickListener { SoundFx.play(Sfx.PAGE_TURN); popSilent(); lessonById(cards[curIdx - 1].getString("id")) }
                     }
                 }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(6) })
                 nav.addView(TextView(this@MainActivity).apply {
@@ -1752,7 +1768,7 @@ class MainActivity : Activity() {
                     setOnClickListener {
                         SoundFx.play(Sfx.PAGE_TURN)
                         if (!user.obj("read").optBoolean(id)) { user.obj("read").put(id, true); xp(10) }
-                        if (curIdx < cards.lastIndex) { back(); lessonById(cards[curIdx + 1].getString("id")) }
+                        if (curIdx < cards.lastIndex) { popSilent(); lessonById(cards[curIdx + 1].getString("id")) }
                         else { toast("已完成本节学习 +10 XP", ToastKind.OK); back() }
                     }
                 }, LinearLayout.LayoutParams(0, W, 1.3f).apply { marginStart = dp(6) })
@@ -1776,7 +1792,7 @@ class MainActivity : Activity() {
                 celebrationOverlay.burst("入门学院毕业！", "+40 XP · 开启第一关", palette.emerald, isLevelUp = false, dark = dark, motion = motion)
             },
             onLaunchArena1 = {
-                levels.firstOrNull { it.optString("id") == "arena-1-1" }?.let { back(); editor(it, true) } ?: back()
+                levels.firstOrNull { it.optString("id") == "arena-1-1" }?.let { popSilent(); editor(it, true) } ?: back()
             },
             onToast = { msg, kind -> toast(msg, kind) },
             onCelebrate = { title, subText ->
@@ -1978,7 +1994,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.0.5 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.0.6 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -3753,7 +3769,7 @@ class MainActivity : Activity() {
                                             background = make3dButtonDrawable(0xFF22C55E.toInt(), 0xFF15803D.toInt(), 16)
                                             setPadding(dp(14), dp(8), dp(14), dp(11))
                                             attachPressSpring { motion }
-                                            setOnClickListener { back(); editor(next, true) }
+                                            setOnClickListener { popSilent(); editor(next, true) }
                                         }
                                         diagHost.addView(nextBtn, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
                                     }

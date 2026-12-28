@@ -39,6 +39,9 @@ data class HieSpring(
         /** One-shot shared-element container collapse (page -> origin card). */
         val ONE_SHOT_COLLAPSE = HieSpring(duration = 0.36f, bounce = 0.0f)
 
+        /** Fast critically-damped settle when user scrolls or interrupts a morph mid-flight. */
+        val ONE_SHOT_FAST_SETTLE = HieSpring(duration = 0.20f, bounce = 0.0f)
+
         /** Smooth critically-damped spring (sheets, modals, layout resizes). */
         val SMOOTH = HieSpring(duration = 0.42f, bounce = 0.0f)
 
@@ -239,6 +242,15 @@ class SpringRect(
             top.injectVelocity(top.velocity + vy)
             bottom.injectVelocity(bottom.velocity + vy)
         }
+    }
+
+    /** Shifts both current and target vertical bounds so a collapsing card tracks live list scroll 1:1. */
+    fun shiftY(dy: Float) {
+        if (dy == 0f) return
+        top.value += dy
+        top.target += dy
+        bottom.value += dy
+        bottom.target += dy
     }
 
     fun step(dtSec: Float): Boolean {

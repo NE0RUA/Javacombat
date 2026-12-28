@@ -97,7 +97,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (!motionEnabled || !canEdgeBack() || morphController.isActive) {
+        if (!motionEnabled || !canEdgeBack() || (morphController.isActive && !morphController.isExpanding)) {
             edgeArmed = false
             return super.onInterceptTouchEvent(ev)
         }
