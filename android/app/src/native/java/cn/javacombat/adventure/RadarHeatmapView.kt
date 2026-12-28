@@ -6,7 +6,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONObject
@@ -239,7 +238,6 @@ internal object RadarHeatmapView {
             setPadding(0, dp(4), 0, dp(8))
         })
 
-        val hs = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
         val table = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val unitColW = dp(52)
         val cellW = dp(52)
@@ -328,8 +326,15 @@ internal object RadarHeatmapView {
             }, LinearLayout.LayoutParams(dp(44), cellH).apply { marginStart = gap })
             table.addView(row)
         }
-        hs.addView(table)
-        root.addView(hs)
+        root.addView(
+            table.wrapAdaptiveWidth(
+                minScale = 0.62f,
+                motion = motion,
+                center = true,
+                scrollFallback = true,
+            ),
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT),
+        )
         return root
     }
 }

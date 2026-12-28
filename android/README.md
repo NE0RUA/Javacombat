@@ -1,30 +1,26 @@
-# JavaCombat Android 1.2.4
+# JavaCombat Android 1.2.5
 
-包名 `cn.javacombat.adventure`，`versionCode 124`。使用原有调试签名覆盖安装 `1.1.3` / `1.2.0` / `1.2.1` / `1.2.2` / `1.2.3` 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
+包名 `cn.javacombat.adventure`，`versionCode 125`。使用原有调试签名覆盖安装 `1.1.3` / `1.2.0` / `1.2.1` / `1.2.2` / `1.2.3` / `1.2.4` 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
 
-## 核心特性（对齐 `main` v1.1 + 1.2.4 编辑器重设计）
+## 核心特性（对齐 `main` v1.1 + 1.2.5 液态玻璃与横屏重设计）
 
-1. **自适应编译器着色编辑器 & 多邻国 × `main` 编码工作台**（`JavaCodeEditorView.kt`、`ThemeTokens.kt`、`MainActivity.kt`）：
-   - 彻底告别裸黑 Vim 文本框：默认跟随浅/深色主题并在顶栏提供 `☀/🌙` 独立切换；实时 IME 安全 Java 语法着色（关键字、类型/自定义类名、方法调用、字符串、数字、`TODO`、标点、以及中文全角符号红底告警）。
-   - 顶栏集成实时静态预检状态胶囊（中文符号一键修复 / 缺分号与括号定位）、20 步撤销 `↩` 与 4 格缩进 `⇥`；左侧同步行号栏支持当前行高亮与报错行红标；横向滚动单行逻辑排布、回车智能缩进、底部内嵌智能光标定位快捷符号栏。
-   - 重构实训/战场编码界面：多邻国角色任务气泡卡（模式/XP/通关徽章 + 可折叠提示）、单行胶囊难度切换器、可选折叠 `stdin`、3D 立体主运行按钮、`参考源码` 底部弹层（语法高亮 + 一键载入）与 `main` 风格诊断结果卡（含行号高亮联动与可折叠原始输出）。
-2. **HyperOS 4 液态玻璃与无阴影渐进式模糊**（`GlassFrame.kt`、`HyperOs4Dock.kt`、`MotionUi.kt`）：
-   - 常驻 62dp 全胶囊悬浮底栏，**完全移除底栏与滑块阴影**，API 31+ 启用 **0.5× 降采样 `RenderNode` 实时高斯模糊** + `1.42×` 饱和度增强 + 按需光学透镜折射 + 非对称果冻弹簧拖动；硬件 `RenderNode` 与动画渲染增加异常兜底。
-   - **顶部与底部双层渐进式模糊**（`5.5dp` 柔雾 + `14dp` 深度模糊 + 主题薄雾，`PorterDuffXfermode(DST_IN)` 兼容至 `minSdk 26`）：顶部随 `scrollY` 动态展开（首屏标题锐利），底部将列表柔和融入底栏下方。
-   - 全 App 移除原生 `AlertDialog` 与系统 `Toast`，统一采用双向开合与下滑关闭的 `GlassSheetDialog`、顶部悬浮 `GlassToastOverlay` 与升级/通关/毕业 `CelebrationOverlay`。
-3. **灵动积木、新手拖拽工坊与稳定判题**（`FadedParsonsView.kt`、`TutorialEngine.kt`、`Engine.kt`、`CrashLog.kt`）：
-   - 2D 战场原位嵌入 `FadedParsonsView`；新手教程第 3 步「拼出第一句」重构为暗色编号 IDE 工坊 + 即时触控拖拽槽位 + 解释浮卡 + 异步运行。
-   - `Engine.kt` 采用独立 **4 MB 栈**守护判题线程、互斥锁、精简关卡载荷与完整 `Throwable` 捕获，配合 `matchAll` 零长匹配防死循环与 `MainActivity` 键盘收起/UI 回调防护；并在「我的」页内置本机 `CrashLog` 错误堆栈查看/复制入口（仅在有异常记录时显示）。
-4. **高可读性移动端微课卡片**（`LessonUi.kt`、`ThemeTokens.kt`）：
-   - 参考原版 `MicroBriefing.vue` 优化手机阅读效率：顶部渐变进度条、大白话英雄卡、四色语义图例胶囊、带左侧色条与编号的独立要点卡片（修复嵌套 `` `code` `` 占位符）、横向可滚暗色 Java 语法高亮代码卡（含行号与一键复制）、考场易错警示卡及双圆点分页底栏。
-5. **原版 `main` 18 套立体声工作室音效**（`SoundFx.kt` + `assets/sfx/*.ogg`）：
-   - 经无头 Chrome `OfflineAudioContext` 完整渲染 `main:client/src/utils/sfx.ts`（含 `1.85s` 立体声大厅卷积混响与动态压缩器）并编码为 44.1 kHz 立体声 OGG Vorbis（共 **304.7 KB**，统一 +7.4 dB 外放增益、零削波），免解包 `openFd` 直载，8 路并发保留混响尾音。
-6. **全新二次元角色、统一 Boss 与定制贴图**（`Art.kt`、`DuelStageView.kt`、`Island.kt`）：
-   - 6 位可切换出战英雄（「我的」页 2×3 角色画廊）：**大肥鱼**（爱吃白饭，默认）、**克劳德**（宗门圣女）、**哈基米**（富家千金）、**GLM**（总是犯困）、**千问**（大小姐）、**KIMI**（月之暗面）；所有挑战与战场 Boss 统一使用 **白龙（`boss_dragon.png`）**。
-   - 全新生成并去背的星穹竞技场横幅、晶体史莱姆、符文傀儡与暗影骑士贴图；顶偏人脸裁切 `AvatarBadgeView`，浮空岛半身像柔和底部羽化。
-7. **完整学习内容与 100% 离线**：
-   - 8 步零基础互动启蒙学院（`TutorialEngine.kt`）、31 条随身助教（`AssistantSheet.kt`）、48 张双页微课 + 12 套交互示范（`MicroLabView.kt`）、641 题库 + 180 张原卷截图、12 模考卷 + 9 单元测、38 实训（含三阶难度与 IO/JDBC/Swing 预览）、移植 `server/fsrs.js` 与可点击 9×7 热力矩阵（`RadarHeatmapView.kt`）。
-   - 无 `INTERNET` 权限、无 WebView / HTML 依赖，内含 Rhino 1.7.15.1（MPL 2.0，见 `assets/NOTICE.txt`）、**191 张原生 PNG** 与 **18 个立体声 OGG 音效**。
+1. **iOS 26 液态玻璃滑块 & 小米 Soft-Glass 渐进式模糊**（`LiquidGlassSlider.kt`、`GlassFrame.kt`、`HyperOs4Dock.kt`、`MotionUi.kt`）：
+   - 全新 `LiquidGlassSlider` 替换教程与微课中的系统 `SeekBar`：大号折射胶囊滑块（静止 `34×22dp`、按压放大至 `46×30dp` 并随速度拉伸）、透镜内部折射放大轨道、顶部高光月牙、底部色散棱镜光边、弹起数值气泡与刻度阻尼震动/音效；全程原位更新零重建、零拖拽卡顿、`Choreographer` 空闲 0% CPU。
+   - 强化 `GlassFrame` 顶部与底部双层渐进式模糊（`0.40×` 降采样、`10dp` + `22dp` 双层高斯模糊 + 主题提亮 Soft-Glass 柔雾），同时缓存 `dockSrcNode` 消除底栏拖拽时的整页重录开销；`HyperOs4Dock` 升级 1.10× 液态玻璃胶囊放大与棱镜色散光晕。
+   - 编译成功/通关动效全面升级：新增 `View.animateSuccessReveal`（触感确认 + 弹性弹出 + 斜向高光扫光）、`CelebrationOverlay` 双层脉冲冲击波环 + 72 颗径向粒子 + Soft-Glass 徽章横幅，以及战场星级逐颗弹入动画。
+2. **自适应宽度引擎（`AdaptiveWidthLayout.kt`）**：
+   - 自动检测子视图超出容器宽度并按 `MotionCurves.EASE_IOS` 非线性曲线平滑缩放（保持等比高度，支持 `scrollFallback` 兜底），全面应用于积木代码行、微课代码示例、`jvm_flow`、`binary_search`、9×7 热力矩阵及 `for` 循环代码条。
+3. **首次启动视界引导页 & 真横屏分栏模式**（`OrientationOnboardingView.kt`、`MainActivity.kt`）：
+   - 首次启动展示 Soft-Glass 极光动态引导页，支持在 **竖屏专注**、**横屏分栏** 与 **跟随旋转** 间预览选择（并可在「我的」页随时切换或重看引导页）。
+   - 横屏模式下重构全部核心界面：首页/单元/战场/实训/魔典/我的采用 `grid2` 双列网格；微课详情采用双页摊开阅读视图；**试炼对决**、**2D 战场** 与 **代码锻造坊** 升级为独立滚动的 `44% / 56%` 左右分栏工作台；底栏自动收拢为居中紧凑胶囊（`460dp × 56dp`）。
+4. **积木逻辑修复 & 全主题浅色 Soft-Glass 统一**（`FadedParsonsView.kt`、`ThemeTokens.kt`、`LessonUi.kt`、`TutorialEngine.kt`、`MicroLabView.kt`）：
+   - 重写 `FadedParsonsView` 缩进引擎：先对源块 `dedentCode` 去重缩进，再按花括号深度计算 `computeLogicalDepths`，绘制树状缩进参考线（视觉上限 4 层 + `L${depth}` 角标）并配合紧凑 `26dp` 操作键与语法高亮。
+   - 彻底清理浅色模式下的刺眼纯黑块：引入 `codeHeaderBg`/`codeBorder`/`codeGutterBg`/`codeOutputFg` 等 Soft-Glass 令牌，全面适配新手第 3 步拖拽工坊、微课代码卡、实训沙箱预览、判题输出与参考源码弹层。
+5. **自适应编译器着色编辑器 & 多邻国 × `main` 编码工作台**（`JavaCodeEditorView.kt`、`MainActivity.kt`）：
+   - 实时 IME 安全 Java 语法着色与静态预检（中文全角符号一键修复、括号/缺分号定位）、20 步撤销 `↩`、4 格缩进 `⇥`、同步行号与报错红线、智能光标快捷符号栏、多邻国角色任务气泡卡、可选折叠 `stdin` 与 3D 立体按键。
+6. **原版 `main` 18 套立体声工作室音效、新角色 & 完整离线题库**（`SoundFx.kt`、`Art.kt`、`Engine.kt`、`CrashLog.kt`）：
+   - 18 套 44.1 kHz 立体声 OGG Vorbis 音效（304.7 KB，免解包 `openFd` 直载）；6 位可切换英雄（大肥鱼/克劳德/哈基米/GLM/千问/KIMI）与统一 Boss **白龙**；191 张原生 PNG；8 步新手引导、31 条助教、48 张双页微课 + 12 套交互示范、641 题 + 180 原卷截图、12 模考 + 9 单元测、38 实训、FSRS 魔典与 Rhino 1.7.15.1 离线引擎。
+   - 无 `INTERNET` 权限、无 WebView / HTML 依赖，保留 `minSdk 26` 兼容。
 
 ## Gradle 一键构建与验证
 

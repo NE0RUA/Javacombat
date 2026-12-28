@@ -68,27 +68,50 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         invalidate()
     }
 
-    private val scale = 0.5f
+    private val scale = 0.40f
     private val density = resources.displayMetrics.density
 
     private val softEdgeEffect = if (Build.VERSION.SDK_INT >= 31) {
-        RenderEffect.createBlurEffect(5.5f * density, 5.5f * density, Shader.TileMode.CLAMP)
+        val blur = RenderEffect.createBlurEffect(10f * density, 10f * density, Shader.TileMode.CLAMP)
+        val sat = ColorMatrix().apply { setSaturation(1.28f) }
+        RenderEffect.createChainEffect(RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(sat)), blur)
     } else null
 
-    private val strongEdgeEffect = if (Build.VERSION.SDK_INT >= 31) {
-        RenderEffect.createBlurEffect(14f * density, 14f * density, Shader.TileMode.CLAMP)
+    private val strongEdgeLightEffect = if (Build.VERSION.SDK_INT >= 31) {
+        val blur = RenderEffect.createBlurEffect(22f * density, 22f * density, Shader.TileMode.CLAMP)
+        // Brighten slightly + boost vibrancy so blurred light-mode edges feel airy & milky-clean
+        val cm = ColorMatrix().apply {
+            setSaturation(1.32f)
+            postConcat(
+                ColorMatrix(
+                    floatArrayOf(
+                        1.04f, 0f, 0f, 0f, 10f,
+                        0f, 1.04f, 0f, 0f, 10f,
+                        0f, 0f, 1.04f, 0f, 12f,
+                        0f, 0f, 0f, 1f, 0f,
+                    ),
+                ),
+            )
+        }
+        RenderEffect.createChainEffect(RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(cm)), blur)
+    } else null
+
+    private val strongEdgeDarkEffect = if (Build.VERSION.SDK_INT >= 31) {
+        val blur = RenderEffect.createBlurEffect(22f * density, 22f * density, Shader.TileMode.CLAMP)
+        val sat = ColorMatrix().apply { setSaturation(1.32f) }
+        RenderEffect.createChainEffect(RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(sat)), blur)
     } else null
 
     private val dockBlurEffect = if (Build.VERSION.SDK_INT >= 31) {
-        val blur = RenderEffect.createBlurEffect(14f * density, 14f * density, Shader.TileMode.CLAMP)
-        val sat = ColorMatrix().apply { setSaturation(1.42f) }
+        val blur = RenderEffect.createBlurEffect(16f * density, 16f * density, Shader.TileMode.CLAMP)
+        val sat = ColorMatrix().apply { setSaturation(1.44f) }
         val vibrancy = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(sat))
         RenderEffect.createChainEffect(vibrancy, blur)
     } else null
 
     private val lensBlurEffect = if (Build.VERSION.SDK_INT >= 31) {
-        val blur = RenderEffect.createBlurEffect(7f * density, 7f * density, Shader.TileMode.CLAMP)
-        val sat = ColorMatrix().apply { setSaturation(1.50f) }
+        val blur = RenderEffect.createBlurEffect(5.5f * density, 5.5f * density, Shader.TileMode.CLAMP)
+        val sat = ColorMatrix().apply { setSaturation(1.56f) }
         val vibrancy = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(sat))
         RenderEffect.createChainEffect(vibrancy, blur)
     } else null
@@ -99,7 +122,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         RenderNode("jc_top_soft").apply { softEdgeEffect?.let { setRenderEffect(it) } }
     } else null
     private val topStrongNode = if (Build.VERSION.SDK_INT >= 31) {
-        RenderNode("jc_top_strong").apply { strongEdgeEffect?.let { setRenderEffect(it) } }
+        RenderNode("jc_top_strong").apply { strongEdgeLightEffect?.let { setRenderEffect(it) } }
     } else null
 
     // Dual-tier progressive bottom nodes (single hierarchy capture into botSrcNode)
@@ -108,9 +131,11 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         RenderNode("jc_bot_soft").apply { softEdgeEffect?.let { setRenderEffect(it) } }
     } else null
     private val botStrongNode = if (Build.VERSION.SDK_INT >= 31) {
-        RenderNode("jc_bot_strong").apply { strongEdgeEffect?.let { setRenderEffect(it) } }
+        RenderNode("jc_bot_strong").apply { strongEdgeLightEffect?.let { setRenderEffect(it) } }
     } else null
 
+    // Cached single-source dock nodes (eliminates per-frame view re-recording during dragging!)
+    private val dockSrcNode = if (Build.VERSION.SDK_INT >= 31) RenderNode("jc_dock_src") else null
     private val dockNode = if (Build.VERSION.SDK_INT >= 31) {
         RenderNode("jc_dock_blur").apply { dockBlurEffect?.let { setRenderEffect(it) } }
     } else null
@@ -118,32 +143,34 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         RenderNode("jc_dock_lens").apply { lensBlurEffect?.let { setRenderEffect(it) } }
     } else null
 
+    private var appliedStrongDark: Boolean? = null
+
     private val maskPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     private val mistPaint = Paint()
 
-    // Reusable 0..1 unit vertical masks mapped via LocalMatrix (zero GC in draw)
+    // Smooth cubic opaque-edge progressive vertical masks (zero dirty ghosting band)
     private val fadeOutDown = LinearGradient(
         0f, 0f, 0f, 1f,
-        intArrayOf(Color.WHITE, 0x8CFFFFFF.toInt(), 0x00FFFFFF),
-        floatArrayOf(0f, 0.55f, 1f),
+        intArrayOf(Color.WHITE, 0xF0FFFFFF.toInt(), 0x9EFFFFFF.toInt(), 0x26FFFFFF, 0x00FFFFFF),
+        floatArrayOf(0f, 0.36f, 0.62f, 0.84f, 1f),
         Shader.TileMode.CLAMP,
     )
     private val fadeOutDownFast = LinearGradient(
         0f, 0f, 0f, 1f,
-        intArrayOf(Color.WHITE, 0x70FFFFFF, 0x00FFFFFF),
-        floatArrayOf(0f, 0.45f, 1f),
+        intArrayOf(Color.WHITE, 0xEBFFFFFF.toInt(), 0x66FFFFFF, 0x00FFFFFF),
+        floatArrayOf(0f, 0.42f, 0.72f, 1f),
         Shader.TileMode.CLAMP,
     )
     private val fadeInDown = LinearGradient(
         0f, 0f, 0f, 1f,
-        intArrayOf(0x00FFFFFF, 0xA6FFFFFF.toInt(), Color.WHITE),
-        floatArrayOf(0f, 0.52f, 1f),
+        intArrayOf(0x00FFFFFF, 0x26FFFFFF, 0x9EFFFFFF.toInt(), 0xF0FFFFFF.toInt(), Color.WHITE),
+        floatArrayOf(0f, 0.16f, 0.38f, 0.64f, 1f),
         Shader.TileMode.CLAMP,
     )
     private val fadeInDownDeep = LinearGradient(
         0f, 0f, 0f, 1f,
-        intArrayOf(0x00FFFFFF, 0x99FFFFFF.toInt(), Color.WHITE),
-        floatArrayOf(0f, 0.48f, 1f),
+        intArrayOf(0x00FFFFFF, 0x66FFFFFF, 0xEBFFFFFF.toInt(), Color.WHITE),
+        floatArrayOf(0f, 0.28f, 0.58f, 1f),
         Shader.TileMode.CLAMP,
     )
 
@@ -166,24 +193,33 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         cachedBotMistH = -1f
     }
 
+    private fun ensureStrongEffectTheme() {
+        if (Build.VERSION.SDK_INT >= 31 && appliedStrongDark != darkTheme) {
+            appliedStrongDark = darkTheme
+            val eff = if (darkTheme) strongEdgeDarkEffect else strongEdgeLightEffect
+            topStrongNode?.setRenderEffect(eff)
+            botStrongNode?.setRenderEffect(eff)
+        }
+    }
+
     private fun ensureMistShaders(topH: Float, botH: Float) {
         if (cachedMistDark != darkTheme || cachedTopMistH != topH) {
             cachedTopMistH = topH
-            val topColor = if (darkTheme) 0x8F0B1424.toInt() else 0x88DCECFF.toInt()
             topMistShader = LinearGradient(
                 0f, 0f, 0f, topH.coerceAtLeast(1f),
-                intArrayOf(topColor, topColor and 0x00FFFFFF),
-                floatArrayOf(0f, 1f),
+                if (darkTheme) intArrayOf(0xEB0B1526.toInt(), 0xB50D182C.toInt(), 0x380F1C32, 0x000F1C32)
+                else intArrayOf(0xE8E4F0FF.toInt(), 0xB8EAF3FF.toInt(), 0x38EEF6FF, 0x00EEF6FF),
+                floatArrayOf(0f, 0.42f, 0.76f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
         if (cachedMistDark != darkTheme || cachedBotMistH != botH) {
             cachedBotMistH = botH
-            val botColor = if (darkTheme) 0xA808101E.toInt() else 0x94EAF4FF.toInt()
             botMistShader = LinearGradient(
                 0f, height - botH, 0f, height.toFloat(),
-                intArrayOf(botColor and 0x00FFFFFF, botColor),
-                floatArrayOf(0f, 1f),
+                if (darkTheme) intArrayOf(0x000A1322, 0x400B1424, 0xC00A1322.toInt(), 0xEE09111F.toInt())
+                else intArrayOf(0x00F3F8FF, 0x42F0F6FF, 0xC2EEF5FF.toInt(), 0xEEF1F7FF.toInt()),
+                floatArrayOf(0f, 0.28f, 0.68f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
@@ -215,16 +251,17 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         val scrollY = activeScrollView?.scrollY ?: 0
         val scrollFrac = (scrollY / (44f * density)).coerceIn(0f, 1f)
         val topStripH = if (safeTop > 0 || scrollFrac > 0f) {
-            (safeTop + ((10f + 38f * scrollFrac) * density).toInt()).coerceIn(0, (height / 3).coerceAtLeast(1))
+            (safeTop + ((22f + 42f * scrollFrac) * density).toInt()).coerceIn(0, (height * 0.36f).toInt().coerceAtLeast(1))
         } else 0
         val botStripH = if (dockActive) {
-            ((height - dock.top) + (48f * density).toInt()).coerceIn(1, (height / 3).coerceAtLeast(1))
+            ((height - dock.top) + (58f * density).toInt()).coerceIn(1, (height * 0.38f).toInt().coerceAtLeast(1))
         } else {
-            (safeBottom + (40f * density).toInt()).coerceIn(0, (height / 3).coerceAtLeast(1))
+            (safeBottom + (48f * density).toInt()).coerceIn(0, (height * 0.38f).toInt().coerceAtLeast(1))
         }
 
         if (hw && width > 0 && height > 0) {
             try {
+            ensureStrongEffectTheme()
             ensureMistShaders(topStripH.toFloat(), botStripH.toFloat())
 
             // 2. Dual-tier progressive TOP blur (single capture into topSrcNode)
@@ -234,7 +271,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
             if (tSrc != null && tSoft != null && tStrong != null && topStripH > 0) {
                 val rw = (width * scale).toInt().coerceAtLeast(1)
                 val rh = (topStripH * scale).toInt().coerceAtLeast(1)
-                val strongRh = (rh * 0.62f).toInt().coerceAtLeast(1)
+                val strongRh = (rh * 0.72f).toInt().coerceAtLeast(1)
                 if (backdropDirty || topStripH != lastTopStripH) {
                     tSrc.setPosition(0, 0, rw, rh)
                     val rec = tSrc.beginRecording(rw, rh)
@@ -284,7 +321,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 canvas.drawRect(0f, 0f, wF, topStrongH, maskPaint)
                 canvas.restoreToCount(c2)
 
-                // Delicate atmospheric top mist
+                // Luminous Xiaomi Soft-Glass top mist
                 mistPaint.shader = topMistShader
                 canvas.drawRect(0f, 0f, wF, tHF, mistPaint)
             }
@@ -296,7 +333,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
             if (bSrc != null && bSoft != null && bStrong != null && botStripH > 0) {
                 val rw = (width * scale).toInt().coerceAtLeast(1)
                 val rh = (botStripH * scale).toInt().coerceAtLeast(1)
-                val strongRh = (rh * 0.70f).toInt().coerceAtLeast(1)
+                val strongRh = (rh * 0.72f).toInt().coerceAtLeast(1)
                 val bTop = (height - botStripH).toFloat()
                 if (backdropDirty || botStripH != lastBotStripH) {
                     bSrc.setPosition(0, 0, rw, rh)
@@ -355,15 +392,16 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 canvas.drawRect(0f, sTop, wF, hF, maskPaint)
                 canvas.restoreToCount(c2)
 
-                // Delicate atmospheric bottom mist
+                // Luminous Xiaomi Soft-Glass bottom mist
                 mistPaint.shader = botMistShader
                 canvas.drawRect(0f, bTop, wF, hF, mistPaint)
             }
 
-            // 4. Shadow-free HyperOS 4 floating dock live Gaussian blur + on-demand optical lens
+            // 4. Shadow-free HyperOS 4 floating dock live Gaussian blur + cached zero-stutter optical lens
+            val dSrc = dockSrcNode
             val dNode = dockNode
             val lNode = lensNode
-            if (dockActive && dNode != null) {
+            if (dockActive && dSrc != null && dNode != null) {
                 val dw = dock.width
                 val dh = dock.height
                 val dl = dock.left
@@ -379,16 +417,28 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 val rh = (dh * scale).toInt().coerceAtLeast(1)
                 val needsDockRecord = backdropDirty || dl != lastDockLeft || dt != lastDockTop || dw != lastDockW || dh != lastDockH
                 if (needsDockRecord) {
-                    dNode.setPosition(0, 0, rw, rh)
-                    val rec = dNode.beginRecording(rw, rh)
+                    dSrc.setPosition(0, 0, rw, rh)
+                    val rec = dSrc.beginRecording(rw, rh)
                     try {
                         rec.scale(scale, scale)
                         rec.translate(-dl.toFloat(), -dt.toFloat())
                         background?.draw(rec)
                         drawChild(rec, host, drawingTime)
                     } finally {
-                        dNode.endRecording()
+                        dSrc.endRecording()
                     }
+                    dNode.setPosition(0, 0, rw, rh)
+                    dNode.beginRecording(rw, rh).also { r ->
+                        r.drawRenderNode(dSrc)
+                    }.also { dNode.endRecording() }
+
+                    lNode?.let { ln ->
+                        ln.setPosition(0, 0, rw, rh)
+                        ln.beginRecording(rw, rh).also { r ->
+                            r.drawRenderNode(dSrc)
+                        }.also { ln.endRecording() }
+                    }
+
                     lastDockLeft = dl
                     lastDockTop = dt
                     lastDockW = dw
@@ -420,30 +470,18 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 canvas.drawRenderNode(dNode)
                 canvas.restore()
 
-                // Secondary optical lens pass only when actively pressed/dragged
+                // Zero-stutter optical lens pass reusing pre-recorded lNode (ZERO hierarchy re-recording!)
                 val lp = dock.lensProgress
                 val ind = dock.indicatorRectLocal
                 if (lNode != null && lp > 0.01f && ind.right > ind.left && ind.bottom > ind.top) {
-                    val pw = (ind.width() * scale).toInt().coerceAtLeast(1)
-                    val ph = (ind.height() * scale).toInt().coerceAtLeast(1)
-                    val zoom = 1f + 0.045f * lp
-                    lNode.setPosition(0, 0, pw, ph)
-                    val lRec = lNode.beginRecording(pw, ph)
-                    try {
-                        lRec.scale(scale * zoom, scale * zoom, pw / 2f, ph / 2f)
-                        lRec.translate(-(dl + ind.left), -(dt + ind.top))
-                        background?.draw(lRec)
-                        drawChild(lRec, host, drawingTime)
-                    } finally {
-                        lNode.endRecording()
-                    }
                     pillWorldRect.set(ind)
                     val pr = pillWorldRect.height() / 2f
                     lensClipPath.reset()
                     lensClipPath.addRoundRect(pillWorldRect, pr, pr, Path.Direction.CW)
+                    val zoom = 1f + 0.08f * lp
                     canvas.save()
                     canvas.clipPath(lensClipPath)
-                    canvas.translate(ind.left, ind.top)
+                    canvas.scale(zoom, zoom, ind.centerX(), ind.centerY())
                     canvas.scale(1f / scale, 1f / scale)
                     canvas.drawRenderNode(lNode)
                     canvas.restore()

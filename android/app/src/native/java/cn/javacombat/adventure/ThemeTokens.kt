@@ -20,6 +20,7 @@ internal object MotionCurves {
     val EASE_IOS = PathInterpolator(0.32f, 0.72f, 0f, 1f)
     val EASE_SPRING = PathInterpolator(0.22f, 1.18f, 0.36f, 1f)
     val EASE_EXIT = PathInterpolator(0.4f, 0f, 1f, 1f)
+    val EASE_SOFT_GLASS = PathInterpolator(0.20f, 0.90f, 0.25f, 1.0f)
 }
 
 internal data class Palette(
@@ -46,6 +47,11 @@ internal data class Palette(
     val purpleBg: Int,
     val codeBg: Int,
     val codeText: Int,
+    val codeHeaderBg: Int,
+    val codeBorder: Int,
+    val codeGutterBg: Int,
+    val codeGutterText: Int,
+    val codeOutputFg: Int,
     val scrim: Int,
 ) {
     companion object {
@@ -71,8 +77,13 @@ internal data class Palette(
             skyBg = 0x1A0EA5E9,
             purple = 0xFF6D28D9.toInt(),
             purpleBg = 0x188B5CF6,
-            codeBg = 0xFF101A2C.toInt(),
-            codeText = 0xFFE6F1FF.toInt(),
+            codeBg = 0xFFF4F8FE.toInt(),
+            codeText = 0xFF132640.toInt(),
+            codeHeaderBg = 0xFFE8F0FC.toInt(),
+            codeBorder = 0xFFCEDFF4.toInt(),
+            codeGutterBg = 0xFFEDF4FD.toInt(),
+            codeGutterText = 0xFF7A92B3.toInt(),
+            codeOutputFg = 0xFF0F766E.toInt(),
             scrim = 0x660B1628,
         )
 
@@ -98,8 +109,13 @@ internal data class Palette(
             skyBg = 0x2664D2FF,
             purple = 0xFFC084FC.toInt(),
             purpleBg = 0x28A855F7,
-            codeBg = 0xFF0B1220.toInt(),
+            codeBg = 0xFF0C1424.toInt(),
             codeText = 0xFFEAF2FF.toInt(),
+            codeHeaderBg = 0xFF141F35.toInt(),
+            codeBorder = 0xFF26354E.toInt(),
+            codeGutterBg = 0xFF10192C.toInt(),
+            codeGutterText = 0xFF4B5F7E.toInt(),
+            codeOutputFg = 0xFF6EE7B7.toInt(),
             scrim = 0x8802050A.toInt(),
         )
 

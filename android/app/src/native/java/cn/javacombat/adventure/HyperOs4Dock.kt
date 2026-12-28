@@ -402,7 +402,7 @@ internal class HyperOs4Dock(
             (cx + halfW).coerceAtMost(clampMax),
             (cy + halfH).coerceAtMost(h - 1f),
         )
-        lensProgress = ((pressScale - 1f) / 0.07f).coerceIn(0f, 1f)
+        lensProgress = ((pressScale - 1f) / 0.10f).coerceIn(0f, 1f)
     }
 
     private fun applyTabVisuals() {
@@ -469,14 +469,14 @@ internal class HyperOs4Dock(
                 dragHalfWidth = slotWidth() / 2f
                 val hit = slotAtX(event.x)
                 lastHoverSlot = hit
-                targetPressScale = 1.07f
+                targetPressScale = 1.10f
                 targetLeft = slotLeft(hit)
                 targetRight = slotRight(hit)
                 tickHaptic(false)
                 if (motion) startFrameLoop() else {
                     pillLeft = targetLeft
                     pillRight = targetRight
-                    pressScale = 1.05f
+                    pressScale = 1.07f
                     updateIndicatorRect()
                     applyTabVisuals()
                     invalidate()
@@ -619,22 +619,59 @@ internal class HyperOs4Dock(
             canvas.drawRoundRect(dockRect, radius, radius, sheenPaint)
         }
 
-        // 2. Active sliding liquid-glass capsule behind icons/labels (shadow-free)
+        // 2. Active sliding iOS 26 Liquid Glass capsule behind icons/labels (shadow-free)
         if (initializedSlots && indicatorRectLocal.right > indicatorRectLocal.left) {
             pillDrawRect.set(indicatorRectLocal)
             val pr = pillDrawRect.height() / 2f
+            val lp = lensProgress
 
             pillFillPaint.color = when {
-                isDark && (isPointerDown || isDragging) -> 0x46FFFFFF
-                isDark -> 0x2EFFFFFF
-                !isDark && (isPointerDown || isDragging) -> 0xE6FFFFFF.toInt()
-                else -> 0xC2FFFFFF.toInt()
+                isDark -> lerpColor(0x2EFFFFFF, 0x1EFFFFFF, lp)
+                else -> lerpColor(0xC6FFFFFF.toInt(), 0x5CFFFFFF, lp)
             }
             canvas.drawRoundRect(pillDrawRect, pr, pr, pillFillPaint)
 
-            pillRimPaint.strokeWidth = 1.0f * density
+            // Glossy top-left Liquid Glass specular crescent
+            val insetH = 2.5f * density
+            val topBot = pillDrawRect.top + pillDrawRect.height() * 0.50f
+            sheenPaint.shader = LinearGradient(
+                0f, pillDrawRect.top, 0f, topBot,
+                intArrayOf(if (isDark) 0x58FFFFFF else 0xC8FFFFFF.toInt(), 0x00FFFFFF),
+                floatArrayOf(0f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+            canvas.drawRoundRect(
+                pillDrawRect.left + insetH, pillDrawRect.top + 1.2f * density,
+                pillDrawRect.right - insetH, topBot,
+                pr * 0.72f, pr * 0.72f, sheenPaint,
+            )
+            sheenPaint.shader = null
+
+            // Subtle chromatic prism dispersion glint when dragged
+            if (lp > 0.08f) {
+                val pAlpha = (lp * 0x7A).toInt().coerceIn(0, 255)
+                pillRimPaint.strokeWidth = 1.4f * density
+                pillRimPaint.shader = LinearGradient(
+                    pillDrawRect.left, pillDrawRect.bottom, pillDrawRect.right, pillDrawRect.bottom,
+                    intArrayOf(
+                        (pAlpha shl 24) or 0x0064D2FF,
+                        ((pAlpha / 2) shl 24) or 0x00FFFFFF,
+                        (pAlpha shl 24) or 0x00C084FC,
+                    ),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawLine(
+                    pillDrawRect.left + pr * 0.55f, pillDrawRect.bottom - 1.1f * density,
+                    pillDrawRect.right - pr * 0.55f, pillDrawRect.bottom - 1.1f * density,
+                    pillRimPaint,
+                )
+            }
+
+            pillRimPaint.strokeWidth = (1.0f + 0.35f * lp) * density
             pillRimPaint.shader = pillRimShader
             canvas.drawRoundRect(pillDrawRect, pr, pr, pillRimPaint)
+            pillRimPaint.shader = null
         }
 
         // 3. Outer specular rim highlight

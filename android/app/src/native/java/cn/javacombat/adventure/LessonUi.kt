@@ -184,6 +184,7 @@ internal object LessonUi {
         activity: Activity,
         code: String,
         p: Palette,
+        dark: Boolean,
         motion: Boolean,
         onCopy: () -> Unit,
         onRun: () -> Unit,
@@ -192,7 +193,7 @@ internal object LessonUi {
         val lines = cleanCode.lines()
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundBox(activity, 0xFF0B101D.toInt(), 18, withAlpha(p.emerald, 0x55))
+            background = roundBox(activity, p.codeBg, 18, p.codeBorder)
         }
 
         // IDE Header bar
@@ -203,7 +204,7 @@ internal object LessonUi {
             background = GradientDrawable().apply {
                 val r = dp(activity, 18).toFloat()
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                setColor(0xFF12192B.toInt())
+                setColor(p.codeHeaderBg)
             }
         }
         listOf(0xFFFF5F57.toInt(), 0xFFFEBC2E.toInt(), 0xFF28C840.toInt()).forEach { col ->
@@ -215,15 +216,15 @@ internal object LessonUi {
             text = "</> 标准代码示例 · Java"
             textSize = 11.5f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFF6EE7B7.toInt())
+            setTextColor(p.codeOutputFg)
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(activity, 6) })
         val copyBtn = TextView(activity).apply {
             text = "复制"
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFFBAE6FD.toInt())
+            setTextColor(p.sky)
             setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 4))
-            background = roundBox(activity, 0x2438BDF8, 99, 0x4438BDF8)
+            background = roundBox(activity, p.skyBg, 99, withAlpha(p.sky, 0x44))
             attachPressSpring { motion }
             setOnClickListener {
                 val cm = activity.getSystemService(ClipboardManager::class.java)
@@ -235,10 +236,7 @@ internal object LessonUi {
         header.addView(copyBtn)
         card.addView(header)
 
-        // Horizontally scrollable gutter + highlighted Java code
-        val codeScroll = HorizontalScrollView(activity).apply {
-            isHorizontalScrollBarEnabled = false
-        }
+        // Adaptive horizontally scrollable gutter + highlighted Java code
         val codeRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(activity, 10), dp(activity, 11), dp(activity, 14), dp(activity, 12))
@@ -249,35 +247,34 @@ internal object LessonUi {
             textSize = 12f
             typeface = Typeface.MONOSPACE
             gravity = Gravity.END
-            setTextColor(0xFF475569.toInt())
+            setTextColor(p.codeGutterText)
             setLineSpacing(0f, 1.34f)
             setPadding(0, 0, dp(activity, 8), 0)
         })
         codeRow.addView(View(activity).apply {
-            setBackgroundColor(0x1EFFFFFF)
+            setBackgroundColor(p.codeBorder)
         }, LinearLayout.LayoutParams(dp(activity, 1), -1).apply {
             marginEnd = dp(activity, 10)
         })
         codeRow.addView(TextView(activity).apply {
-            text = JavaSyntax.highlight(cleanCode, dark = true)
+            text = JavaSyntax.highlight(cleanCode, dark = dark)
             textSize = 12.2f
             typeface = Typeface.MONOSPACE
-            setTextColor(0xFFE2E8F0.toInt())
+            setTextColor(p.codeText)
             setLineSpacing(0f, 1.34f)
             setTextIsSelectable(true)
         })
-        codeScroll.addView(codeRow)
-        card.addView(codeScroll)
+        card.addView(codeRow.wrapAdaptiveWidth(minScale = 0.76f, motion = motion, scrollFallback = true))
 
         // Footer CTA button
-        val footerDivider = View(activity).apply { setBackgroundColor(0x16FFFFFF) }
+        val footerDivider = View(activity).apply { setBackgroundColor(p.codeBorder) }
         card.addView(footerDivider, LinearLayout.LayoutParams(-1, dp(activity, 1)))
         val runBar = TextView(activity).apply {
             text = "▶ 在代码锻造坊试跑"
             textSize = 12.5f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(0xFF6EE7B7.toInt())
+            setTextColor(p.codeOutputFg)
             setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10))
             attachPressSpring { motion }
             setOnClickListener {

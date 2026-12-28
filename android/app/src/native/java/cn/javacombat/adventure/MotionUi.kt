@@ -83,6 +83,86 @@ internal fun ViewGroup.animateStaggerEntrance(motion: Boolean, maxChildren: Int 
 }
 
 /**
+ * Celebratory non-linear spring reveal + haptic confirmation + sweeping specular sheen overlay
+ * for compile-success and pass cards.
+ */
+internal fun View.animateSuccessReveal(motion: Boolean, haptic: Boolean = true) {
+    if (haptic) {
+        val code = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+        performHapticFeedback(code)
+    }
+    if (!motion) return
+    val density = resources.displayMetrics.density
+    alpha = 0f
+    scaleX = 0.86f
+    scaleY = 0.86f
+    translationY = 20f * density
+    animate()
+        .alpha(1f)
+        .scaleX(1f)
+        .scaleY(1f)
+        .translationY(0f)
+        .setDuration(360L)
+        .setInterpolator(MotionCurves.EASE_SPRING)
+        .start()
+
+    post {
+        if (!isAttachedToWindow || width <= 0 || height <= 0) return@post
+        val w = width
+        val h = height
+        val radius = 18f * density
+        val clipPath = Path().apply {
+            addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), radius, radius, Path.Direction.CW)
+        }
+        val sheenDrawable = object : android.graphics.drawable.Drawable() {
+            var frac = 0f
+            private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val bandW = max(w * 0.42f, 80f * density)
+
+            override fun draw(canvas: Canvas) {
+                val x = -bandW + (w + bandW * 2f) * frac
+                p.shader = LinearGradient(
+                    x, 0f, x + bandW, h * 0.55f,
+                    intArrayOf(0x00FFFFFF, 0x62FFFFFF, 0x3834D399, 0x00FFFFFF),
+                    floatArrayOf(0f, 0.42f, 0.65f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                val sc = canvas.save()
+                canvas.clipPath(clipPath)
+                canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+                canvas.restoreToCount(sc)
+            }
+
+            override fun setAlpha(alpha: Int) = Unit
+            override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+            @Deprecated("Deprecated in Java")
+            override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+        }
+        sheenDrawable.setBounds(0, 0, w, h)
+        overlay.add(sheenDrawable)
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 520L
+            startDelay = 90L
+            interpolator = MotionCurves.EASE_IOS
+            addUpdateListener { anim ->
+                sheenDrawable.frac = anim.animatedValue as Float
+                sheenDrawable.invalidateSelf()
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    runCatching { overlay.remove(sheenDrawable) }
+                }
+
+                override fun onAnimationCancel(animation: android.animation.Animator) {
+                    runCatching { overlay.remove(sheenDrawable) }
+                }
+            })
+            start()
+        }
+    }
+}
+
+/**
  * Unified HyperOS 4 x Miuix Glass Bottom Sheet & Centered Modal Dialog.
  * Guarantees bidirectional open/close animations and swipe-down-to-dismiss on bottom sheets.
  */
@@ -639,7 +719,7 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
     private class Piece(
         var x: Float, var y: Float, var vx: Float, var vy: Float,
         var size: Float, var rot: Float, var vrot: Float,
-        var color: Int, var rect: Boolean,
+        var color: Int, var rect: Boolean, var phase: Float,
     )
 
     private val colors = intArrayOf(
@@ -647,19 +727,27 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
         0xFFF472B6.toInt(), 0xFFA78BFA.toInt(), 0xFFFB923C.toInt(), 0xFFFFFFFF.toInt(),
     )
     private val density = resources.displayMetrics.density
-    private val pieces = ArrayList<Piece>(64)
+    private val pieces = ArrayList<Piece>(72)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val diamondPath = Path()
     private val banner = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
-        setPadding(dp(26), dp(16), dp(26), dp(16))
-        elevation = dp(12).toFloat()
+        setPadding(dp(28), dp(18), dp(28), dp(18))
+        elevation = dp(14).toFloat()
     }
-    private val titleView = TextView(context).apply {
-        textSize = 22f
+    private val badgeView = TextView(context).apply {
+        textSize = 20f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+    }
+    private val titleView = TextView(context).apply {
+        textSize = 21f
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        setPadding(0, dp(8), 0, 0)
     }
     private val subView = TextView(context).apply {
         textSize = 13.5f
@@ -671,6 +759,8 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
     private var elapsed = 0f
     private var lastNanos = 0L
     private var motionEnabled = true
+    private var ringColorPrimary = 0xFF30D158.toInt()
+    private var ringColorSecondary = 0xFF64D2FF.toInt()
 
     private fun dp(v: Int) = (v * density + 0.5f).toInt()
 
@@ -679,6 +769,7 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
         visibility = GONE
         isClickable = false
         isFocusable = false
+        banner.addView(badgeView, LinearLayout.LayoutParams(dp(44), dp(44)))
         banner.addView(titleView)
         banner.addView(subView)
         addView(banner, LayoutParams(-2, -2, Gravity.CENTER))
@@ -687,10 +778,25 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
     fun burst(title: String, subtitle: String = "", accentColor: Int = 0xFFFFB545.toInt(), isLevelUp: Boolean = false, dark: Boolean = false, motion: Boolean = true) {
         motionEnabled = motion
         val p = Palette.of(dark)
-        banner.background = GradientDrawable().apply {
-            cornerRadius = dp(26).toFloat()
-            setColor(if (dark) 0xEE18263D.toInt() else 0xF5FFFFFF.toInt())
-            setStroke(dp(2), accentColor)
+        ringColorPrimary = accentColor
+        ringColorSecondary = if (isLevelUp) p.amber else p.sky
+        val topTint = if (dark) 0xEE1B2C48.toInt() else 0xF8FFFFFF.toInt()
+        val botTint = if (dark) 0xEE121E32.toInt() else 0xF2EEF6FF.toInt()
+        banner.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(topTint, botTint),
+        ).apply {
+            cornerRadius = dp(28).toFloat()
+            setStroke(max(1, dp(2)), (0xAA shl 24) or (accentColor and 0x00FFFFFF))
+        }
+        badgeView.text = when {
+            isLevelUp -> "★"
+            title.contains("🎉") || title.contains("🏆") -> "🎉"
+            else -> "✓"
+        }
+        badgeView.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(accentColor)
         }
         titleView.setTextColor(accentColor)
         titleView.text = title
@@ -707,18 +813,30 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
         val w = width.takeIf { it > 0 }?.toFloat() ?: resources.displayMetrics.widthPixels.toFloat()
         val h = height.takeIf { it > 0 }?.toFloat() ?: resources.displayMetrics.heightPixels.toFloat()
         if (motion) {
-            for (i in 0 until 60) {
+            for (i in 0 until 72) {
+                val originX = when (i % 3) {
+                    0 -> w * 0.50f
+                    1 -> w * 0.16f
+                    else -> w * 0.84f
+                }
+                val originY = when (i % 3) {
+                    0 -> h * 0.34f
+                    else -> h * 0.24f
+                }
+                val angle = (Random.nextFloat() * PI * 2.0).toFloat()
+                val speed = (140f + Random.nextFloat() * 260f) * density
                 pieces.add(
                     Piece(
-                        x = w * (0.1f + Random.nextFloat() * 0.8f),
-                        y = h * (0.10f + Random.nextFloat() * 0.25f),
-                        vx = (Random.nextFloat() - 0.5f) * 320f * density,
-                        vy = (-180f - Random.nextFloat() * 190f) * density,
-                        size = (5f + Random.nextFloat() * 5f) * density,
+                        x = originX + (Random.nextFloat() - 0.5f) * 32f * density,
+                        y = originY + (Random.nextFloat() - 0.5f) * 20f * density,
+                        vx = cos(angle) * speed * 0.85f,
+                        vy = sin(angle) * speed * 0.65f - 190f * density,
+                        size = (5f + Random.nextFloat() * 5.5f) * density,
                         rot = Random.nextFloat() * 360f,
-                        vrot = (Random.nextFloat() - 0.5f) * 420f,
+                        vrot = (Random.nextFloat() - 0.5f) * 440f,
                         color = colors[i % colors.size],
                         rect = i % 3 != 0,
+                        phase = Random.nextFloat() * 6.283f,
                     ),
                 )
             }
@@ -726,6 +844,12 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
             banner.scaleX = 0.78f
             banner.scaleY = 0.78f
             banner.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(300L).setInterpolator(MotionCurves.EASE_SPRING).start()
+            badgeView.scaleX = 0.4f
+            badgeView.scaleY = 0.4f
+            badgeView.animate().scaleX(1.15f).scaleY(1.15f).setDuration(180L).setInterpolator(MotionCurves.EASE_SPRING)
+                .withEndAction {
+                    badgeView.animate().scaleX(1f).scaleY(1f).setDuration(160L).setInterpolator(MotionCurves.EASE_SPRING).start()
+                }.start()
             if (!active) {
                 active = true
                 Choreographer.getInstance().postFrameCallback(this)
@@ -734,6 +858,8 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
             banner.alpha = 1f
             banner.scaleX = 1f
             banner.scaleY = 1f
+            badgeView.scaleX = 1f
+            badgeView.scaleY = 1f
             postDelayed({ visibility = GONE }, 1100L)
         }
     }
@@ -745,19 +871,21 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
         elapsed += dt
 
         val g = 460f * density
-        for (p in pieces) {
-            p.x += p.vx * dt
+        for (i in pieces.indices) {
+            val p = pieces[i]
+            val flutter = sin(elapsed * 7f + i * 0.7f + p.phase) * 32f * density
+            p.x += (p.vx + flutter) * dt
             p.y += p.vy * dt
             p.vy += g * dt
             p.rot += p.vrot * dt
         }
         if (elapsed > 1.45f) {
-            val fade = ((1.85f - elapsed) / 0.40f).coerceIn(0f, 1f)
+            val fade = ((1.90f - elapsed) / 0.45f).coerceIn(0f, 1f)
             banner.alpha = fade
         }
         invalidate()
 
-        if (elapsed >= 1.85f) {
+        if (elapsed >= 1.90f) {
             active = false
             pieces.clear()
             visibility = GONE
@@ -767,8 +895,30 @@ internal class CelebrationOverlay(context: Context) : FrameLayout(context), Chor
     }
 
     override fun dispatchDraw(canvas: Canvas) {
+        if (motionEnabled && active) {
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            val cy = h / 2f
+            val maxR = max(w, h) * 0.48f
+            val startR = 24f * density
+
+            fun drawRing(offsetSec: Float, col: Int, strokeDp: Float) {
+                val rt = ((elapsed - offsetSec) / 0.85f).coerceIn(0f, 1f)
+                if (rt <= 0f || rt >= 1f) return
+                val eased = 1f - (1f - rt).pow(3)
+                val r = startR + (maxR - startR) * eased
+                val alpha = ((1f - rt) * 0.62f * 255f).toInt().coerceIn(0, 255)
+                ringPaint.color = (alpha shl 24) or (col and 0x00FFFFFF)
+                ringPaint.strokeWidth = strokeDp * density * (1f - rt * 0.55f)
+                canvas.drawCircle(cx, cy, r, ringPaint)
+            }
+            drawRing(0f, ringColorPrimary, 4.5f)
+            drawRing(0.14f, ringColorSecondary, 3.0f)
+        }
+
         if (pieces.isNotEmpty()) {
-            val fade = if (elapsed > 1.35f) ((1.85f - elapsed) / 0.50f).coerceIn(0f, 1f) else 1f
+            val fade = if (elapsed > 1.38f) ((1.90f - elapsed) / 0.52f).coerceIn(0f, 1f) else 1f
             for (p in pieces) {
                 paint.color = p.color
                 paint.alpha = (fade * 255f).toInt()

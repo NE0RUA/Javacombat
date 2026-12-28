@@ -104,16 +104,16 @@ internal object MicroLabView {
 
         fun box(text: String, fg: Int = p.ink, bg: Int = p.panel, mono: Boolean = false): TextView {
             return TextView(context).apply {
-                this.text = text
-                textSize = if (mono) 12.5f else 13f
-                setLineSpacing(0f, 1.2f)
+                this.text = if (mono && bg == p.codeBg) JavaSyntax.highlight(text, dark = dark) else text
+                textSize = if (mono) 12.2f else 13f
+                setLineSpacing(0f, 1.24f)
                 setTextColor(fg)
                 if (mono) typeface = Typeface.MONOSPACE
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(13).toFloat()
                     setColor(bg)
-                    setStroke(dp(1), p.panelBorder)
+                    setStroke(dp(1), if (bg == p.codeBg) p.codeBorder else p.panelBorder)
                 }
             }
         }
@@ -208,23 +208,25 @@ internal object MicroLabView {
                 pipe.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    setPadding(dp(4), dp(8), dp(4), dp(8))
+                    minimumWidth = dp(78)
+                    setPadding(dp(8), dp(8), dp(8), dp(8))
                     background = GradientDrawable().apply {
                         cornerRadius = dp(12).toFloat()
                         setColor(when { active -> p.amberBg; done -> p.emeraldBg; else -> p.panel })
                         setStroke(dp(if (active) 2 else 1), when { active -> p.amber; done -> p.emerald; else -> p.panelBorder })
                     }
                     addView(TextView(ctx).apply {
-                        text = label; textSize = 10.5f; typeface = Typeface.DEFAULT_BOLD
-                        gravity = Gravity.CENTER; setTextColor(when { active -> p.amber; done -> p.emerald; else -> p.ink })
+                        text = label; textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+                        gravity = Gravity.CENTER; maxLines = 1
+                        setTextColor(when { active -> p.amber; done -> p.emerald; else -> p.ink })
                     })
                     addView(TextView(ctx).apply {
-                        text = sub; textSize = 9.5f; gravity = Gravity.CENTER; setTextColor(p.sub)
+                        text = sub; textSize = 9.5f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(p.sub)
                     })
                     setOnClickListener { step = idx; badSuffix = false; SoundFx.play(Sfx.TICK); render() }
-                }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx > 0) marginStart = dp(4) })
+                }, LinearLayout.LayoutParams(-2, -2).apply { if (idx > 0) marginStart = dp(5) })
             }
-            host.addView(pipe)
+            host.addView(pipe.wrapAdaptiveWidth(minScale = 0.70f, motion = motion, center = true))
             val msg = if (badSuffix) {
                 "❌ 错误: java Hello.class\n找不到或无法加载主类 Hello.class！\n正确写法：运行不加 .class 后缀 → java Hello"
             } else {
@@ -295,26 +297,30 @@ internal object MicroLabView {
                     )
                 }
                 1 -> {
-                    val intVal = castVal.toInt()
-                    host.addView(TextView(ctx).apply {
-                        text = "拖动滑块：double d = ${String.format("%.1f", castVal)}  →  (int) d = $intVal（直接截断小数！）"
-                        textSize = 12.5f; setTextColor(p.ink); setPadding(0, dp(10), 0, dp(4))
-                    })
-                    val sb = SeekBar(ctx).apply {
-                        max = 80; progress = ((castVal - 1.0) * 10).toInt()
-                        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                            override fun onProgressChanged(s: SeekBar?, v: Int, f: Boolean) {
-                                if (f) { castVal = 1.0 + v / 10.0; render() }
-                            }
-                            override fun onStartTrackingTouch(s: SeekBar?) = Unit
-                            override fun onStopTrackingTouch(s: SeekBar?) = Unit
-                        })
+                    val castLabel = TextView(ctx).apply {
+                        text = "拖动滑块：double d = ${String.format("%.1f", castVal)}  →  (int) d = ${castVal.toInt()}（直接截断小数！）"
+                        textSize = 12.5f; setTextColor(p.ink); setPadding(0, dp(10), 0, dp(2))
                     }
-                    host.addView(sb)
+                    host.addView(castLabel)
+                    val slider = LiquidGlassSlider(
+                        context = ctx,
+                        minVal = 10,
+                        maxVal = 90,
+                        initialVal = (castVal * 10).toInt(),
+                        step = 1,
+                        dark = p.dark,
+                        motion = motion,
+                        valueFormatter = { v -> String.format("%.1f → %d", v / 10.0, v / 10) },
+                        accentProvider = { p.amber },
+                    ) { v ->
+                        castVal = v / 10.0
+                        castLabel.text = "拖动滑块：double d = ${String.format("%.1f", castVal)}  →  (int) d = ${castVal.toInt()}（直接截断小数！）"
+                    }
+                    host.addView(slider, LinearLayout.LayoutParams(-1, -2))
                     host.addView(rowOf(arrayOf(
                         chip("float pi = 3.14;", floatBad, p.rose) { floatBad = true; SoundFx.play(Sfx.ERROR); render() },
                         chip("float pi = 3.14f;", !floatBad, p.emerald) { floatBad = false; SoundFx.play(Sfx.GEM); render() },
-                    ), 6), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+                    ), 6), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
                     host.addView(
                         box(if (floatBad) "❌ 编译报错：incompatible types: double 转 float 可能损失精度" else "✅ 正确！小数默认 double，加 f 后可放入 float 盒", if (floatBad) p.rose else p.emerald, if (floatBad) p.roseBg else p.emeraldBg, false),
                         LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) },
@@ -491,15 +497,16 @@ internal object MicroLabView {
                     text = "$v\n[$idx]" + when { isMid -> " M"; idx == l -> " L"; idx == r -> " R"; else -> "" }
                     textSize = 10.5f; gravity = Gravity.CENTER; typeface = Typeface.MONOSPACE
                     setTextColor(when { isMid -> Color.WHITE; inRange -> p.ink; else -> p.sub })
-                    setPadding(0, dp(8), 0, dp(8))
+                    minimumWidth = dp(44)
+                    setPadding(dp(4), dp(8), dp(4), dp(8))
                     background = GradientDrawable().apply {
                         cornerRadius = dp(10).toFloat()
                         setColor(when { isMid && v == target -> p.emerald; isMid -> p.amber; inRange -> p.panel; else -> p.tint })
                         alpha = if (inRange || isMid) 255 else 110
                     }
-                }, LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx > 0) marginStart = dp(4) })
+                }, LinearLayout.LayoutParams(-2, -2).apply { if (idx > 0) marginStart = dp(4) })
             }
-            host.addView(strip)
+            host.addView(strip.wrapAdaptiveWidth(minScale = 0.70f, motion = motion, center = true))
             host.addView(box(status, p.ink, p.panel, false))
             host.addView(rowOf(arrayOf(
                 chip("折半一步", false, p.emerald) {
@@ -638,23 +645,31 @@ internal object MicroLabView {
                 "String s1 = \"Java\";\nString s2 = \"Java\";\ns1 == s2      → true (共享常量池同一地址)\ns1.equals(s2) → true"
             }
             host.addView(box(code, p.codeText, p.codeBg, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-            val sub = word.substring(start, max(start, end))
-            host.addView(TextView(ctx).apply {
-                text = "\"Hello\".substring($start, $end) = \"$sub\"（左闭右开 [start, end)）"
+            val subLabel = TextView(ctx).apply {
+                text = "\"Hello\".substring($start, $end) = \"${word.substring(start, max(start, end))}\"（左闭右开 [start, end)）"
                 textSize = 12.5f; typeface = Typeface.DEFAULT_BOLD; setTextColor(p.amber)
                 setPadding(0, dp(10), 0, dp(2))
-            })
-            val sb = SeekBar(ctx).apply {
-                max = 5; progress = end
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(s: SeekBar?, v: Int, f: Boolean) {
-                        if (f) { end = max(start, v); render() }
-                    }
-                    override fun onStartTrackingTouch(s: SeekBar?) = Unit
-                    override fun onStopTrackingTouch(s: SeekBar?) = Unit
-                })
             }
-            host.addView(sb)
+            host.addView(subLabel)
+            host.addView(
+                LiquidGlassSlider(
+                    context = ctx,
+                    minVal = 0,
+                    maxVal = 5,
+                    initialVal = end,
+                    step = 1,
+                    dark = p.dark,
+                    motion = motion,
+                    showTicks = true,
+                    valueFormatter = { v -> "end = $v" },
+                    accentProvider = { p.amber },
+                ) { v ->
+                    end = max(start, v)
+                    val s = word.substring(start, end)
+                    subLabel.text = "\"Hello\".substring($start, $end) = \"$s\"（左闭右开 [start, end)）"
+                },
+                LinearLayout.LayoutParams(-1, -2),
+            )
         }
         render()
     }
@@ -748,17 +763,31 @@ internal object MicroLabView {
                 "FlowLayout" -> "[ 按钮1 ] [ 输入框($cols) ] [ 确定 ]"
                 else -> "┌─ 1 ─┬─ 2 ─┐\n├─ 3 ─┼─ 4 ─┤\n└─────┴─────┘"
             }
-            host.addView(box("new JTextField($cols)  // $cols 表示列宽！\n$preview", p.codeText, p.codeBg, true), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-            host.addView(SeekBar(ctx).apply {
-                max = 16; progress = cols
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(s: SeekBar?, v: Int, f: Boolean) {
-                        if (f) { cols = max(4, v); render() }
+            val previewBox = box("new JTextField($cols)  // $cols 表示列宽！\n$preview", p.codeText, p.codeBg, true)
+            host.addView(previewBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+            host.addView(
+                LiquidGlassSlider(
+                    context = ctx,
+                    minVal = 4,
+                    maxVal = 16,
+                    initialVal = cols,
+                    step = 1,
+                    dark = p.dark,
+                    motion = motion,
+                    showTicks = true,
+                    valueFormatter = { v -> "$v 列" },
+                    accentProvider = { p.sky },
+                ) { v ->
+                    cols = v
+                    val nextPrev = when (layoutMode) {
+                        "BorderLayout" -> "┌──── NORTH ────┐\n│ W │ CENTER │ E │\n└──── SOUTH ────┘"
+                        "FlowLayout" -> "[ 按钮1 ] [ 输入框($cols) ] [ 确定 ]"
+                        else -> "┌─ 1 ─┬─ 2 ─┐\n├─ 3 ─┼─ 4 ─┤\n└─────┴─────┘"
                     }
-                    override fun onStartTrackingTouch(s: SeekBar?) = Unit
-                    override fun onStopTrackingTouch(s: SeekBar?) = Unit
-                })
-            })
+                    previewBox.text = JavaSyntax.highlight("new JTextField($cols)  // $cols 表示列宽！\n$nextPrev", dark = p.dark)
+                },
+                LinearLayout.LayoutParams(-1, -2),
+            )
             host.addView(chip("触发 JButton 点击事件", false, p.emerald) {
                 log = "ActionEvent: 读取 JTextField($cols) = \"Hello\""
                 SoundFx.play(Sfx.GEM); render()

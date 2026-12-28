@@ -3,6 +3,7 @@ package cn.javacombat.adventure
 import android.animation.LayoutTransition
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.Editable
@@ -114,6 +115,7 @@ internal class FadedParsonsView(
     private data class BlockItem(
         val id: String,
         val display: String,
+        val cleanDisplay: String,
         val code: String,
         val indent: Int,
         val blankAnswer: String?,
@@ -121,6 +123,36 @@ internal class FadedParsonsView(
         val reason: String,
         var blankVal: String = "",
     )
+
+    private inner class IndentGuideView(
+        ctx: Context,
+        private val depth: Int,
+    ) : View(ctx) {
+        private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            strokeWidth = 1.6f * density
+            strokeCap = Paint.Cap.ROUND
+            color = if (dark) 0x4A64D2FF else 0x402169ED
+        }
+        private val branchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            strokeWidth = 1.5f * density
+            strokeCap = Paint.Cap.ROUND
+            color = if (dark) 0x6264D2FF else 0x552169ED
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            if (depth <= 0) return
+            val stepPx = 12f * density
+            val h = height.toFloat()
+            val cy = h / 2f
+            for (lvl in 0 until depth) {
+                val x = lvl * stepPx + 5f * density
+                canvas.drawLine(x, 0f, x, h, linePaint)
+                if (lvl == depth - 1) {
+                    canvas.drawLine(x, cy, width.toFloat() - 2f * density, cy, branchPaint)
+                }
+            }
+        }
+    }
 
     private val density = resources.displayMetrics.density
     private val p = Palette.of(dark)
@@ -226,7 +258,7 @@ internal class FadedParsonsView(
             setPadding(dp(12), dp(11), dp(12), dp(11))
         }
         val trayLabel = TextView(context).apply {
-            text = "📜 我的程序拼装区（自上而下依次执行）"
+            text = "📜 我的程序拼装区（按 { } 自动呈现层级缩进）"
             textSize = 11.5f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(p.sub)
@@ -359,25 +391,96 @@ internal class FadedParsonsView(
         resetPool(stagger = false)
     }
 
-    private fun makeWrapperLine(text: String) = HorizontalScrollView(context).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(TextView(context).apply {
-            this.text = text
-            textSize = 11.5f
+    private fun dedentCode(raw: String): String {
+        val lines = raw.replace("\t", "    ").lines()
+        val minSpaces = lines
+            .filter { it.isNotBlank() }
+            .minOfOrNull { line -> line.takeWhile { it == ' ' }.length }
+            ?: 0
+        if (minSpaces <= 0) return lines.joinToString("\n")
+        return lines.joinToString("\n") { line ->
+            if (line.length >= minSpaces && line.substring(0, minSpaces).all { it == ' ' }) {
+                line.substring(minSpaces)
+            } else {
+                line.trimStart()
+            }
+        }
+    }
+
+    private fun countBraces(line: String): Triple<Int, Int, Int> {
+        var inStr = false
+        var inChr = false
+        var escaped = false
+        var opens = 0
+        var closes = 0
+        var leadClose = 0
+        var seenCode = false
+        var i = 0
+        while (i < line.length) {
+            val ch = line[i]
+            val next = if (i + 1 < line.length) line[i + 1] else '\u0000'
+            if (!inStr && !inChr && ch == '/' && next == '/') break
+            if (escaped) { escaped = false; i++; continue }
+            if (ch == '\\' && (inStr || inChr)) { escaped = true; i++; continue }
+            if (ch == '"' && !inChr) { inStr = !inStr; seenCode = true; i++; continue }
+            if (ch == '\'' && !inStr) { inChr = !inChr; seenCode = true; i++; continue }
+            if (!inStr && !inChr) {
+                if (ch == '{') { opens++; seenCode = true }
+                else if (ch == '}') {
+                    closes++
+                    if (!seenCode) leadClose++
+                } else if (!ch.isWhitespace()) {
+                    seenCode = true
+                }
+            }
+            i++
+        }
+        return Triple(leadClose, opens, closes)
+    }
+
+    private fun computeLogicalDepths(items: List<BlockItem>, hasWrapper: Boolean): List<Int> {
+        var curDepth = if (hasWrapper) 1 else 0
+        val out = ArrayList<Int>(items.size)
+        for (item in items) {
+            val lines = item.cleanDisplay.lines()
+            var blockBase = Int.MAX_VALUE
+            var runningDepth = curDepth
+            for (line in lines) {
+                if (line.isBlank()) continue
+                val (leadClose, opens, closes) = countBraces(line)
+                val lineDepth = (runningDepth - leadClose).coerceAtLeast(0)
+                val relLevel = line.takeWhile { it == ' ' }.length / 4
+                val candidate = (lineDepth - relLevel).coerceAtLeast(0)
+                if (candidate < blockBase) blockBase = candidate
+                runningDepth = (runningDepth + opens - closes).coerceAtLeast(0)
+            }
+            val depth = if (blockBase == Int.MAX_VALUE) curDepth else blockBase
+            out.add(depth.coerceAtLeast(0))
+            curDepth = runningDepth
+        }
+        return out
+    }
+
+    private fun makeWrapperLine(text: String): View {
+        val tv = TextView(context).apply {
+            this.text = JavaSyntax.highlight(text.trimEnd('\n', '\r'), dark = dark)
+            textSize = 11.2f
             typeface = Typeface.MONOSPACE
-            setTextColor(p.sub)
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-            background = shape(p.subtleCard, 8)
-        })
+            setTextColor(p.codeText)
+            setLineSpacing(0f, 1.24f)
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = shape(p.codeBg, 10, p.codeBorder)
+        }
+        return tv.wrapAdaptiveWidth(minScale = 0.72f, motion = motion, scrollFallback = true)
     }
 
     private fun categoryColor(b: BlockItem): Int = when {
         b.distractor -> p.rose
-        b.display.contains("for ") || b.display.contains("while ") || b.display.contains("if ") || b.display.contains("if(") || b.display.contains("else") -> p.purple
-        b.display.contains("move") -> p.sky
-        b.display.contains("collectGem") || b.display.contains("unlockDoor") -> p.amber
-        b.display.contains("attack") || b.display.contains("summon") -> p.emerald
-        b.display.contains("println") || b.display.contains("logVar") || b.display.contains("say(") -> if (dark) 0xFF2DD4BF.toInt() else 0xFF0F766E.toInt()
+        b.cleanDisplay.contains("for ") || b.cleanDisplay.contains("while ") || b.cleanDisplay.contains("if ") || b.cleanDisplay.contains("if(") || b.cleanDisplay.contains("else") -> p.purple
+        b.cleanDisplay.contains("move") -> p.sky
+        b.cleanDisplay.contains("collectGem") || b.cleanDisplay.contains("unlockDoor") -> p.amber
+        b.cleanDisplay.contains("attack") || b.cleanDisplay.contains("summon") -> p.emerald
+        b.cleanDisplay.contains("println") || b.cleanDisplay.contains("logVar") || b.cleanDisplay.contains("say(") -> if (dark) 0xFF2DD4BF.toInt() else 0xFF0F766E.toInt()
         else -> p.blue
     }
 
@@ -385,11 +488,13 @@ internal class FadedParsonsView(
         val list = ArrayList<BlockItem>()
         puzzle.optJSONArray("blocks")?.objects()?.forEachIndexed { idx, obj ->
             val rawAns = if (obj.isNull("blankAnswer")) null else obj.optString("blankAnswer").takeIf { it.isNotEmpty() }
+            val disp = obj.optString("display", obj.optString("code"))
             list.add(
                 BlockItem(
                     id = obj.optString("id", "b_$idx"),
-                    display = obj.optString("display", obj.optString("code")),
-                    code = obj.optString("code", obj.optString("display")),
+                    display = disp,
+                    cleanDisplay = dedentCode(disp),
+                    code = obj.optString("code", disp),
                     indent = obj.optInt("indent", 2),
                     blankAnswer = rawAns,
                     distractor = obj.optBoolean("distractor", obj.optBoolean("isDistractor", false)),
@@ -399,11 +504,13 @@ internal class FadedParsonsView(
         }
         puzzle.optJSONArray("distractors")?.objects()?.forEachIndexed { idx, obj ->
             val rawAns = if (obj.isNull("blankAnswer")) null else obj.optString("blankAnswer").takeIf { it.isNotEmpty() }
+            val disp = obj.optString("display", obj.optString("code"))
             list.add(
                 BlockItem(
                     id = obj.optString("id", "d_$idx"),
-                    display = obj.optString("display", obj.optString("code")),
-                    code = obj.optString("code", obj.optString("display")),
+                    display = disp,
+                    cleanDisplay = dedentCode(disp),
+                    code = obj.optString("code", disp),
                     indent = obj.optInt("indent", 2),
                     blankAnswer = rawAns,
                     distractor = true,
@@ -442,17 +549,22 @@ internal class FadedParsonsView(
     }
 
     private fun assembleCode(): String {
-        val lines = chosen.map { b ->
-            val pad = "    ".repeat(b.indent.coerceAtLeast(0))
-            val line = if (b.blankAnswer != null && "____" in b.display) {
-                b.display.replace("____", b.blankVal.trim())
+        val hasWrapper = wrapperPrefix.isNotBlank()
+        val depths = computeLogicalDepths(chosen, hasWrapper)
+        val lines = chosen.mapIndexed { idx, b ->
+            val fileIndent = if (hasWrapper) depths[idx] + 1 else depths[idx]
+            val pad = "    ".repeat(fileIndent.coerceAtLeast(0))
+            val substituted = if (b.blankAnswer != null && "____" in b.cleanDisplay) {
+                b.cleanDisplay.replace("____", b.blankVal.trim())
             } else {
-                b.display
+                b.cleanDisplay
             }
-            pad + line
+            substituted.lines().joinToString("\n") { ln ->
+                if (ln.isBlank()) "" else pad + ln
+            }
         }
         val mid = lines.joinToString("\n")
-        return if (wrapperPrefix.isNotBlank()) {
+        return if (hasWrapper) {
             "$wrapperPrefix\n$mid\n$wrapperSuffix"
         } else mid
     }
@@ -508,138 +620,178 @@ internal class FadedParsonsView(
         chosenList.removeAllViews()
         syncRunAlpha()
 
+        val depths = computeLogicalDepths(chosen, wrapperPrefix.isNotBlank())
+
         chosen.forEachIndexed { idx, b ->
+            val depth = depths[idx]
+            val visualDepth = depth.coerceAtMost(4)
             val accentCol = categoryColor(b)
+
+            val outer = LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            if (visualDepth > 0) {
+                outer.addView(
+                    IndentGuideView(context, visualDepth),
+                    LayoutParams(dp(visualDepth * 12), ViewGroup.LayoutParams.MATCH_PARENT),
+                )
+            }
+
             val row = LinearLayout(context).apply {
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 val fill = if (b.distractor) p.roseBg else if (dark) 0xFF0E192D.toInt() else 0xFFF4F8FF.toInt()
                 val stroke = if (b.distractor) (0x99 shl 24) or (p.rose and 0x00FFFFFF) else (0x55 shl 24) or (accentCol and 0x00FFFFFF)
                 background = shape(fill, 13, stroke)
-                setPadding(0, dp(6), dp(6), dp(6))
+                setPadding(0, dp(6), dp(5), dp(6))
             }
 
             // Left semantic color bar
             val bar = View(context).apply {
                 background = shape(accentCol, 99)
             }
-            row.addView(bar, LayoutParams(dp(4), dp(28)).apply {
+            row.addView(bar, LayoutParams(dp(3), dp(26)).apply {
                 marginStart = dp(4)
-                marginEnd = dp(6)
+                marginEnd = dp(5)
             })
 
             // Step number badge
-            val num = TextView(context).apply {
+            val numCol = LinearLayout(context).apply {
+                orientation = VERTICAL
+                gravity = Gravity.CENTER
+            }
+            numCol.addView(TextView(context).apply {
                 text = "${idx + 1}"
-                textSize = 10.5f
+                textSize = 10f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(accentCol)
                 background = shape((0x20 shl 24) or (accentCol and 0x00FFFFFF), 99)
+            }, LayoutParams(dp(18), dp(18)))
+            if (depth > 4) {
+                numCol.addView(TextView(context).apply {
+                    text = "L$depth"
+                    textSize = 8.5f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(p.sub)
+                    gravity = Gravity.CENTER
+                })
             }
-            row.addView(num, LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(6) })
+            row.addView(numCol, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(5) })
 
-            // Scrollable monospace line with optional inline EditText blank
-            val codeScroll = HorizontalScrollView(context).apply {
-                isHorizontalScrollBarEnabled = false
-                isFillViewport = false
-            }
-            val codeLine = LinearLayout(context).apply {
-                orientation = HORIZONTAL
+            // Multi-line aware + AdaptiveWidthLayout code body with JavaSyntax highlight
+            val codeContainer = LinearLayout(context).apply {
+                orientation = VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val blankIdx = if (b.blankAnswer != null) b.display.indexOf("____") else -1
-            if (blankIdx >= 0) {
-                val pre = b.display.substring(0, blankIdx)
-                val post = b.display.substring(blankIdx + 4)
-                if (pre.isNotEmpty()) codeLine.addView(makeCodeText(pre, b.distractor))
-                val ed = EditText(context).apply {
-                    setText(b.blankVal)
-                    hint = if (showBlankHint && !b.blankAnswer.isNullOrEmpty()) b.blankAnswer else "填入"
-                    setHintTextColor((0xAA shl 24) or (p.amber and 0x00FFFFFF))
-                    setTextColor(p.amber)
-                    typeface = Typeface.MONOSPACE
-                    textSize = 12f
-                    isSingleLine = true
-                    minWidth = dp(58)
-                    setPadding(dp(7), dp(3), dp(7), dp(3))
-                    background = shape(p.amberBg, 7, (0xAA shl 24) or (p.amber and 0x00FFFFFF))
-                    addTextChangedListener(object : TextWatcher {
-                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                        override fun afterTextChanged(s: Editable?) { b.blankVal = s?.toString().orEmpty() }
+            val codeLines = b.cleanDisplay.lines()
+            codeLines.forEachIndexed { lineIdx, lineStr ->
+                val lineRow = LinearLayout(context).apply {
+                    orientation = HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val blankIdx = if (b.blankAnswer != null) lineStr.indexOf("____") else -1
+                if (blankIdx >= 0) {
+                    val pre = lineStr.substring(0, blankIdx)
+                    val post = lineStr.substring(blankIdx + 4)
+                    if (pre.isNotEmpty()) lineRow.addView(makeCodeText(pre, b.distractor))
+                    val ed = EditText(context).apply {
+                        setText(b.blankVal)
+                        hint = if (showBlankHint && !b.blankAnswer.isNullOrEmpty()) b.blankAnswer else "填入"
+                        setHintTextColor((0xAA shl 24) or (p.amber and 0x00FFFFFF))
+                        setTextColor(p.amber)
+                        typeface = Typeface.MONOSPACE
+                        textSize = 11.5f
+                        isSingleLine = true
+                        minWidth = dp(52)
+                        setPadding(dp(6), dp(2), dp(6), dp(2))
+                        background = shape(p.amberBg, 7, (0xAA shl 24) or (p.amber and 0x00FFFFFF))
+                        addTextChangedListener(object : TextWatcher {
+                            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                            override fun afterTextChanged(s: Editable?) { b.blankVal = s?.toString().orEmpty() }
+                        })
+                    }
+                    lineRow.addView(ed, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = dp(2); marginEnd = dp(2)
+                    })
+                    if (post.isNotEmpty()) lineRow.addView(makeCodeText(post, b.distractor))
+                } else {
+                    lineRow.addView(makeCodeText(lineStr, b.distractor))
+                }
+                if (b.distractor && lineIdx == codeLines.lastIndex) {
+                    val tag = TextView(context).apply {
+                        text = "⚠ 陷阱"
+                        textSize = 9.5f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(p.rose)
+                        setPadding(dp(5), dp(1), dp(5), dp(1))
+                        background = shape(p.roseBg, 99)
+                    }
+                    lineRow.addView(tag, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        marginStart = dp(5)
                     })
                 }
-                codeLine.addView(ed, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginStart = dp(2); marginEnd = dp(2)
-                })
-                if (post.isNotEmpty()) codeLine.addView(makeCodeText(post, b.distractor))
-            } else {
-                codeLine.addView(makeCodeText(b.display, b.distractor))
-            }
-            if (b.distractor) {
-                val tag = TextView(context).apply {
-                    text = "⚠ 陷阱"
-                    textSize = 10f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(p.rose)
-                    setPadding(dp(6), dp(2), dp(6), dp(2))
-                    background = shape(p.roseBg, 99)
-                }
-                codeLine.addView(tag, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    marginStart = dp(6)
+                codeContainer.addView(lineRow, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    if (lineIdx > 0) topMargin = dp(2)
                 })
             }
-            codeScroll.addView(codeLine)
-            row.addView(codeScroll, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-            // Tactile ↑ ↓ × controls
-            row.addView(makeMiniBtn("↑", idx > 0, p.sub) { moveBlock(idx, -1) })
-            row.addView(makeMiniBtn("↓", idx < chosen.lastIndex, p.sub) { moveBlock(idx, 1) }, LayoutParams(dp(30), dp(30)).apply { marginStart = dp(3) })
-            row.addView(makeMiniBtn("×", true, p.rose) { removeBlock(idx) }, LayoutParams(dp(30), dp(30)).apply { marginStart = dp(3) })
+            val adaptiveCode = codeContainer.wrapAdaptiveWidth(
+                minScale = 0.72f,
+                motion = motion,
+                scrollFallback = true,
+            )
+            row.addView(adaptiveCode, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-            val indentSteps = min(3, max(0, b.indent - 1))
+            // Compact tactile ↑ ↓ × controls
+            row.addView(makeMiniBtn("↑", idx > 0, p.sub) { moveBlock(idx, -1) }, LayoutParams(dp(26), dp(26)).apply { marginStart = dp(3) })
+            row.addView(makeMiniBtn("↓", idx < chosen.lastIndex, p.sub) { moveBlock(idx, 1) }, LayoutParams(dp(26), dp(26)).apply { marginStart = dp(2) })
+            row.addView(makeMiniBtn("×", true, p.rose) { removeBlock(idx) }, LayoutParams(dp(26), dp(26)).apply { marginStart = dp(2) })
+
+            outer.addView(row, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val lp = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(6)
-                marginStart = dp(indentSteps * 10)
+                topMargin = dp(5)
             }
-            chosenList.addView(row, lp)
+            chosenList.addView(outer, lp)
 
             if (motion && animateNew && b.id == lastAddedId) {
-                row.alpha = 0f
-                row.scaleX = 0.90f
-                row.scaleY = 0.90f
-                row.translationY = dp(12).toFloat()
-                row.animate()
+                outer.alpha = 0f
+                outer.scaleX = 0.90f
+                outer.scaleY = 0.90f
+                outer.translationY = dp(12).toFloat()
+                outer.animate()
                     .alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
                     .setDuration(250L)
                     .setInterpolator(MotionCurves.EASE_SPRING)
                     .start()
             } else if (motion && b.id == lastSwappedId) {
-                row.scaleX = 0.97f
-                row.scaleY = 0.97f
-                row.animate().scaleX(1f).scaleY(1f).setDuration(180L).setInterpolator(MotionCurves.EASE_SPRING).start()
+                outer.scaleX = 0.97f
+                outer.scaleY = 0.97f
+                outer.animate().scaleX(1f).scaleY(1f).setDuration(180L).setInterpolator(MotionCurves.EASE_SPRING).start()
             }
         }
     }
 
     private fun makeCodeText(text: String, isTrap: Boolean) = TextView(context).apply {
-        this.text = text
-        textSize = 12f
+        this.text = if (isTrap) text else JavaSyntax.highlight(text, dark = dark)
+        textSize = 11.6f
         typeface = Typeface.MONOSPACE
-        setTextColor(if (isTrap) p.rose else if (dark) 0xFFEAF2FF.toInt() else p.ink)
-        maxLines = 1
+        setTextColor(if (isTrap) p.rose else p.codeText)
+        setLineSpacing(0f, 1.18f)
+        maxLines = if ('\n' in text) 12 else 1
     }
 
     private fun makeMiniBtn(label: String, enabled: Boolean, col: Int, fn: () -> Unit) = TextView(context).apply {
         text = label
-        textSize = 14f
+        textSize = 13f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         setTextColor(col)
         alpha = if (enabled) 1f else 0.28f
-        background = shape(if (enabled) p.tint else Color.TRANSPARENT, 9)
-        layoutParams = LayoutParams(dp(30), dp(30))
+        background = shape(if (enabled) p.tint else Color.TRANSPARENT, 8)
         if (enabled) {
             attachPressSpring { motion }
             setOnClickListener { fn() }
@@ -665,8 +817,8 @@ internal class FadedParsonsView(
                 gravity = Gravity.CENTER_VERTICAL
                 val borderCol = (0x55 shl 24) or (accentCol and 0x00FFFFFF)
                 background = shape(p.panel, 12, borderCol)
-                setPadding(dp(9), dp(8), dp(10), dp(8))
-                minimumHeight = dp(38)
+                setPadding(dp(9), dp(7), dp(10), dp(7))
+                minimumHeight = dp(36)
                 attachPressSpring { motion }
                 setOnClickListener { addBlock(b) }
             }
@@ -679,8 +831,14 @@ internal class FadedParsonsView(
             }
             chip.addView(plus)
 
-            val txt = SpannableStringBuilder(b.display)
-            val blankAt = b.display.indexOf("____")
+            val chipLines = b.cleanDisplay.lines()
+            val preview = if (chipLines.size > 2) {
+                chipLines.take(2).joinToString("\n") + "\n…"
+            } else {
+                b.cleanDisplay
+            }
+            val txt = if (b.distractor) SpannableStringBuilder(preview) else JavaSyntax.highlight(preview, dark = dark)
+            val blankAt = preview.indexOf("____")
             if (blankAt >= 0) {
                 txt.setSpan(ForegroundColorSpan(p.amber), blankAt, blankAt + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 txt.setSpan(BackgroundColorSpan(p.amberBg), blankAt, blankAt + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -688,10 +846,11 @@ internal class FadedParsonsView(
             }
             val tv = TextView(context).apply {
                 text = txt
-                textSize = 11.5f
+                textSize = 11.2f
                 typeface = Typeface.MONOSPACE
-                setTextColor(if (dark) 0xFFE6F0FF.toInt() else p.ink)
-                maxLines = 2
+                setTextColor(if (b.distractor) p.rose else p.codeText)
+                setLineSpacing(0f, 1.16f)
+                maxLines = 3
             }
             chip.addView(tv)
             poolFlow.addView(chip)

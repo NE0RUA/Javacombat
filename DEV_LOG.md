@@ -550,3 +550,31 @@ npm test                     # 运行全部判题与 API 测试
    - `NativeCheck.java`：`191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
    - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='124' versionName='1.2.4'`、`NO_PERMISSIONS_OK`。
    - 本地产物：`android/output/JavaCombat-Android-1.2.4-debug.apk`（`13,348,963` B / **12.73 MB**，SHA-256 `c9ce326f562210b219a97ed086cce1084e4c9cdeb7d23423c69a71ddf2445a3c`）。
+
+## 2026-12-28 Android 1.2.5（125）
+
+围绕 4 张反馈截图（`p1`–`p4`）与移动端体验升级，全面引入 **Miuix × iOS 26 Liquid Glass × 小米 Soft-Glass** 视觉体系、自适应宽度引擎、首次启动视界引导页与真横屏分栏模式（`main` 分支保持 `f8e8f37` 未改动，保留 `cn.javacombat.adventure` 包名与 `interactive_progress` 存档兼容）：
+
+1. **积木缩进逻辑重写 & 编译成功庆典动效（`FadedParsonsView.kt`、`MotionUi.kt`、`MainActivity.kt`、`TutorialEngine.kt`）**：
+   - 修复 `p1` 积木双重/错乱缩进问题：先对源块 `dedentCode` 去除冗余前导空格，再按花括号深度运行 `computeLogicalDepths`，绘制树状垂直缩进参考线（视觉上限 4 层，超过 4 层展示 `L${depth}` 角标），行内缩进与 `wrapperPrefix` 对齐，配合 `26dp` 紧凑 `↑ ↓ ×` 操作键与 `JavaSyntax` 语法高亮。
+   - 新增 `View.animateSuccessReveal(motion, haptic)`（系统触感确认 + 弹性弹出 + 斜向高光扫光），并升级 `CelebrationOverlay`（双层脉冲冲击波环 + 72 颗径向粒子 + Soft-Glass 渐变横幅）；`runJudge()` 判题通过时展示 `earnedXp` 奖励庆典、卡片高光弹出，并在战场模式逐颗弹性点亮星级（`0/110/220ms`）；新手第 3 步 `runHello()` 成功时同步触发庆典与高光动画。
+2. **浅色模式 Soft-Glass 代码与工作台统一（`ThemeTokens.kt`、`TutorialEngine.kt`、`LessonUi.kt`、`MicroLabView.kt`、`MainActivity.kt`）**：
+   - 修复 `p2` 浅色背景中刺眼纯黑块问题：新增 `codeHeaderBg`、`codeBorder`、`codeGutterBg`、`codeGutterText`、`codeOutputFg` 等 Soft-Glass 令牌，将浅色 `codeBg` 调整为 `#F4F8FE` / `codeText` 为 `#132640`（深色为 `#0C1424`）。
+   - 全面适配新手第 3 步 `HelloJava.java` 拖拽工坊与解释浮卡、微课代码卡、实训沙箱预览、判题 `stdout`/原始错误框及 `参考源码` 底部弹层。
+3. **强化双层渐进模糊、零重录底栏缓存与 iOS 26 液态玻璃滑块（`GlassFrame.kt`、`HyperOs4Dock.kt`、`LiquidGlassSlider.kt`、`MicroLabView.kt`、`TutorialEngine.kt`）**：
+   - `GlassFrame` 升级至 `0.40×` 降采样双层渐进模糊（`10dp` + `22dp` + 饱和/提亮 Soft-Glass 柔雾）与平滑三次淡出遮罩；缓存 `dockSrcNode` → `dockNode` 与 `lensNode`，消除底栏拖拽时的整页重录开销。
+   - `HyperOs4Dock` 提升 `1.10×` 按压胶囊放大倍率，叠加液态玻璃晶体填充、顶部高光月牙与底部棱镜色散光边。
+   - 新建 `LiquidGlassSlider.kt`（修复 `p3`/`p4` 滑块太小且拖拽卡顿）：大号折射胶囊滑块（`34×22dp` → `46×30dp` + 速度拉伸）、透镜内部折射放大轨道、弹起数值气泡、刻度阻尼震动与节流 `Sfx.TICK`、`Choreographer` 空闲 0% CPU；替换 `MicroLabView`（3 处）与 `TutorialEngine`（第 6/7 步）全部 `SeekBar`，实现零重建原位更新。
+4. **自适应宽度引擎（新建 `AdaptiveWidthLayout.kt`）**：
+   - 自动检测子视图超出容器宽度并按 `MotionCurves.EASE_IOS`（320ms 非线性曲线）平滑等比缩放（支持 `scrollFallback` 兜底），已接入 `FadedParsonsView` 代码行、`LessonUi.codeExampleCard`、`MicroLabView`（`jvm_flow`、`binary_search`）、`RadarHeatmapView`（9×7 热力矩阵）与 `TutorialEngine`（第 3 步工作台与第 7 步 `for` 代码条）。
+5. **首次启动视界引导页 & 真横屏分栏模式（新建 `OrientationOnboardingView.kt`、`MainActivity.kt`）**：
+   - 首次启动展示 Soft-Glass 极光动态引导页，支持预览并选择 **竖屏** / **横屏** / **跟随旋转**（可于「我的」页随时切换或重看；重看时按返回键直接关闭引导层）。
+   - 横屏模式下重构全部核心界面：首页、单元、战场、实训、魔典（全部 6 个子标签）与「我的」页启用 `grid2` 双列网格（索引改为 `rowIdx * 2 + colIdx`）；微课详情采用双页摊开阅读；**试炼对决**、**2D 战场** 与 **代码锻造坊** 升级为独立滚动的 `44% / 56%` 左右分栏工作台（状态提升至 `pushSplit` 外层，旋转屏幕保留进度与难度档位）；底栏自动收拢为居中紧凑胶囊（`460dp × 56dp`）。
+6. **验证结果**（当前 VM 未连接 ADB 真机，真机触控手感、横屏旋转与高斯模糊帧率待用户实测）：
+   - `ruby -ryaml -e "YAML.load_file('.github/workflows/android-mobile-release.yml')"`：**YAML_OK**。
+   - `./android/gradlew -p android assembleDebug --no-daemon`：**BUILD SUCCESSFUL**（`versionCode=125`, `versionName=1.2.5`, 1m 28s；存在少量既有/无害 Kotlin 弃用与冗余注解提示，零错误）。
+   - `node android/native-assets.mjs && node --test android/tests/domain.test.mjs`：**8/8 PASS**。
+   - `NativeCheck.java`：`191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
+   - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='125' versionName='1.2.5'`、`targetSdkVersion:'36'`、零 `uses-permission`。
+   - 本地产物：`android/output/JavaCombat-Android-1.2.5-debug.apk`（`13,401,315` B / **12.78 MB**，SHA-256 `7e35299a54fd03c2a402849f14ae4263fcad4faa7533f834cda09d84bc162c3c`）。
+

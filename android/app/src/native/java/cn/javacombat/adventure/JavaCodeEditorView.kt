@@ -540,8 +540,8 @@ internal class JavaCodeEditorView(
 
     fun hideKeyboard() {
         runCatching {
-            context.getSystemService(InputMethodManager::class.java)
-                ?.hideSoftInputFromWindow(codeEdit.windowToken, 0)
+            val imm = context.getSystemService(InputMethodManager::class.java)
+            imm?.hideSoftInputFromWindow(codeEdit.windowToken, 0)
         }
     }
 
