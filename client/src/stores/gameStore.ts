@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { CurriculumUnit, Profile } from '../types'
 import { sfx, setSfxEnabled } from '../utils/sfx'
+import { applyHieTheme, getInitialTheme, type HieTheme } from '../utils/hieMotion'
 
 export const useGameStore = defineStore('game', () => {
   const profile = ref<Profile>({
@@ -11,7 +12,7 @@ export const useGameStore = defineStore('game', () => {
     avatar: DEFAULT_AVATAR,
     level: 1,
     xp: 0,
-    theme: 'dark',
+    theme: getInitialTheme(),
     sound: 1,
     onboarded: 0,
   })
@@ -35,7 +36,12 @@ export const useGameStore = defineStore('game', () => {
 
   async function bootstrap() {
     const data = await fetch('/api/bootstrap').then(r => r.json())
-    profile.value = { ...data.profile, avatar: normalizeHeroAvatar(data.profile?.avatar) }
+    const serverTheme: HieTheme = data.profile?.theme === 'light' ? 'light' : 'dark'
+    profile.value = {
+      ...data.profile,
+      theme: serverTheme,
+      avatar: normalizeHeroAvatar(data.profile?.avatar),
+    }
     dueCount.value = data.dueCount
     readiness.value = data.readiness
     totalQuestions.value = data.totalQuestions
@@ -43,6 +49,7 @@ export const useGameStore = defineStore('game', () => {
     arenasPassed.value = data.arenasPassed
     favoriteCardIds.value = data.favoriteCardIds || []
     document.documentElement.classList.remove('theme-paper')
+    applyHieTheme(serverTheme, false)
     setSfxEnabled(Boolean(data.profile.sound))
     loaded.value = true
   }
@@ -54,14 +61,29 @@ export const useGameStore = defineStore('game', () => {
     readiness.value = data.overallReadiness
   }
 
-  async function updateProfile(patch: Partial<Pick<Profile, 'name' | 'avatar' | 'sound' | 'onboarded'>>) {
+  async function updateProfile(patch: Partial<Pick<Profile, 'name' | 'avatar' | 'theme' | 'sound' | 'onboarded'>>) {
     const next = await fetch('/api/profile', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     }).then(r => r.json())
-    profile.value = next
+    profile.value = {
+      ...next,
+      theme: next.theme === 'light' ? 'light' : 'dark',
+      avatar: normalizeHeroAvatar(next.avatar),
+    }
+    applyHieTheme(profile.value.theme, false)
     setSfxEnabled(Boolean(next.sound))
+  }
+
+  async function toggleTheme() {
+    const next: HieTheme = profile.value.theme === 'light' ? 'dark' : 'light'
+    profile.value.theme = next
+    applyHieTheme(next, true)
+    sfx.click()
+    try {
+      await updateProfile({ theme: next })
+    } catch { /* keep local preference if offline */ }
   }
 
   function syncReward(reward: { xp: number; level: number; leveledUp: boolean; gained: number } | null | undefined) {
@@ -96,7 +118,7 @@ export const useGameStore = defineStore('game', () => {
   return {
     profile, dueCount, readiness, totalQuestions, labsPassed, arenasPassed,
     mainline, extensions, favoriteCardIds, loaded, toast,
-    bootstrap, fetchCurriculum, updateProfile, syncReward, showToast,
+    bootstrap, fetchCurriculum, updateProfile, toggleTheme, syncReward, showToast,
     isCardFavorited, toggleFavoriteCard,
   }
 })

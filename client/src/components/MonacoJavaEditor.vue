@@ -2,6 +2,7 @@
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
+import { useGameStore } from '../stores/gameStore'
 
 if (typeof self !== 'undefined' && !(self as any).MonacoEnvironment) {
   (self as any).MonacoEnvironment = {
@@ -20,17 +21,22 @@ const emit = defineEmits<{
   (e: 'run'): void
 }>()
 
+const store = useGameStore()
 const el = ref<HTMLElement | null>(null)
 let editor: monaco.editor.IStandaloneCodeEditor | null = null
 let decos: monaco.editor.IEditorDecorationsCollection | null = null
 let syncing = false
+
+function resolveMonacoTheme(): string {
+  return store.profile.theme === 'light' ? 'vs' : 'vs-dark'
+}
 
 onMounted(() => {
   if (!el.value) return
   editor = monaco.editor.create(el.value, {
     value: props.modelValue,
     language: 'java',
-    theme: 'vs-dark',
+    theme: resolveMonacoTheme(),
     fontSize: 14,
     fontFamily: '"JetBrains Mono", "Cascadia Code", Consolas, monospace',
     minimap: { enabled: false },
@@ -52,6 +58,10 @@ onMounted(() => {
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
     emit('run')
   })
+})
+
+watch(() => store.profile.theme, () => {
+  monaco.editor.setTheme(resolveMonacoTheme())
 })
 
 watch(() => props.modelValue, (val) => {

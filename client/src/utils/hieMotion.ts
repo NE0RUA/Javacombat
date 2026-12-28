@@ -1,12 +1,34 @@
 /**
- * HIE Motion Engine (HyperOS 4 Soft-Glass × Apple iOS 26 Liquid Glass) — Web Port
+ * HIE v1.3.0 Motion & Optical Glass Bridge for JavaCombat PC (Vue 3)
  *
- * Ported core physics & interaction primitives from mobile `cn.hie.engine`:
- * 1. Analytical damped harmonic springs & curve presets
- * 2. Tactile press-spring feedback on cards & buttons (`scale: 0.965`, zero jank)
- * 3. Pointer-tracking luminous specular sheen (`--hie-mx`, `--hie-my`) on glass cards
- * 4. One-shot origin capture for smooth shared-element-style container entry & receding backdrop
+ * Powered by embedded `../hie` (Hyper-Interaction-Engine v1.3.0):
+ * 1. Analytical damped harmonic springs (`Spring1D`, `HieSpring`, `HieCurves.rubberBand`)
+ * 2. Zero-WebGL live SVG `<feDisplacementMap>` curved-bezel optical refraction (`HieLiquidGlassFilter`)
+ * 3. Automatic 3-tier optical capability detection (`tier-1-mist` / `tier-2-soft-glass` / `tier-3-liquid-refraction`)
+ * 4. Dual-theme HyperOS 4 Soft-Glass Light Mode & Obsidian Dark Mode controller with smooth crossfade
+ * 5. Delegated tactile press-spring, pointer-tracking radial specular bloom & one-shot origin capture
  */
+
+import {
+  HieLiquidGlassFilter,
+  HieGlassMaterials,
+  detectRenderTier,
+  type HieRenderTier,
+} from '../hie/index'
+
+export {
+  HieSpring,
+  HieCurves,
+  Spring1D,
+  HieGlassMaterials,
+  HieOneShotMorph,
+  generateSquirclePath,
+  squircleClipPath,
+  detectRenderTier,
+  isTabletViewport,
+} from '../hie/index'
+
+export type HieTheme = 'light' | 'dark'
 
 export interface HieOriginRect {
   left: number
@@ -19,13 +41,61 @@ export interface HieOriginRect {
 }
 
 let lastOrigin: HieOriginRect | null = null
+let liquidFilter: HieLiquidGlassFilter | null = null
+let activeRenderTier: HieRenderTier = 'tier-2-soft-glass'
+let themeTransitionTimer = 0
 
 const INTERACTIVE_SELECTOR = '.jc-card-interactive, .jc-btn-primary, .jc-btn-secondary, .miuix-pill'
-const SHEEN_SELECTOR = '.jc-card-interactive'
+const SHEEN_SELECTOR = '.jc-card-interactive, .hie-nav-dock'
+const THEME_STORAGE_KEY = 'jc_theme'
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+export function getInitialTheme(): HieTheme {
+  if (typeof window === 'undefined') return 'dark'
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch { /* ignore */ }
+  const attr = document.documentElement.dataset.hieTheme
+  return attr === 'light' ? 'light' : 'dark'
+}
+
+export function applyHieTheme(theme: HieTheme, animate = false): void {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  const prev = root.dataset.hieTheme
+  if (animate && prev && prev !== theme && !prefersReducedMotion()) {
+    root.classList.add('hie-theme-switching')
+    window.clearTimeout(themeTransitionTimer)
+    themeTransitionTimer = window.setTimeout(() => {
+      root.classList.remove('hie-theme-switching')
+    }, 340)
+  }
+  root.dataset.hieTheme = theme
+  root.style.colorScheme = theme
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+  } catch { /* ignore */ }
+}
+
+export function getHieRenderTier(): HieRenderTier {
+  return activeRenderTier
+}
+
+export function applyLiquidGlassRefraction(el: HTMLElement | null): void {
+  if (!el) return
+  if (!liquidFilter && typeof document !== 'undefined') {
+    liquidFilter = new HieLiquidGlassFilter({
+      id: 'jc-hie-liquid-glass',
+      material: HieGlassMaterials.CLEAR_LIQUID,
+      aspectRatio: 3.4,
+    })
+  }
+  liquidFilter?.applyTo(el)
 }
 
 export function captureHieOrigin(el: Element | null): HieOriginRect | null {
@@ -68,17 +138,38 @@ export function originToTransformOrigin(origin: HieOriginRect | null): string {
 let installed = false
 
 /**
- * Install global lightweight delegated HIE interactions:
- * - Tactile press-spring on buttons & interactive cards (zero React/Vue re-renders)
- * - Soft-Glass radial specular tracking on `.jc-card-interactive`
+ * Install global lightweight delegated HIE v1.3.0 interactions & optical filter:
+ * - Optical capability tier detection (`data-hie-tier`)
+ * - Initial theme restoration without flash
+ * - Singleton SVG `<feDisplacementMap>` curved-bezel refraction filter (Chromium / WebView2)
+ * - Tactile press-spring on buttons & interactive cards (zero Vue re-renders)
+ * - Soft-Glass radial specular bloom tracking (`--hie-mx`, `--hie-my`)
  * - One-shot morph origin capture on navigation card clicks
  */
 export function installHieMotion(): void {
   if (installed || typeof window === 'undefined' || typeof document === 'undefined') return
   installed = true
 
-  let pressedEl: HTMLElement | null = null
+  // 1. Restore persisted theme & detect optical capability tier
+  applyHieTheme(getInitialTheme(), false)
+  activeRenderTier = detectRenderTier(!prefersReducedMotion())
+  document.documentElement.dataset.hieTier = activeRenderTier
 
+  // 2. Mount singleton Liquid Glass SVG refraction filter when body is ready
+  const mountFilter = () => {
+    if (!liquidFilter && document.body) {
+      liquidFilter = new HieLiquidGlassFilter({
+        id: 'jc-hie-liquid-glass',
+        material: HieGlassMaterials.CLEAR_LIQUID,
+        aspectRatio: 3.4,
+      })
+    }
+  }
+  if (document.body) mountFilter()
+  else window.addEventListener('DOMContentLoaded', mountFilter, { once: true })
+
+  // 3. Delegated tactile press-spring
+  let pressedEl: HTMLElement | null = null
   const clearPressed = () => {
     if (pressedEl) {
       pressedEl.classList.remove('hie-is-pressed')
@@ -100,11 +191,11 @@ export function installHieMotion(): void {
   document.addEventListener('pointercancel', clearPressed, { passive: true })
   window.addEventListener('blur', clearPressed, { passive: true })
 
-  // Subtle GPU-friendly pointer specular highlight for Soft-Glass cards
+  // 4. GPU-friendly pointer-follow specular bloom for Soft-Glass cards & Liquid Dock
   let rafId = 0
   let pendingEvent: PointerEvent | null = null
   document.addEventListener('pointermove', (ev) => {
-    if (prefersReducedMotion() || ev.pointerType !== 'mouse') return
+    if (prefersReducedMotion()) return
     pendingEvent = ev
     if (rafId) return
     rafId = requestAnimationFrame(() => {
@@ -112,14 +203,14 @@ export function installHieMotion(): void {
       const e = pendingEvent
       pendingEvent = null
       if (!e) return
-      const card = (e.target as HTMLElement | null)?.closest?.(SHEEN_SELECTOR) as HTMLElement | null
-      if (!card) return
-      const r = card.getBoundingClientRect()
+      const surface = (e.target as HTMLElement | null)?.closest?.(SHEEN_SELECTOR) as HTMLElement | null
+      if (!surface) return
+      const r = surface.getBoundingClientRect()
       if (r.width <= 0 || r.height <= 0) return
       const px = ((e.clientX - r.left) / r.width) * 100
       const py = ((e.clientY - r.top) / r.height) * 100
-      card.style.setProperty('--hie-mx', `${px.toFixed(1)}%`)
-      card.style.setProperty('--hie-my', `${py.toFixed(1)}%`)
+      surface.style.setProperty('--hie-mx', `${px.toFixed(1)}%`)
+      surface.style.setProperty('--hie-my', `${py.toFixed(1)}%`)
     })
   }, { passive: true })
 }
