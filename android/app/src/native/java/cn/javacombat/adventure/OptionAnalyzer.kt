@@ -138,6 +138,10 @@ internal object OptionAnalyzer {
         val rawUser = userAnswer.trim()
 
         if (type == "tf") {
+            val authoredTf = q.optString("wrongReason").trim()
+            if (authoredTf.isNotEmpty()) {
+                return authoredTf
+            }
             val expectedBool = q.optBoolean("answer")
             val userLabel = when (rawUser.lowercase()) {
                 "true" -> "正确 (√)"
@@ -165,6 +169,14 @@ internal object OptionAnalyzer {
             if (type == "bug_hunt") {
                 val rightDesc = rightOpt?.let { "${it.optString("key")} · ${it.optString("text")}" } ?: rightKey
                 return "你标记的「${wrongOpt.optString("key")} · ${wrongOpt.optString("text")}」并不是本题报错点（该行本身写法符合规则）；真正有误的是「$rightDesc」。"
+            }
+
+            val wrObj = q.optJSONObject("wrongReasons")
+            if (wrObj != null) {
+                val authored = wrObj.optString(userKey).trim()
+                if (authored.isNotEmpty()) {
+                    return authored
+                }
             }
 
             val specific = detectJavaTrapReason(wrongOpt.optString("text"), rightOpt?.optString("text") ?: "", q.optString("stem"))
