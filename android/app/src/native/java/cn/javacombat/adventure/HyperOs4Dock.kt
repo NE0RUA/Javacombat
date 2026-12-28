@@ -89,6 +89,8 @@ internal class HyperOs4Dock(
     private var downX = 0f
     private var downY = 0f
     private var isDragging = false
+    val isUserDragging: Boolean get() = isDragging
+    private var lastLensNotified = 0f
     private var isPointerDown = false
     private var lastHoverSlot = -1
     private var dragHalfWidth = 0f
@@ -403,7 +405,10 @@ internal class HyperOs4Dock(
         updateIndicatorRect()
         applyTabVisuals()
         invalidate()
-        onVisualChanged?.invoke()
+        if (lensProgress > 0.01f || lastLensNotified > 0.01f) {
+            lastLensNotified = lensProgress
+            onVisualChanged?.invoke()
+        }
 
         val settled = !isDragging &&
             abs(targetLeft - pillLeft) < 0.35f &&
@@ -711,36 +716,12 @@ internal class HyperOs4Dock(
             }
             canvas.drawRoundRect(pillDrawRect, pr, pr, pillFillPaint)
 
-            // Glossy top-left Liquid Glass specular crescent
-            val insetH = 2.5f * density
-            val topBot = pillDrawRect.top + pillDrawRect.height() * 0.50f
-            sheenPaint.shader = LinearGradient(
-                0f, pillDrawRect.top, 0f, topBot,
-                intArrayOf(if (isDark) 0x58FFFFFF else 0xC8FFFFFF.toInt(), 0x00FFFFFF),
-                floatArrayOf(0f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            canvas.drawRoundRect(
-                pillDrawRect.left + insetH, pillDrawRect.top + 1.2f * density,
-                pillDrawRect.right - insetH, topBot,
-                pr * 0.72f, pr * 0.72f, sheenPaint,
-            )
-            sheenPaint.shader = null
-
-            // Subtle chromatic prism dispersion glint when dragged
-            if (lp > 0.08f) {
-                val pAlpha = (lp * 0x7A).toInt().coerceIn(0, 255)
-                pillRimPaint.strokeWidth = 1.4f * density
-                pillRimPaint.shader = LinearGradient(
-                    pillDrawRect.left, pillDrawRect.bottom, pillDrawRect.right, pillDrawRect.bottom,
-                    intArrayOf(
-                        (pAlpha shl 24) or 0x0064D2FF,
-                        ((pAlpha / 2) shl 24) or 0x00FFFFFF,
-                        (pAlpha shl 24) or 0x00C084FC,
-                    ),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
+            // Subtle bottom rim glint while dragging (zero per-frame shader allocation)
+            if (isDragging && lp > 0.12f) {
+                val pAlpha = (lp * 0x66).toInt().coerceIn(0, 255)
+                pillRimPaint.strokeWidth = 1.3f * density
+                pillRimPaint.shader = null
+                pillRimPaint.color = (pAlpha shl 24) or 0x0064D2FF
                 canvas.drawLine(
                     pillDrawRect.left + pr * 0.55f, pillDrawRect.bottom - 1.1f * density,
                     pillDrawRect.right - pr * 0.55f, pillDrawRect.bottom - 1.1f * density,

@@ -435,17 +435,13 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 val rw = (width * scale).toInt().coerceAtLeast(1)
                 val rh = (topStripH * scale).toInt().coerceAtLeast(1)
                 val strongRh = (rh * 0.72f).toInt().coerceAtLeast(1)
-                if (morphActive || backdropDirty || topStripH != lastTopStripH) {
+                if (!morphActive && (backdropDirty || topStripH != lastTopStripH)) {
                     tSrc.setPosition(0, 0, rw, rh)
                     val rec = tSrc.beginRecording(rw, rh)
                     try {
                         rec.scale(scale, scale)
                         background?.draw(rec)
-                        if (morphActive) {
-                            morphController.drawFrame(rec, host, { c, v -> drawChild(c, v, drawingTime) }, background)
-                        } else {
-                            drawChild(rec, host, drawingTime)
-                        }
+                        drawChild(rec, host, drawingTime)
                     } finally {
                         tSrc.endRecording()
                     }
@@ -502,18 +498,14 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 val rh = (botStripH * scale).toInt().coerceAtLeast(1)
                 val strongRh = (rh * 0.72f).toInt().coerceAtLeast(1)
                 val bTop = (height - botStripH).toFloat()
-                if (morphActive || backdropDirty || botStripH != lastBotStripH) {
+                if (!morphActive && (backdropDirty || botStripH != lastBotStripH)) {
                     bSrc.setPosition(0, 0, rw, rh)
                     val rec = bSrc.beginRecording(rw, rh)
                     try {
                         rec.scale(scale, scale)
                         rec.translate(0f, -bTop)
                         background?.draw(rec)
-                        if (morphActive) {
-                            morphController.drawFrame(rec, host, { c, v -> drawChild(c, v, drawingTime) }, background)
-                        } else {
-                            drawChild(rec, host, drawingTime)
-                        }
+                        drawChild(rec, host, drawingTime)
                     } finally {
                         bSrc.endRecording()
                     }
@@ -587,7 +579,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
 
                 val rw = (dw * scale).toInt().coerceAtLeast(1)
                 val rh = (dh * scale).toInt().coerceAtLeast(1)
-                val needsDockRecord = morphActive || backdropDirty || dl != lastDockLeft || dt != lastDockTop || dw != lastDockW || dh != lastDockH
+                val needsDockRecord = !morphActive && (backdropDirty || dl != lastDockLeft || dt != lastDockTop || dw != lastDockW || dh != lastDockH)
                 if (needsDockRecord) {
                     dSrc.setPosition(0, 0, rw, rh)
                     val rec = dSrc.beginRecording(rw, rh)
@@ -595,11 +587,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                         rec.scale(scale, scale)
                         rec.translate(-dl.toFloat(), -dt.toFloat())
                         background?.draw(rec)
-                        if (morphActive) {
-                            morphController.drawFrame(rec, host, { c, v -> drawChild(c, v, drawingTime) }, background)
-                        } else {
-                            drawChild(rec, host, drawingTime)
-                        }
+                        drawChild(rec, host, drawingTime)
                     } finally {
                         dSrc.endRecording()
                     }
@@ -654,7 +642,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                     val pr = minOf(pillWorldRect.width(), pillWorldRect.height()) / 2f
                     lensClipPath.reset()
                     lensClipPath.addRoundRect(pillWorldRect, pr, pr, Path.Direction.CW)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && liquidRefractionEnabled && agslLensEffect?.isSupported == true) {
+                    if (dock.isUserDragging && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && liquidRefractionEnabled && agslLensEffect?.isSupported == true) {
                         val shaderEff = agslLensEffect.buildRenderEffect(
                             widthPx = (dw * scale).coerceAtLeast(4f),
                             heightPx = (dh * scale).coerceAtLeast(4f),

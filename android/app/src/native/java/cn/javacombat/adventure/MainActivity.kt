@@ -518,11 +518,16 @@ class MainActivity : Activity() {
         val h = pageHost.height
         if (w <= 0 || h <= 0) return
         runCatching {
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565)
+            val ds = 0.35f
+            val bw = (w * ds).toInt().coerceAtLeast(1)
+            val bh = (h * ds).toInt().coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.RGB_565)
             val c = Canvas(bmp)
+            c.scale(ds, ds)
             glassFrame.background?.draw(c)
             pageHost.draw(c)
             transitionLayer.animate().cancel()
+            transitionLayer.scaleType = ImageView.ScaleType.FIT_XY
             transitionLayer.setImageBitmap(bmp)
             transitionLayer.alpha = 1f
             transitionLayer.translationX = 0f
@@ -534,7 +539,7 @@ class MainActivity : Activity() {
             val useS = MotionConfig.useSCurve
             val outDur = MotionConfig.scaleMs(if (useS) 290L else 240L)
             val outBlurAnim = if (kind in 1..3 && (!::glassFrame.isInitialized || glassFrame.effectsEnabled)) {
-                if (useS) MotionBlurFx.animateBlur(transitionLayer, 20.0f, 1.4f, outDur, interpolator = MotionCurves.EASE_S_CLOSE)
+                if (useS) MotionBlurFx.animateBlur(transitionLayer, 14.0f, 1.0f, outDur, interpolator = MotionCurves.EASE_S_CLOSE)
                 else MotionBlurFx.animateBlur(transitionLayer, 6.5f, 0.7f, outDur, mode = 2)
             } else null
             val anim = when (kind) {
@@ -570,7 +575,7 @@ class MainActivity : Activity() {
         val origin = pendingMorphOrigin
         pendingMorphOrigin = null
         if (motion && origin != null && ::glassFrame.isInitialized) {
-            val backdrop = captureScreenBitmap(0.72f)
+            val backdrop = captureScreenBitmap(0.48f)
             pendingExpandOrigin?.recycle()
             pendingExpandBackdrop?.let { if (!it.isRecycled) it.recycle() }
             pendingTransitionKind = 5
@@ -596,7 +601,7 @@ class MainActivity : Activity() {
         val origin = pendingMorphOrigin
         pendingMorphOrigin = null
         if (motion && origin != null && ::glassFrame.isInitialized) {
-            val backdrop = captureScreenBitmap(0.72f)
+            val backdrop = captureScreenBitmap(0.48f)
             pendingExpandOrigin?.recycle()
             pendingExpandBackdrop?.let { if (!it.isRecycled) it.recycle() }
             pendingTransitionKind = 5
@@ -648,7 +653,7 @@ class MainActivity : Activity() {
         }
         val origin = popped.morphOrigin
         if (motion && origin != null && ::glassFrame.isInitialized) {
-            val outgoing = captureScreenBitmap(0.75f)
+            val outgoing = captureScreenBitmap(0.48f)
             pendingTransitionKind = 6
             glassFrame.morphController.startCollapse(
                 origin = origin,
@@ -1035,7 +1040,7 @@ class MainActivity : Activity() {
                     val dur = MotionConfig.scaleMs(if (useS) 340L else 290L)
                     animTarget.translationX = dp(if (useS) 56 else 42).toFloat()
                     if (allowBlur) {
-                        if (useS) MotionBlurFx.animateBlur(animTarget, 21.0f, 1.4f, dur, interpolator = MotionCurves.EASE_S_OPEN)
+                        if (useS) MotionBlurFx.animateBlur(animTarget, 14.0f, 1.0f, dur, interpolator = MotionCurves.EASE_S_OPEN)
                         else MotionBlurFx.animateBlur(animTarget, 6.5f, 0.7f, dur, mode = 1)
                     }
                     animTarget.animate().alpha(1f).translationX(0f).setDuration(dur).setInterpolator(inCurve).start()
@@ -1044,7 +1049,7 @@ class MainActivity : Activity() {
                     val dur = MotionConfig.scaleMs(if (useS) 320L else 270L)
                     animTarget.translationX = -dp(if (useS) 42 else 28).toFloat()
                     if (allowBlur) {
-                        if (useS) MotionBlurFx.animateBlur(animTarget, 18.0f, 1.4f, dur, interpolator = MotionCurves.EASE_S_OPEN)
+                        if (useS) MotionBlurFx.animateBlur(animTarget, 13.0f, 1.0f, dur, interpolator = MotionCurves.EASE_S_OPEN)
                         else MotionBlurFx.animateBlur(animTarget, 5.5f, 0.7f, dur, mode = 1)
                     }
                     animTarget.animate().alpha(1f).translationX(0f).setDuration(dur).setInterpolator(inCurve).start()
@@ -1054,7 +1059,7 @@ class MainActivity : Activity() {
                     val offset = if (useS) 42 else 28
                     animTarget.translationX = dp(if (tab > prevTab) offset else -offset).toFloat()
                     if (allowBlur) {
-                        if (useS) MotionBlurFx.animateBlur(animTarget, 18.0f, 1.4f, dur, interpolator = MotionCurves.EASE_S_TENSION)
+                        if (useS) MotionBlurFx.animateBlur(animTarget, 13.0f, 1.0f, dur, interpolator = MotionCurves.EASE_S_TENSION)
                         else MotionBlurFx.animateBlur(animTarget, 5.5f, 0.7f, dur, mode = 1)
                     }
                     animTarget.animate().alpha(1f).translationX(0f).setDuration(dur).setInterpolator(tabCurve).start()
@@ -2123,7 +2128,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.1.0 正式版", "开源许可 · HIE v1.3.0 一镜到底与动态模糊引擎") {
+        tile("JavaCombat  1.1.0-fix 正式版", "开源许可 · HIE v1.3.0 一镜到底与动态模糊引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {

@@ -59,8 +59,12 @@ internal object MotionBlurFx {
     ): ValueAnimator? {
         if (Build.VERSION.SDK_INT < 31) return null
         val density = view.resources.displayMetrics.density
-        val maxRx = peakRxDp * density
-        val maxRy = peakRyDp * density
+        val prevLayerType = view.layerType
+        if (prevLayerType != View.LAYER_TYPE_HARDWARE) {
+            view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        }
+        var lastQrx = -1
+        var lastQry = -1
         return ValueAnimator.ofFloat(0f, 1f).apply {
             duration = durationMs
             addUpdateListener { anim ->
@@ -80,11 +84,24 @@ internal object MotionBlurFx {
                         else -> sin(f * PI).toFloat()
                     }.coerceIn(0f, 1f)
                 }
-                setBlurPx(view, maxRx * k, maxRy * k)
+                // Quantize to 1dp steps so duplicate RenderEffect allocations are skipped
+                val qrx = (peakRxDp * k).toInt()
+                val qry = (peakRyDp * k).toInt()
+                if (qrx != lastQrx || qry != lastQry) {
+                    lastQrx = qrx
+                    lastQry = qry
+                    setBlurPx(view, qrx * density, qry * density)
+                }
             }
             addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) = clear(view)
-                override fun onAnimationCancel(animation: android.animation.Animator) = clear(view)
+                private fun cleanup() {
+                    clear(view)
+                    if (view.layerType != prevLayerType) {
+                        view.setLayerType(prevLayerType, null)
+                    }
+                }
+                override fun onAnimationEnd(animation: android.animation.Animator) = cleanup()
+                override fun onAnimationCancel(animation: android.animation.Animator) = cleanup()
             })
             start()
         }

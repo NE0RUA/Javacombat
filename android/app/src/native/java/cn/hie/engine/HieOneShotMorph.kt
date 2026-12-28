@@ -282,7 +282,7 @@ class HieOneShotMorphController(
         val peakDp = 24.0f
         val rawRxDp = (peakDp * vBurst * wx).coerceAtMost(24.0f)
         val rawRyDp = (peakDp * vBurst * wy).coerceAtMost(24.0f)
-        val step = 0.5f
+        val step = 1.0f
         val qRx = if (rawRxDp < 0.4f) 0f else ((rawRxDp / step).toInt() * step) * density
         val qRy = if (rawRyDp < 0.4f) 0f else ((rawRyDp / step).toInt() * step) * density
         return qRx to qRy
@@ -296,21 +296,28 @@ class HieOneShotMorphController(
         ryPx: Float,
         content: (Canvas) -> Unit,
     ) {
-        if (Build.VERSION.SDK_INT >= 31 && canvas.isHardwareAccelerated && morphCardNode != null && (rxPx > 0.2f || ryPx > 0.2f)) {
+        if (Build.VERSION.SDK_INT >= 31 && canvas.isHardwareAccelerated && morphCardNode != null && (rxPx > 0.6f || ryPx > 0.6f)) {
+            // Half-res RenderNode blur cuts GPU pixel fill-rate by 4x with visually identical streak blur
+            val ds = 0.5f
+            val rw = (w * ds).toInt().coerceAtLeast(1)
+            val rh = (h * ds).toInt().coerceAtLeast(1)
             val node = morphCardNode
-            node.setPosition(0, 0, w, h)
-            if (rxPx != lastCardBlurRx || ryPx != lastCardBlurRy) {
-                // RenderEffect.createBlurEffect requires both radii > 0 on some GPU drivers
-                val safeRx = rxPx.coerceAtLeast(0.5f)
-                val safeRy = ryPx.coerceAtLeast(0.5f)
-                node.setRenderEffect(RenderEffect.createBlurEffect(safeRx, safeRy, Shader.TileMode.CLAMP))
-                lastCardBlurRx = rxPx
-                lastCardBlurRy = ryPx
+            node.setPosition(0, 0, rw, rh)
+            val sRx = (rxPx * ds).coerceAtLeast(0.5f)
+            val sRy = (ryPx * ds).coerceAtLeast(0.5f)
+            if (sRx != lastCardBlurRx || sRy != lastCardBlurRy) {
+                node.setRenderEffect(RenderEffect.createBlurEffect(sRx, sRy, Shader.TileMode.CLAMP))
+                lastCardBlurRx = sRx
+                lastCardBlurRy = sRy
             }
-            val rc = node.beginRecording(w, h)
+            val rc = node.beginRecording(rw, rh)
+            rc.scale(ds, ds)
             content(rc)
             node.endRecording()
+            val sc = canvas.save()
+            canvas.scale(1f / ds, 1f / ds)
             canvas.drawRenderNode(node)
+            canvas.restoreToCount(sc)
         } else {
             content(canvas)
         }
@@ -323,19 +330,26 @@ class HieOneShotMorphController(
         blurDp: Float,
         content: (Canvas) -> Unit,
     ) {
-        val qBlurDp = if (!motionBlurEnabled || blurDp < 0.4f) 0f else ((blurDp / 0.5f).toInt() * 0.5f).coerceAtMost(14f)
+        val qBlurDp = if (!motionBlurEnabled || blurDp < 0.8f) 0f else (blurDp.toInt().toFloat()).coerceAtMost(14f)
         if (Build.VERSION.SDK_INT >= 31 && canvas.isHardwareAccelerated && backdropBlurNode != null && qBlurDp > 0f) {
+            val ds = 0.45f
+            val rw = (w * ds).toInt().coerceAtLeast(1)
+            val rh = (h * ds).toInt().coerceAtLeast(1)
             val node = backdropBlurNode
-            node.setPosition(0, 0, w, h)
-            val blurPx = qBlurDp * density
+            node.setPosition(0, 0, rw, rh)
+            val blurPx = (qBlurDp * density * ds).coerceAtLeast(0.5f)
             if (blurPx != lastBackdropBlur) {
                 node.setRenderEffect(RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP))
                 lastBackdropBlur = blurPx
             }
-            val rc = node.beginRecording(w, h)
+            val rc = node.beginRecording(rw, rh)
+            rc.scale(ds, ds)
             content(rc)
             node.endRecording()
+            val sc = canvas.save()
+            canvas.scale(1f / ds, 1f / ds)
             canvas.drawRenderNode(node)
+            canvas.restoreToCount(sc)
         } else {
             content(canvas)
         }
