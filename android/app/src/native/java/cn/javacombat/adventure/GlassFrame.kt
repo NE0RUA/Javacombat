@@ -248,16 +248,22 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         val hF = height.toFloat()
         val dockActive = dock != null && dock.visibility == View.VISIBLE && dock.alpha > 0.01f && dock.width > 0 && dock.height > 0
 
+        val isLandscapeFrame = width > height
         val scrollY = activeScrollView?.scrollY ?: 0
         val scrollFrac = (scrollY / (44f * density)).coerceIn(0f, 1f)
+        val topBase = if (isLandscapeFrame) 12f else 22f
+        val topExtra = if (isLandscapeFrame) 20f else 42f
+        val topMaxRatio = if (isLandscapeFrame) 0.18f else 0.36f
         val topStripH = if (safeTop > 0 || scrollFrac > 0f) {
-            (safeTop + ((22f + 42f * scrollFrac) * density).toInt()).coerceIn(0, (height * 0.36f).toInt().coerceAtLeast(1))
+            (safeTop + ((topBase + topExtra * scrollFrac) * density).toInt()).coerceIn(0, (height * topMaxRatio).toInt().coerceAtLeast(1))
         } else 0
-        val botStripH = if (dockActive) {
-            ((height - dock.top) + (58f * density).toInt()).coerceIn(1, (height * 0.38f).toInt().coerceAtLeast(1))
-        } else {
-            (safeBottom + (48f * density).toInt()).coerceIn(0, (height * 0.38f).toInt().coerceAtLeast(1))
-        }
+        val dockFactor = if (dock != null && dock.visibility == View.VISIBLE) dock.alpha.coerceIn(0f, 1f) else 0f
+        val minBotH = safeBottom + ((if (isLandscapeFrame) 12f else 22f) * density).toInt()
+        val fullDockBotH = if (dock != null && dock.height > 0) {
+            (height - dock.top) + ((if (isLandscapeFrame) 24f else 44f) * density).toInt()
+        } else minBotH
+        val botStripH = (minBotH + ((fullDockBotH - minBotH) * dockFactor).toInt())
+            .coerceIn(0, (height * (if (isLandscapeFrame) 0.26f else 0.36f)).toInt().coerceAtLeast(1))
 
         if (hw && width > 0 && height > 0) {
             try {

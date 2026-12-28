@@ -61,12 +61,12 @@ internal class OrientationOnboardingView(
     private val previewPortrait = OrientationPreviewView(context, landscape = false)
     private val previewLandscape = OrientationPreviewView(context, landscape = true)
 
-    private lateinit var portraitCard: LinearLayout
-    private lateinit var landscapeCard: LinearLayout
-    private lateinit var portraitBadge: TextView
-    private lateinit var landscapeBadge: TextView
-    private lateinit var autoPill: TextView
-    private lateinit var ctaBtn: TextView
+    private val portraitCard: LinearLayout
+    private val landscapeCard: LinearLayout
+    private val portraitBadge: TextView
+    private val landscapeBadge: TextView
+    private val autoPill: TextView
+    private val ctaBtn: TextView
 
     private var safeTop = 0
     private var safeBottom = 0

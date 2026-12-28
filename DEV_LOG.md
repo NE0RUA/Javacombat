@@ -578,3 +578,32 @@ npm test                     # 运行全部判题与 API 测试
    - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='125' versionName='1.2.5'`、`targetSdkVersion:'36'`、零 `uses-permission`。
    - 本地产物：`android/output/JavaCombat-Android-1.2.5-debug.apk`（`13,401,315` B / **12.78 MB**，SHA-256 `7e35299a54fd03c2a402849f14ae4263fcad4faa7533f834cda09d84bc162c3c`）。
 
+## 2026-12-28 Android 1.2.6（126）
+
+修复 `1.2.5` 实机反馈的 **Android ICU 正则闪退**、**滚动时底栏遮挡** 与 **类 iPhone Duo 折叠屏左右双栏横屏体系**（`main` 分支保持 `f8e8f37` 未改动，保留 `cn.javacombat.adventure` 包名与 `interactive_progress` 存档兼容）：
+
+1. **Android ICU 正则崩溃根治与静态校验（`ThemeTokens.kt`、`NativeCheck.java`）**：
+   - 修复 `ErrorTranslator` 第 617 行 `'}'` 未转义导致 Android ICU 抛出 `PatternSyntaxException` → `ExceptionInInitializerError` → `NoClassDefFoundError` 的闪退问题，改为 `safeRegex("reached end of file while parsing|'\\}' expected")`。
+   - 将 `JavaSyntax.TOKEN_RE` 标点字符类转义为 `([\{\}()\[\];])`，全部 `JDK_RULES` / `ENGINE_RULES` 与 `lineMatch` 接入 `safeRegex()` 可空安全封装（编译期/类初始化永不崩溃）。
+   - 在 `NativeCheck.java` 中新增 `checkAndroidIcuRegexes()` 自动扫描 `ThemeTokens.kt` 全部正则字面量，强制校验 `Pattern.compile` 与孤立未转义花括号。
+2. **滑动自动隐藏悬浮底栏 & 横屏紧凑渐进模糊（`HyperOs4Dock.kt`、`GlassFrame.kt`、`MainActivity.kt`）**：
+   - `HyperOs4Dock.setDockVisible()` 修复运行中动画守卫，下移距离改为 `height + 26dp`（完全移出视口、无残留边缘遮挡），并持续触发 `onVisualChanged` 同步背景模糊。
+   - `GlassFrame` 在横屏下收窄顶部模糊带（`12dp + 20dp * scrollFrac`，上限 `18%`），底部模糊带高度与 `dock.alpha` 实时插值联动，底栏隐藏时仅保留极薄柔雾边缘。
+   - `MainActivity` 新增 `bindScrollDockBehavior()` 与 `syncDockVisibility()`：顶层标签页（竖屏与横屏双栏均生效）向下滚动即隐藏底栏，上滑或回到顶部立即弹性恢复；再次点击当前底栏标签同步将双栏滚回顶部并展开底栏。
+3. **类 iPhone Duo 折叠屏全量左右双栏横屏架构（`MainActivity.kt`）**：
+   - `StackEntry` / `pushSplit()` 扩展 `leftWeight`，`renderPage()` 统一接管 `useRootSplit` 与 `usePushedSplit`，双栏之间加入 `1dp` Soft-Glass 垂直分隔线，并在 `insets()` 修复 `home` 判定防止覆盖 `rightCol` 内边距。
+   - **学习 `homeSplit`**：左栏圆角浮空岛英雄卡 + 2×2 Bento 统计 + 启蒙学院入口；右栏标题与主线/拓展胶囊 + 单列课程单元列表。
+   - **闯关 `challengesSplit`**：左栏紧凑横幅 + 11 关可选高亮列表；右栏实时 2D `Board` 预览 + 通关提示 + 3D 翠绿启动按钮。
+   - **编程 `programsSplit`**：左栏标题/自由编程胶囊 + 单元筛选 + 实训可选列表；右栏题干/原图 + 语法高亮 `skeletonCode` 预览 + 3D 湛蓝启动按钮（修复 `programsSplit()` 内 `return@renderSplit` 编译错误）。
+   - **复习 `reviewSplit`**：左栏汇总卡片 + 可点击 9×7 热力矩阵；右栏持久化 `reviewSubTab` 的 6 标签单列列表。
+   - **我的 `profileSplit`**：左栏英雄与角色画廊；右栏外观/屏幕视界/反馈设置与诊断日志（版本号 `1.2.6`）。
+   - **单元 `unit()` & 模考 `startExamPaper()`**：升级为 `pushSplit`（模考状态提升至 `pushSplit` 外层支持旋转保留进度，左栏内联倒计时 + 4 列交互答题卡 + 交卷按钮）。
+4. **代码清理（`OrientationOnboardingView.kt`）**：移除 6 处多余 `lateinit` 修饰符，消除全部新文件编译警告。
+5. **验证结果**（当前 VM 未连接 ADB 真机，真机双栏比例、底栏滑动隐藏灵敏度与判题中文报错显示待用户实测）：
+   - `ruby -ryaml -e "YAML.load_file('.github/workflows/android-mobile-release.yml')"`：**YAML_OK**。
+   - `./android/gradlew -p android assembleDebug --no-daemon`：**BUILD SUCCESSFUL**（`versionCode=126`, `versionName=1.2.6`, 1m 7s；零错误）。
+   - `node android/native-assets.mjs && node --test android/tests/domain.test.mjs`：**8/8 PASS**。
+   - `NativeCheck.java`：`191 PNGs decoded ... 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`；**`ICU regex check passed (52 patterns verified)`**。
+   - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='126' versionName='1.2.6'`、`targetSdkVersion:'36'`、零 `uses-permission`。
+   - 本地产物：`android/output/JavaCombat-Android-1.2.6-debug.apk`（`13,424,851` B / **12.80 MB**，SHA-256 `fc3e21ad81b22aa48e5a680264ad069c9d1ed3ab74e08771cae2c83565446e8a`）。
+

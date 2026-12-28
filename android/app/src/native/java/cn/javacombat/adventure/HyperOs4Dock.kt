@@ -261,12 +261,13 @@ internal class HyperOs4Dock(
     }
 
     fun setDockVisible(visible: Boolean, animate: Boolean) {
-        if (dockVisible == visible && (visibility == VISIBLE) == visible) return
+        if (dockVisible == visible && (visibility == VISIBLE) == visible && visAnimator?.isRunning != true) return
         dockVisible = visible
         visAnimator?.cancel()
+        val hideDist = (height.takeIf { it > 0 }?.toFloat() ?: (62f * density)) + 26f * density
         val endAlpha = if (visible) 1f else 0f
-        val endScale = if (visible) 1f else 0.88f
-        val endTy = if (visible) 0f else 24f * density
+        val endScale = if (visible) 1f else 0.90f
+        val endTy = if (visible) 0f else hideDist
 
         if (visible && visibility != VISIBLE) visibility = VISIBLE
 
@@ -284,7 +285,7 @@ internal class HyperOs4Dock(
         val s0 = scaleX
         val t0 = translationY
         visAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = if (visible) 260L else 190L
+            duration = if (visible) 260L else 200L
             interpolator = PathInterpolator(0.32f, 0.72f, 0f, 1f)
             addUpdateListener {
                 val p = it.animatedValue as Float

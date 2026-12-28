@@ -73,6 +73,91 @@ class NativeCheck {
                 "Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts"
                 """;
             System.out.println(cx.evaluateString(env,tests,"tests",1,null));
+            checkAndroidIcuRegexes();
+        }
+    }
+
+    private static void checkAndroidIcuRegexes() throws Exception {
+        java.nio.file.Path[] candidates = {
+            java.nio.file.Path.of("android/app/src/native/java/cn/javacombat/adventure/ThemeTokens.kt"),
+            java.nio.file.Path.of("app/src/native/java/cn/javacombat/adventure/ThemeTokens.kt"),
+        };
+        java.nio.file.Path srcPath = null;
+        for (var p : candidates) {
+            if (java.nio.file.Files.exists(p)) { srcPath = p; break; }
+        }
+        if (srcPath == null) throw new AssertionError("ThemeTokens.kt not found for ICU regex check");
+        String src = java.nio.file.Files.readString(srcPath, StandardCharsets.UTF_8);
+        var extractor = java.util.regex.Pattern.compile(
+            "(?:safeRegex|Regex)\\(\\s*(?:\"\"\"([\\s\\S]*?)\"\"\"|\"((?:\\\\.|[^\"\\\\])*)\")"
+        );
+        var matcher = extractor.matcher(src);
+        int checked = 0;
+        while (matcher.find()) {
+            boolean raw = matcher.group(1) != null;
+            String pat = raw ? matcher.group(1) : unescapeKotlinString(matcher.group(2));
+            java.util.regex.Pattern.compile(pat);
+            assertNoUnescapedLoneBraces(pat, srcPath.toString());
+            checked++;
+        }
+        if (checked < 40) throw new AssertionError("Expected >=40 regexes in ThemeTokens.kt, checked " + checked);
+        System.out.println("ICU regex check passed (" + checked + " patterns verified)");
+    }
+
+    private static String unescapeKotlinString(String s) {
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\' && i + 1 < s.length()) {
+                char n = s.charAt(++i);
+                switch (n) {
+                    case 'n': sb.append('\n'); break;
+                    case 'r': sb.append('\r'); break;
+                    case 't': sb.append('\t'); break;
+                    case '"': sb.append('"'); break;
+                    case '\\': sb.append('\\'); break;
+                    case '\'': sb.append('\''); break;
+                    case 'u':
+                        if (i + 4 < s.length()) {
+                            sb.append((char) Integer.parseInt(s.substring(i + 1, i + 5), 16));
+                            i += 4;
+                        } else {
+                            sb.append("\\u");
+                        }
+                        break;
+                    default:
+                        sb.append('\\').append(n);
+                        break;
+                }
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static void assertNoUnescapedLoneBraces(String pat, String label) {
+        boolean inClass = false;
+        var quant = java.util.regex.Pattern.compile("\\{\\d+(?:,\\d*)?\\}");
+        for (int i = 0; i < pat.length(); i++) {
+            char c = pat.charAt(i);
+            if (c == '\\') { i++; continue; }
+            if (inClass) {
+                if (c == ']') inClass = false;
+                continue;
+            }
+            if (c == '[') { inClass = true; continue; }
+            if (c == '{') {
+                var qm = quant.matcher(pat).region(i, pat.length());
+                if (qm.lookingAt()) {
+                    i = qm.end() - 1;
+                    continue;
+                }
+                throw new AssertionError("Unescaped '{' outside quantifier in " + label + ": " + pat);
+            }
+            if (c == '}') {
+                throw new AssertionError("Unescaped '}' outside quantifier in " + label + ": " + pat);
+            }
         }
     }
 }
