@@ -53,6 +53,8 @@ internal class HyperOs4Dock(
     private var sound = true
     private var selectedTab = 0
     private var dockVisible = true
+    var verticalMode = false
+        private set
     private var visAnimator: ValueAnimator? = null
 
     // Exposed geometry for GlassFrame's optical lens refraction pass
@@ -139,7 +141,7 @@ internal class HyperOs4Dock(
         applyTabVisuals()
     }
 
-    private fun slotWidth(): Float = ((width - outerPad * 2f) / tabCount).coerceAtLeast(1f)
+    private fun slotWidth(): Float = (((if (verticalMode) height else width) - outerPad * 2f) / tabCount).coerceAtLeast(1f)
 
     private fun slotLeft(index: Int): Float = outerPad + index * slotWidth()
 
@@ -231,6 +233,32 @@ internal class HyperOs4Dock(
         onVisualChanged?.invoke()
     }
 
+    fun setVertical(vertical: Boolean) {
+        if (verticalMode == vertical) return
+        verticalMode = vertical
+        itemsRow.orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        if (vertical) {
+            itemsRow.setPadding(0, outerPad.toInt(), 0, outerPad.toInt())
+        } else {
+            itemsRow.setPadding(outerPad.toInt(), 0, outerPad.toInt(), 0)
+        }
+        for (i in 0 until itemsRow.childCount) {
+            val child = itemsRow.getChildAt(i)
+            child.layoutParams = if (vertical) {
+                LinearLayout.LayoutParams(F, 0, 1f)
+            } else {
+                LinearLayout.LayoutParams(0, F, 1f)
+            }
+        }
+        translationX = 0f
+        translationY = 0f
+        initializedSlots = false
+        refreshShaders()
+        requestLayout()
+        invalidate()
+        onVisualChanged?.invoke()
+    }
+
     fun setSelectedTab(index: Int, animate: Boolean) {
         val clamped = index.coerceIn(0, tabCount - 1)
         val changed = selectedTab != clamped
@@ -264,10 +292,11 @@ internal class HyperOs4Dock(
         if (dockVisible == visible && (visibility == VISIBLE) == visible && visAnimator?.isRunning != true) return
         dockVisible = visible
         visAnimator?.cancel()
-        val hideDist = (height.takeIf { it > 0 }?.toFloat() ?: (62f * density)) + 26f * density
+        val hideDist = ((if (verticalMode) width else height).takeIf { it > 0 }?.toFloat() ?: (62f * density)) + 26f * density
         val endAlpha = if (visible) 1f else 0f
         val endScale = if (visible) 1f else 0.90f
-        val endTy = if (visible) 0f else hideDist
+        val endTx = if (verticalMode && !visible) -hideDist else 0f
+        val endTy = if (!verticalMode && !visible) hideDist else 0f
 
         if (visible && visibility != VISIBLE) visibility = VISIBLE
 
@@ -275,6 +304,7 @@ internal class HyperOs4Dock(
             alpha = endAlpha
             scaleX = endScale
             scaleY = endScale
+            translationX = endTx
             translationY = endTy
             visibility = if (visible) VISIBLE else GONE
             onVisualChanged?.invoke()
@@ -283,7 +313,8 @@ internal class HyperOs4Dock(
 
         val a0 = alpha
         val s0 = scaleX
-        val t0 = translationY
+        val tx0 = translationX
+        val ty0 = translationY
         visAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = if (visible) 260L else 200L
             interpolator = PathInterpolator(0.32f, 0.72f, 0f, 1f)
@@ -293,7 +324,8 @@ internal class HyperOs4Dock(
                 val s = s0 + (endScale - s0) * p
                 scaleX = s
                 scaleY = s
-                translationY = t0 + (endTy - t0) * p
+                translationX = tx0 + (endTx - tx0) * p
+                translationY = ty0 + (endTy - ty0) * p
                 onVisualChanged?.invoke()
                 if (p >= 1f && !visible) visibility = GONE
             }
@@ -388,6 +420,25 @@ internal class HyperOs4Dock(
     }
 
     private fun updateIndicatorRect() {
+        if (verticalMode) {
+            val w = width.toFloat()
+            val cx = w / 2f
+            val baseLeft = pillInsetV
+            val baseRight = (w - pillInsetV).coerceAtLeast(baseLeft + 2f)
+            val halfW = (baseRight - baseLeft) / 2f * pressScale
+            val cy = (pillLeft + pillRight) / 2f
+            val halfH = ((pillRight - pillLeft) / 2f * (1f + (pressScale - 1f) * 0.75f)) + abs(dragStretch) * 0.45f
+            val clampMin = 2f * density
+            val clampMax = (height - 2f * density).coerceAtLeast(clampMin + 10f)
+            indicatorRectLocal.set(
+                (cx - halfW).coerceAtLeast(1f),
+                (cy - halfH).coerceAtLeast(clampMin),
+                (cx + halfW).coerceAtMost(w - 1f),
+                (cy + halfH).coerceAtMost(clampMax),
+            )
+            lensProgress = ((pressScale - 1f) / 0.10f).coerceIn(0f, 1f)
+            return
+        }
         val h = height.toFloat()
         val cy = h / 2f
         val baseTop = pillInsetV
@@ -410,8 +461,8 @@ internal class HyperOs4Dock(
         val selectedColor = if (isDark) 0xFF6BB0FF.toInt() else 0xFF135FD7.toInt()
         val unselectedColor = if (isDark) 0xCCEEF5FF.toInt() else 0xCC3B506B.toInt()
         val sw = slotWidth()
-        val pL = indicatorRectLocal.left
-        val pR = indicatorRectLocal.right
+        val pL = if (verticalMode) indicatorRectLocal.top else indicatorRectLocal.left
+        val pR = if (verticalMode) indicatorRectLocal.bottom else indicatorRectLocal.right
         val hasRect = initializedSlots && pR > pL
 
         for (i in 0 until tabCount) {
@@ -463,12 +514,13 @@ internal class HyperOs4Dock(
                 tracker = VelocityTracker.obtain().apply { addMovement(event) }
                 downX = event.x
                 downY = event.y
-                lastMoveX = event.x
+                val downPos = if (verticalMode) event.y else event.x
+                lastMoveX = downPos
                 lastMoveTime = event.eventTime
                 isPointerDown = true
                 isDragging = false
                 dragHalfWidth = slotWidth() / 2f
-                val hit = slotAtX(event.x)
+                val hit = slotAtX(downPos)
                 lastHoverSlot = hit
                 targetPressScale = 1.10f
                 targetLeft = slotLeft(hit)
@@ -494,9 +546,10 @@ internal class HyperOs4Dock(
                     isDragging = true
                 }
                 if (isDragging) {
+                    val axisLen = (if (verticalMode) height else width).toFloat()
                     val minCx = outerPad + dragHalfWidth
-                    val maxCx = width - outerPad - dragHalfWidth
-                    val rawCx = event.x
+                    val maxCx = axisLen - outerPad - dragHalfWidth
+                    val rawCx = if (verticalMode) event.y else event.x
                     // Elastic rubber-band edge resistance beyond outermost slots
                     val clampedCx = when {
                         rawCx < minCx -> minCx - (minCx - rawCx) * 0.22f
@@ -504,9 +557,9 @@ internal class HyperOs4Dock(
                         else -> rawCx
                     }
                     val dtMs = (event.eventTime - lastMoveTime).coerceAtLeast(1L)
-                    val instVx = (event.x - lastMoveX) / dtMs * 1000f
+                    val instVx = (rawCx - lastMoveX) / dtMs * 1000f
                     dragStretch = (instVx * 0.008f).coerceIn(-10f * density, 10f * density)
-                    lastMoveX = event.x
+                    lastMoveX = rawCx
                     lastMoveTime = event.eventTime
 
                     targetLeft = clampedCx - dragHalfWidth
@@ -531,7 +584,7 @@ internal class HyperOs4Dock(
             MotionEvent.ACTION_UP -> {
                 tracker?.addMovement(event)
                 tracker?.computeCurrentVelocity(1000)
-                val vx = tracker?.xVelocity ?: 0f
+                val vx = if (verticalMode) (tracker?.yVelocity ?: 0f) else (tracker?.xVelocity ?: 0f)
                 tracker?.recycle()
                 tracker = null
 
@@ -539,7 +592,7 @@ internal class HyperOs4Dock(
                     val projectedCx = ((pillLeft + pillRight) / 2f) + vx * 0.032f
                     slotAtX(projectedCx)
                 } else {
-                    slotAtX(event.x)
+                    slotAtX(if (verticalMode) event.y else event.x)
                 }
 
                 isPointerDown = false
@@ -599,7 +652,7 @@ internal class HyperOs4Dock(
 
         val w = width.toFloat()
         val h = height.toFloat()
-        val radius = h / 2f
+        val radius = minOf(w, h) / 2f
         val strokeW = 1.1f * density
         val inset = strokeW / 2f
         dockRect.set(inset, inset, w - inset, h - inset)
@@ -623,7 +676,7 @@ internal class HyperOs4Dock(
         // 2. Active sliding iOS 26 Liquid Glass capsule behind icons/labels (shadow-free)
         if (initializedSlots && indicatorRectLocal.right > indicatorRectLocal.left) {
             pillDrawRect.set(indicatorRectLocal)
-            val pr = pillDrawRect.height() / 2f
+            val pr = minOf(pillDrawRect.width(), pillDrawRect.height()) / 2f
             val lp = lensProgress
 
             pillFillPaint.color = when {

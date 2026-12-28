@@ -391,7 +391,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         } else 0
         val dockFactor = if (dock != null && dock.visibility == View.VISIBLE) dock.alpha.coerceIn(0f, 1f) else 0f
         val minBotH = safeBottom + ((if (isLandscapeFrame) 12f else 22f) * density).toInt()
-        val fullDockBotH = if (dock != null && dock.height > 0) {
+        val fullDockBotH = if (dock != null && dock.height > 0 && !dock.verticalMode) {
             (height - dock.top) + ((if (isLandscapeFrame) 24f else 44f) * density).toInt()
         } else minBotH
         val botStripH = (minBotH + ((fullDockBotH - minBotH) * dockFactor).toInt())
@@ -549,7 +549,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 val halfW = (dw / 2f) * dock.scaleX
                 val halfH = (dh / 2f) * dock.scaleY
                 dockRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
-                val radius = dockRect.height() / 2f
+                val radius = minOf(dockRect.width(), dockRect.height()) / 2f
 
                 val rw = (dw * scale).toInt().coerceAtLeast(1)
                 val rh = (dh * scale).toInt().coerceAtLeast(1)

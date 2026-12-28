@@ -340,6 +340,9 @@ class MainActivity : Activity() {
         get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
             resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
 
+    private val useSideDock: Boolean
+        get() = isLandscape && user.optString("landscapeDock", "bottom") == "side"
+
     private fun applyOrientationPreference() {
         val mode = user.optString("orientationMode", "")
         if (mode.isBlank()) return
@@ -682,27 +685,40 @@ class MainActivity : Activity() {
             if (lp.height != h) { lp.height = h; hero.layoutParams = lp }
             hero.getChildAt(1)?.setPadding(safe.left + dp(20), safe.top + dp(8), safe.right + dp(20), 0)
         }
+        val sideDock = useSideDock && stack.isEmpty()
+        val extraLeft = if (sideDock) dp(78) else 0
         if (splitActive) {
-            activeSplitRoot?.setPadding(safe.left + dp(14), safe.top + dp(6), safe.right + dp(14), maxOf(safe.bottom, keyboard))
+            activeSplitRoot?.setPadding(safe.left + dp(14) + extraLeft, safe.top + dp(6), safe.right + dp(14), maxOf(safe.bottom, keyboard))
         } else {
             body.setPadding(
-                if (home) 0 else safe.left + dp(18),
+                (if (home) 0 else safe.left + dp(18)) + extraLeft,
                 if (home) 0 else safe.top + dp(10),
                 if (home) 0 else safe.right + dp(18),
-                maxOf(safe.bottom, keyboard) + dp(if (stack.isEmpty()) (if (land) 92 else 112) else 34),
+                maxOf(safe.bottom, keyboard) + dp(if (stack.isEmpty()) (if (land) (if (sideDock) 28 else 92) else 112) else 34),
             )
         }
-        if (home) (body.getChildAt(1) as? LinearLayout)?.setPadding(safe.left + dp(18), 0, safe.right + dp(18), 0)
+        if (home) (body.getChildAt(1) as? LinearLayout)?.setPadding(safe.left + dp(18) + extraLeft, 0, safe.right + dp(18), 0)
 
         if (::hyperDock.isInitialized) {
             val lp = hyperDock.layoutParams as FrameLayout.LayoutParams
-            if (land) {
-                val availW = (resources.displayMetrics.widthPixels - safe.left - safe.right - dp(32)).coerceAtLeast(dp(260))
+            if (land && useSideDock) {
+                val availH = (resources.displayMetrics.heightPixels - safe.top - safe.bottom - dp(24)).coerceAtLeast(dp(220))
+                hyperDock.setVertical(true)
+                lp.width = dp(62)
+                lp.height = min(availH, dp(328))
+                lp.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                lp.setMargins(safe.left + dp(10), safe.top + dp(6), 0, safe.bottom + dp(6))
+            } else if (land) {
+                hyperDock.setVertical(false)
+                // Symmetric horizontal margin so display cutouts never shift the centered dock off-center
+                val symSide = maxOf(safe.left, safe.right) + dp(16)
+                val availW = (resources.displayMetrics.widthPixels - symSide * 2).coerceAtLeast(dp(260))
                 lp.width = min(availW, dp(460))
                 lp.height = dp(56)
                 lp.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                lp.setMargins(safe.left + dp(16), 0, safe.right + dp(16), safe.bottom + dp(8))
+                lp.setMargins(0, 0, 0, safe.bottom + dp(8))
             } else {
+                hyperDock.setVertical(false)
                 lp.width = F
                 lp.height = dp(62)
                 lp.gravity = Gravity.BOTTOM
@@ -1869,6 +1885,22 @@ class MainActivity : Activity() {
                 }
             }
         }
+        label("横屏悬浮底栏", 13, sub, true, 10)
+        group(true, true, 6, 5) {
+            val curDock = user.optString("landscapeDock", "bottom")
+            listOf("bottom" to "▬ 底部居中", "side" to "▮ 侧边竖排").forEach { (k, t) ->
+                val on = curDock == k
+                label(t, 13, if (on) Color.WHITE else sub, true, flex = true, fill = if (on) accent else 0) {
+                    if (!on) {
+                        user.put("landscapeDock", k)
+                        saveNow()
+                        insets()
+                        toast("横屏底栏已切换为${t.substringAfter(" ")}", ToastKind.OK)
+                        refresh(fade = true)
+                    }
+                }
+            }
+        }
         group(card = true) {
             listOf("motion" to "动态场景与转场", "effects" to "渐进模糊与玻璃底栏", "haptic" to "触感反馈", "sound" to "游戏音效").forEach { (k, t) ->
                 if (k == "effects" && Build.VERSION.SDK_INT < 31) return@forEach
@@ -1934,7 +1966,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.0.1 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.0.2 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -2034,6 +2066,31 @@ class MainActivity : Activity() {
         )
     }
 
+    private fun Column.renderAllOptions(q: JSONObject, gapDp: Int = 6) {
+        val opts = q.optJSONArray("options") ?: return
+        if (opts.length() == 0) return
+        val rightKey = q.optString("answer").trim().uppercase()
+        for (i in 0 until opts.length()) {
+            val o = opts.optJSONObject(i) ?: continue
+            val k = o.optString("key")
+            val isRight = k.trim().uppercase() == rightKey
+            group(true, gap = if (i == 0) gapDp else 4, pad = 9) {
+                background = shape(if (isRight) palette.emeraldBg else tint, 12, if (isRight) palette.emerald else 0)
+                label(k, 12, if (isRight) Color.WHITE else sub, true).apply {
+                    background = shape(if (isRight) palette.emerald else palette.panelBorder, 8)
+                    setPadding(dp(7), dp(2), dp(7), dp(2))
+                    layoutParams = LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(8) }
+                }
+                label(o.optString("text"), 12, if (isRight) palette.emerald else ink, isRight, flex = true)
+                if (isRight) {
+                    label("✓ 正确", 11, palette.emerald, true).apply {
+                        layoutParams = LinearLayout.LayoutParams(W, W).apply { marginStart = dp(6) }
+                    }
+                }
+            }
+        }
+    }
+
     private fun formatQuestionAnswer(q: JSONObject): String {
         val type = q.optString("type")
         if (type == "tf") return if (q.optBoolean("answer")) "正确 (√)" else "错误 (×)"
@@ -2095,6 +2152,7 @@ class MainActivity : Activity() {
                                 label("重刷 ›", 12, blue, true)
                             }
                             label(q.optString("stem"), 14, ink, true, 6)
+                            renderAllOptions(q, gapDp = 6)
                             label("正确答案：$ansText", 12, palette.emerald, true, 6)
                             if (exp.isNotBlank()) {
                                 label(RichText.render("💡 本题解析：$exp", dark, resources.displayMetrics.density), 12, sub, gap = 4)
@@ -2137,6 +2195,7 @@ class MainActivity : Activity() {
                                 }) {
                                     background = shape(tint, 14)
                                     label("• ${wq.optString("stem")}  (错 ${wc} 次)", 12, ink, true)
+                                    renderAllOptions(wq, gapDp = 5)
                                     label("正确答案：$qAns", 11, palette.emerald, true, 4)
                                     if (qExp.isNotBlank()) {
                                         label(RichText.render("💡 $qExp", dark, resources.displayMetrics.density), 12, sub, gap = 3)
@@ -2742,6 +2801,16 @@ class MainActivity : Activity() {
                             label(if (rightNow) "✓ 漂亮命中！+5 XP" else "✗ 回答有误 · 已加入复习队列", 17, if (rightNow) palette.emerald else palette.rose, true)
                             if (lastReply.isNotBlank() && !rightNow) label("你的作答：$lastReply", 13, sub, gap = 4)
                             label("正确答案：${formatQuestionAnswer(q)}", 14, if (rightNow) palette.emerald else ink, true, 6)
+                            if (!rightNow) {
+                                val wrongReason = OptionAnalyzer.explainWrongChoice(q, lastReply)
+                                if (wrongReason.isNotBlank()) {
+                                    group(card = false, gap = 8, pad = 12) {
+                                        background = shape(palette.roseBg, 14)
+                                        label("⚠ 错选诊断 · 为什么你的答案不对", 12, palette.rose, true)
+                                        label(RichText.render(wrongReason, dark, resources.displayMetrics.density), 13, ink, gap = 4)
+                                    }
+                                }
+                            }
                             val exp = q.optString("explanation")
                             if (exp.isNotBlank()) {
                                 group(card = false, gap = 8, pad = 12) {
