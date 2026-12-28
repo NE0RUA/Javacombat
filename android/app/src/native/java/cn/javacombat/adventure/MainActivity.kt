@@ -2595,43 +2595,48 @@ class MainActivity : Activity() {
             fun renderSpells(q: JSONObject) {
                 spellBar.removeAllViews()
                 val type = q.optString("type")
-                val lensOk = !graded && ((type in listOf("mcq", "bug_hunt") && q.arr("options").length() >= 3) || (type in listOf("fill", "code_trace") && q.optString("answer").isNotBlank()))
+                val isMcq = type in listOf("mcq", "bug_hunt") && q.arr("options").length() >= 3
+                val lensOk = !graded && isMcq
                 val bookOk = !graded && type != "coding"
                 val rewindOk = graded && !rightNow
 
-                fun spellBtn(id: String, text: String, count: Int, applicable: Boolean, col: Int, onUse: () -> Unit): TextView {
+                fun spellBtn(id: String, text: String, count: Int, applicable: Boolean, col: Int, unavailableHint: String = "当前题型/状态不适用该道具（未扣次）", onUse: () -> Unit): TextView {
                     val used = spellUsedThisQ == id
                     return TextView(this@MainActivity).apply {
                         this.text = "$text ($count)"
                         textSize = 11.5f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
                         setTextColor(when { used -> palette.emerald; applicable && spellUsedThisQ.isEmpty() && count > 0 -> col; else -> sub })
-                        alpha = if (used || (applicable && spellUsedThisQ.isEmpty() && count > 0)) 1f else 0.55f
+                        alpha = if (used || (applicable && spellUsedThisQ.isEmpty() && count > 0)) 1f else 0.45f
                         setPadding(dp(8), dp(9), dp(8), dp(9))
                         background = shape(if (used) palette.emeraldBg else panel, 14, palette.panelBorder)
                         setOnClickListener {
                             when {
                                 spellUsedThisQ.isNotEmpty() -> { toast("每题限用 1 个道具", ToastKind.WARN); shakeError(motion, hapticOn) }
                                 count <= 0 -> { toast("本轮该道具次数已用完", ToastKind.WARN); shakeError(motion, hapticOn) }
-                                !applicable -> { toast("当前题型/状态不适用该道具（未扣次）", ToastKind.WARN); shakeError(motion, hapticOn) }
+                                !applicable -> { toast(unavailableHint, ToastKind.WARN); shakeError(motion, hapticOn) }
                                 else -> { SoundFx.play(Sfx.SPELL); onUse() }
                             }
                         }
                     }
                 }
 
-                spellBar.addView(spellBtn("lens", "👁 透镜", lensCharges, lensOk, palette.sky) {
-                    lensCharges--; spellUsedThisQ = "lens"
-                    if (type in listOf("mcq", "bug_hunt")) {
-                        val wrongOpt = q.arr("options").objects().firstOrNull { it.optString("key") != q.optString("answer") }
-                        if (wrongOpt != null) {
-                            eliminatedKey = wrongOpt.optString("key")
-                            toast("排错透镜已排除干扰项 $eliminatedKey", ToastKind.INFO)
-                        }
+                spellBar.addView(spellBtn(
+                    "lens",
+                    "👁 透镜",
+                    lensCharges,
+                    lensOk,
+                    palette.sky,
+                    unavailableHint = if (!isMcq) "排错透镜仅适用于选择题（未扣次）" else "当前状态不可使用透镜（未扣次）",
+                ) {
+                    val wrongOpt = q.arr("options").objects().firstOrNull { it.optString("key") != q.optString("answer") }
+                    if (wrongOpt != null) {
+                        lensCharges--; spellUsedThisQ = "lens"
+                        eliminatedKey = wrongOpt.optString("key")
+                        toast("排错透镜已排除干扰项 $eliminatedKey", ToastKind.INFO)
+                        renderTurn()
                     } else {
-                        val ans = q.optString("answer")
-                        toast("提示：首字符是「${ans.firstOrNull() ?: '?'}」，共 ${ans.length} 字", ToastKind.INFO)
+                        toast("排错透镜仅适用于选择题（未扣次）", ToastKind.WARN)
                     }
-                    renderTurn()
                 }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(5) })
 
                 spellBar.addView(spellBtn("book", "📖 圣典", bookCharges, bookOk, palette.amber) {

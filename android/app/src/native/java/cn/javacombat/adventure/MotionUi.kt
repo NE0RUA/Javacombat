@@ -182,6 +182,7 @@ internal class GlassSheetDialog private constructor(
     private var isDismissing = false
     private var scrollView: ScrollView? = null
     private var panelHeight = 0f
+    private var topSafeInset = 0
 
     // Swipe-down drag state
     private var dragStartY = 0f
@@ -190,17 +191,61 @@ internal class GlassSheetDialog private constructor(
 
     private fun dp(v: Int) = (v * density + 0.5f).toInt()
 
-    init {
-        setCancelable(true)
-        setCanceledOnTouchOutside(true)
+    private fun effectiveMaxHeight(): Int {
+        val screenH = root.height.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
+        val ratioCap = (screenH * (if (bottomSheet) 0.88f else 0.80f)).toInt()
+        val safeCap = (screenH - topSafeInset - dp(if (bottomSheet) 20 else 36)).coerceAtLeast(dp(240))
+        return min(ratioCap, safeCap)
+    }
+
+    private fun configureEdgeToEdgeWindow() {
         window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+            @Suppress("DEPRECATION")
+            clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
+            @Suppress("DEPRECATION")
             statusBarColor = Color.TRANSPARENT
+            @Suppress("DEPRECATION")
             navigationBarColor = Color.TRANSPARENT
-            if (Build.VERSION.SDK_INT >= 30) setDecorFitsSystemWindows(false)
+            if (Build.VERSION.SDK_INT >= 29) {
+                isStatusBarContrastEnforced = false
+                isNavigationBarContrastEnforced = false
+            }
+            if (Build.VERSION.SDK_INT >= 28) {
+                attributes = attributes.apply {
+                    layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) {
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                    } else {
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                setDecorFitsSystemWindows(false)
+                insetsController?.setSystemBarsAppearance(
+                    if (dark) 0 else (WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS),
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                decorView.systemUiVisibility = (
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        or (if (!dark && Build.VERSION.SDK_INT >= 23) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0)
+                        or (if (!dark && Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+                )
+            }
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
+    }
+
+    init {
+        setCancelable(true)
+        setCanceledOnTouchOutside(true)
+        configureEdgeToEdgeWindow()
 
         scrimView.setBackgroundColor(palette.scrim)
         scrimView.setOnClickListener { dismissAnimated() }
@@ -234,7 +279,6 @@ internal class GlassSheetDialog private constructor(
             panel.addView(handleWrap, LinearLayout.LayoutParams(-1, -2))
         }
 
-        val maxH = (activity.resources.displayMetrics.heightPixels * (if (bottomSheet) 0.86f else 0.80f)).toInt()
         val lp = if (bottomSheet) {
             FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
         } else {
@@ -245,6 +289,7 @@ internal class GlassSheetDialog private constructor(
 
         val sv = ScrollView(activity).apply {
             isVerticalScrollBarEnabled = false
+            clipToPadding = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         }
         sv.addView(contentHost, FrameLayout.LayoutParams(-1, -2))
@@ -255,25 +300,55 @@ internal class GlassSheetDialog private constructor(
         })
         panel.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val h = bottom - top
-            if (h > maxH) {
-                panel.layoutParams = (panel.layoutParams as FrameLayout.LayoutParams).apply { height = maxH }
+            val cap = effectiveMaxHeight()
+            if (h > cap) {
+                panel.post {
+                    val flp = panel.layoutParams as FrameLayout.LayoutParams
+                    if (flp.height != cap) {
+                        flp.height = cap
+                        panel.layoutParams = flp
+                    }
+                }
             }
             panelHeight = h.toFloat()
         }
 
         root.setOnApplyWindowInsetsListener { _, insets ->
-            val bottomInset = if (Build.VERSION.SDK_INT >= 30) {
-                max(
-                    insets.getInsets(WindowInsets.Type.systemBars()).bottom,
-                    insets.getInsets(WindowInsets.Type.ime()).bottom,
-                )
+            val sysTop: Int
+            val sysLeft: Int
+            val sysRight: Int
+            val bottomInset: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                val ime = insets.getInsets(WindowInsets.Type.ime())
+                sysTop = bars.top
+                sysLeft = bars.left
+                sysRight = bars.right
+                bottomInset = max(bars.bottom, ime.bottom)
             } else {
-                @Suppress("DEPRECATION") insets.systemWindowInsetBottom
+                @Suppress("DEPRECATION")
+                sysTop = insets.systemWindowInsetTop
+                @Suppress("DEPRECATION")
+                sysLeft = insets.systemWindowInsetLeft
+                @Suppress("DEPRECATION")
+                sysRight = insets.systemWindowInsetRight
+                @Suppress("DEPRECATION")
+                bottomInset = insets.systemWindowInsetBottom
             }
+            topSafeInset = sysTop
             if (bottomSheet) {
-                panel.setPadding(0, 0, 0, bottomInset + dp(10))
+                val flp = panel.layoutParams as FrameLayout.LayoutParams
+                val cap = effectiveMaxHeight()
+                if (flp.leftMargin != sysLeft || flp.rightMargin != sysRight || (flp.height > 0 && flp.height > cap)) {
+                    flp.leftMargin = sysLeft
+                    flp.rightMargin = sysRight
+                    if (flp.height > 0 && flp.height > cap) flp.height = cap
+                    panel.layoutParams = flp
+                }
+                panel.setPadding(0, 0, 0, 0)
+                scrollView?.setPadding(0, 0, 0, bottomInset + dp(12))
             } else {
-                root.setPadding(0, 0, 0, bottomInset / 2)
+                root.setPadding(sysLeft, sysTop, sysRight, bottomInset / 2)
             }
             insets
         }
@@ -325,6 +400,8 @@ internal class GlassSheetDialog private constructor(
 
     override fun show() {
         super.show()
+        configureEdgeToEdgeWindow()
+        root.requestApplyInsets()
         SoundFx.play(Sfx.MODAL_OPEN)
         if (!motion) return
         scrimView.alpha = 0f
