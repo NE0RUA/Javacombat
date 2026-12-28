@@ -37,7 +37,7 @@ data class HieSpring(
         val ONE_SHOT_EXPAND = HieSpring(duration = 0.44f, bounce = 0.06f)
 
         /** One-shot shared-element container collapse (page -> origin card). */
-        val ONE_SHOT_COLLAPSE = HieSpring(duration = 0.38f, bounce = 0.04f)
+        val ONE_SHOT_COLLAPSE = HieSpring(duration = 0.36f, bounce = 0.0f)
 
         /** Smooth critically-damped spring (sheets, modals, layout resizes). */
         val SMOOTH = HieSpring(duration = 0.42f, bounce = 0.0f)

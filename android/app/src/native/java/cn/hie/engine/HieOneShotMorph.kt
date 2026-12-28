@@ -44,12 +44,42 @@ class HieMorphOrigin(
             val sh = source.height
             if (sw < 16 || sh < 16 || host.width <= 0 || host.height <= 0) return null
 
-            val srcLoc = IntArray(2)
-            val hostLoc = IntArray(2)
-            source.getLocationInWindow(srcLoc)
-            host.getLocationInWindow(hostLoc)
-            val left = (srcLoc[0] - hostLoc[0]).toFloat()
-            val top = (srcLoc[1] - hostLoc[1]).toFloat()
+            // Walk untransformed layout offsets to `host` so transient press-spring scaleX/scaleY
+            // (e.g. 0.96f around pivotX=width/2) never shifts `left` rightward while width stays full `sw`.
+            var accX = 0f
+            var accY = 0f
+            var cur: View? = source
+            var reachedHost = false
+            while (cur != null && cur !== host) {
+                accX += cur.left.toFloat()
+                accY += cur.top.toFloat()
+                val parentView = cur.parent as? View
+                if (parentView != null) {
+                    accX -= parentView.scrollX.toFloat()
+                    accY -= parentView.scrollY.toFloat()
+                }
+                cur = parentView
+                if (cur === host) {
+                    reachedHost = true
+                    break
+                }
+            }
+            val left: Float
+            val top: Float
+            if (reachedHost) {
+                left = accX
+                top = accY
+            } else {
+                val srcLoc = IntArray(2)
+                val hostLoc = IntArray(2)
+                source.getLocationInWindow(srcLoc)
+                host.getLocationInWindow(hostLoc)
+                // Compensate for source's own scale around pivot if fallback is used
+                val dxScale = source.pivotX * (1f - source.scaleX)
+                val dyScale = source.pivotY * (1f - source.scaleY)
+                left = (srcLoc[0] - hostLoc[0]).toFloat() - dxScale - source.translationX
+                top = (srcLoc[1] - hostLoc[1]).toFloat() - dyScale - source.translationY
+            }
             val rect = RectF(left, top, left + sw, top + sh)
             if (rect.right <= 0f || rect.bottom <= 0f || rect.left >= host.width || rect.top >= host.height) {
                 return null
@@ -225,8 +255,8 @@ class HieOneShotMorphController(
             rect = origin.rect,
             cornerRadiusPx = origin.cornerRadiusPx,
             spring = HieSpring.ONE_SHOT_COLLAPSE,
-            vx = initVx * 0.45f,
-            vy = initVy * 0.45f,
+            vx = (initVx * 0.16f).coerceIn(-800f * density, 800f * density),
+            vy = (initVy * 0.25f).coerceIn(-800f * density, 800f * density),
             preserveVelocity = true,
         )
         progressSpring.retarget(1f, preserveVelocity = false, nextSpring = HieSpring.ONE_SHOT_COLLAPSE)

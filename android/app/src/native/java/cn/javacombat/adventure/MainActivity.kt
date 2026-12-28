@@ -225,7 +225,7 @@ class MainActivity : Activity() {
             setTextColor(c)
             if (bold) typeface = Typeface.DEFAULT_BOLD
             setLineSpacing(0f, 1.16f)
-            layoutParams = LinearLayout.LayoutParams(if (flex) 0 else if (fill != null) F else W, W, if (flex) 1f else 0f).apply {
+            layoutParams = LinearLayout.LayoutParams(if (flex) 0 else if (fill != null && orientation == LinearLayout.VERTICAL) F else W, W, if (flex) 1f else 0f).apply {
                 topMargin = dp(gap)
             }
             if (action != null) {
@@ -1934,7 +1934,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.0.0 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.0.1 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -1966,11 +1966,12 @@ class MainActivity : Activity() {
         val pending = bank.filter { due(progress.optJSONObject(it.getString("id"))) }
         val radar = FsrsEngine.computeRadar(bank, progress)
 
-        target.label("魔典与复习", if (compactTitle) 22 else 27, ink, true, if (compactTitle) 4 else 12)
-        target.group(card = true) {
+        val examCount = papers.count { it.optString("kind") == "exam" }
+        target.label("魔典与复习", if (compactTitle) 22 else 27, ink, true, if (compactTitle) 4 else 10)
+        target.group(card = true, gap = 8, pad = 14) {
             group(true, gap = 0) {
-                label("待复习 ${pending.size} 题  ·  备考度 ${radar.overallReadiness}%", if (compactTitle) 15 else 17, ink, true, flex = true)
-                label("一键清空", 12, palette.rose, true, fill = palette.roseBg) {
+                label("待复习 ${pending.size} 题  ·  备考度 ${radar.overallReadiness}%", if (compactTitle) 14 else 16, ink, true, flex = true)
+                label("清空", 12, palette.rose, true, fill = palette.roseBg) {
                     GlassSheetDialog.confirm(
                         activity = this@MainActivity,
                         title = "确认清空封印魔典？",
@@ -1989,20 +1990,59 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            button(if (pending.isEmpty()) "随机练习 20 题" else "⚔️ 开启错题突击战 (${pending.size} 题)", if (pending.isEmpty()) accent else palette.rose) {
-                quiz(pending.ifEmpty { bank.shuffled().take(20) }, unitId = 0)
+            group(true, gap = 10) {
+                label(
+                    if (pending.isEmpty()) "🎲 随机练 20 题" else "⚔️ 错题突击 (${pending.size} 题)",
+                    14,
+                    Color.WHITE,
+                    true,
+                    flex = true,
+                    fill = if (pending.isEmpty()) accent else palette.rose,
+                ) {
+                    quiz(pending.ifEmpty { bank.shuffled().take(20) }, unitId = 0)
+                }
+                label(
+                    "📝 ${examCount} 套模拟卷",
+                    13,
+                    Color.WHITE,
+                    true,
+                    fill = palette.amber,
+                ) {
+                    if (reviewSubTab != 2) {
+                        reviewSubTab = 2
+                        refresh()
+                    } else {
+                        toast("已在下方展开全部 $examCount 套模拟卷", ToastKind.INFO)
+                    }
+                }.apply {
+                    (layoutParams as? LinearLayout.LayoutParams)?.marginStart = dp(8)
+                }
             }
         }
+    }
 
-        // Clickable 9x7 Readiness Heatmap
+    private fun buildReviewHeatmap(target: Column) {
+        val progress = user.obj("progress")
+        val radar = FsrsEngine.computeRadar(bank, progress)
         target.addView(
             RadarHeatmapView.create(this@MainActivity, radar, dark, motion) { uid, tp ->
                 val slice = bank.filter { it.optInt("unitId") == uid && it.optString("type") == tp }.shuffled()
                 if (slice.isEmpty()) toast("该格子暂无题目", ToastKind.INFO)
                 else quiz(slice, unitId = uid)
             },
-            LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) },
+            LinearLayout.LayoutParams(F, W).apply { topMargin = dp(14) },
         )
+    }
+
+    private fun formatQuestionAnswer(q: JSONObject): String {
+        val type = q.optString("type")
+        if (type == "tf") return if (q.optBoolean("answer")) "正确 (√)" else "错误 (×)"
+        val raw = q.optString("answer")
+        if (type == "mcq" || type == "bug_hunt") {
+            val matched = q.arr("options").objects().firstOrNull { it.optString("key").equals(raw, ignoreCase = true) }
+            if (matched != null) return "${matched.optString("key")} · ${matched.optString("text")}"
+        }
+        return raw
     }
 
     private fun buildReviewRight(target: Column, topGapDp: Int) {
@@ -2010,7 +2050,7 @@ class MainActivity : Activity() {
         val progress = user.obj("progress")
         val pending = bank.filter { due(progress.optJSONObject(it.getString("id"))) }
 
-        val tabNames = listOf("错题队列", "错题考点", "收藏", "考前速查", "模考高塔", "专项")
+        val tabNames = listOf("错题队列", "错题考点", "模考高塔", "收藏", "考前速查", "专项")
         val tabScroll = HorizontalScrollView(ctx).apply { isHorizontalScrollBarEnabled = false }
         val tabRow = LinearLayout(ctx).apply { orientation = 0 }
         tabScroll.addView(tabRow)
@@ -2038,11 +2078,27 @@ class MainActivity : Activity() {
             subHost.removeAllViews()
             when (reviewSubTab) {
                 0 -> {
-                    if (pending.isEmpty()) subHost.label("🎉 暂无待复习错题，去挑战模考卷或圣殿吧！", 14, sub, gap = 14)
+                    if (pending.isEmpty()) subHost.label("🎉 暂无待复习错题，点上方「12 套模拟卷」或去圣殿挑战吧！", 14, sub, gap = 14)
                     else pending.take(40).forEach { q ->
                         val p = progress.optJSONObject(q.getString("id"))
-                        subHost.tile(q.optString("stem").take(42), "单元 ${q.optInt("unitId")} · 错 ${p?.optInt("wrong_count") ?: 0} 次") {
+                        val ansText = formatQuestionAnswer(q)
+                        val exp = q.optString("explanation")
+                        subHost.group(card = true, gap = 10, pad = 14, click = {
                             quiz(listOf(q), unitId = q.optInt("unitId"))
+                        }) {
+                            group(true, gap = 0) {
+                                label(FsrsEngine.TYPE_LABELS[q.optString("type")] ?: q.optString("type"), 11, palette.rose, true).apply {
+                                    background = shape(palette.roseBg, 99); setPadding(dp(8), dp(3), dp(8), dp(3))
+                                    layoutParams = LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(6) }
+                                }
+                                label("单元 ${q.optInt("unitId")} · 错 ${p?.optInt("wrong_count") ?: 0} 次", 12, sub, flex = true)
+                                label("重刷 ›", 12, blue, true)
+                            }
+                            label(q.optString("stem"), 14, ink, true, 6)
+                            label("正确答案：$ansText", 12, palette.emerald, true, 6)
+                            if (exp.isNotBlank()) {
+                                label(RichText.render("💡 本题解析：$exp", dark, resources.displayMetrics.density), 12, sub, gap = 4)
+                            }
                         }
                     }
                 }
@@ -2061,35 +2117,37 @@ class MainActivity : Activity() {
                                 label("刷本单元 ›", 12, blue, true) { quiz(byUnit[wkp.unitId].orEmpty().shuffled(), unitId = wkp.unitId) }
                             }
                             label(wkp.card.getString("title"), 16, ink, true, 6)
-                            wkp.card.arr("bullets").strings().take(3).forEach {
+                            val plain = wkp.card.optString("plainExplain")
+                            if (plain.isNotBlank()) {
+                                label("📖 $plain", 12, blue, gap = 4)
+                            }
+                            wkp.card.arr("bullets").strings().take(2).forEach {
                                 label(RichText.render("• $it", dark, resources.displayMetrics.density), 13, ink, gap = 4)
                             }
                             val trap = wkp.card.optString("trap")
                             if (trap.isNotBlank()) label(RichText.render("⚠ $trap", dark, resources.displayMetrics.density), 12, palette.rose, gap = 6)
-                            label("查看微课卡 ›", 12, blue, true, 6) { lessonById(wkp.kpId) }
+
+                            // Per-question specific explanations under this knowledge point
+                            label("涉及错题与逐题解析（${wkp.questions.size} 题）", 12, palette.amber, true, 10)
+                            wkp.questions.take(6).forEach { (wq, wc) ->
+                                val qAns = formatQuestionAnswer(wq)
+                                val qExp = wq.optString("explanation")
+                                group(card = false, gap = 6, pad = 10, click = {
+                                    quiz(listOf(wq), unitId = wq.optInt("unitId"))
+                                }) {
+                                    background = shape(tint, 14)
+                                    label("• ${wq.optString("stem")}  (错 ${wc} 次)", 12, ink, true)
+                                    label("正确答案：$qAns", 11, palette.emerald, true, 4)
+                                    if (qExp.isNotBlank()) {
+                                        label(RichText.render("💡 $qExp", dark, resources.displayMetrics.density), 12, sub, gap = 3)
+                                    }
+                                }
+                            }
+                            label("查看完整微课卡 ›", 12, blue, true, 8) { lessonById(wkp.kpId) }
                         }
                     }
                 }
                 2 -> {
-                    val favCards = user.arr("favoriteCards").strings().mapNotNull { cardById[it] }
-                    val favQs = user.arr("favorite").strings().mapNotNull { byId[it] }
-                    subHost.label("收藏的易混微课 (${favCards.size})", 15, palette.amber, true, 6)
-                    if (favCards.isEmpty()) subHost.label("在微课右上角点 ☆ 收藏即可汇总到这里。", 13, sub, gap = 4)
-                    else favCards.forEach { (u, c) ->
-                        subHost.tile(c.getString("title"), u.getString("title")) { lessonById(c.getString("id")) }
-                    }
-                    subHost.label("收藏的题目 (${favQs.size})", 15, blue, true, 14)
-                    if (favQs.isEmpty()) subHost.label("在刷题右上角点 ☆ 收藏即可汇总到这里。", 13, sub, gap = 4)
-                    else subHost.tile("刷全部收藏题目", "${favQs.size} 题") { quiz(favQs, unitId = 0) }
-                }
-                3 -> {
-                    FsrsEngine.EXAM_PITFALLS.forEachIndexed { idx, txt ->
-                        subHost.group(card = true, gap = 8, pad = 12) {
-                            label("${idx + 1}.  $txt", 13.5f.toInt(), ink)
-                        }
-                    }
-                }
-                4 -> {
                     val bestMap = mutableMapOf<String, Int>()
                     user.arr("exams").objects().forEach { e ->
                         val pid = e.optString("id")
@@ -2115,6 +2173,25 @@ class MainActivity : Activity() {
                         subHost.tile(p.optString("title"), desc) { startExamPaper(p) }
                     }
                 }
+                3 -> {
+                    val favCards = user.arr("favoriteCards").strings().mapNotNull { cardById[it] }
+                    val favQs = user.arr("favorite").strings().mapNotNull { byId[it] }
+                    subHost.label("收藏的易混微课 (${favCards.size})", 15, palette.amber, true, 6)
+                    if (favCards.isEmpty()) subHost.label("在微课右上角点 ☆ 收藏即可汇总到这里。", 13, sub, gap = 4)
+                    else favCards.forEach { (u, c) ->
+                        subHost.tile(c.getString("title"), u.getString("title")) { lessonById(c.getString("id")) }
+                    }
+                    subHost.label("收藏的题目 (${favQs.size})", 15, blue, true, 14)
+                    if (favQs.isEmpty()) subHost.label("在刷题右上角点 ☆ 收藏即可汇总到这里。", 13, sub, gap = 4)
+                    else subHost.tile("刷全部收藏题目", "${favQs.size} 题") { quiz(favQs, unitId = 0) }
+                }
+                4 -> {
+                    FsrsEngine.EXAM_PITFALLS.forEachIndexed { idx, txt ->
+                        subHost.group(card = true, gap = 8, pad = 12) {
+                            label("${idx + 1}.  $txt", 13.5f.toInt(), ink)
+                        }
+                    }
+                }
                 else -> {
                     subHost.tile("顺序刷全部题库", "${bank.size} 题") { quiz(bank, unitId = 0) }
                     subHost.tile("精简去重刷题（按变体去重）", "${uniqueBank.size} 题") { quiz(uniqueBank.shuffled(), unitId = 0) }
@@ -2129,11 +2206,13 @@ class MainActivity : Activity() {
 
     private fun Column.review() {
         buildReviewLeft(this, compactTitle = false)
-        buildReviewRight(this, topGapDp = 14)
+        buildReviewRight(this, topGapDp = 12)
+        buildReviewHeatmap(this)
     }
 
     private fun reviewSplit(left: Column, right: Column) {
         buildReviewLeft(left, compactTitle = true)
+        buildReviewHeatmap(left)
         buildReviewRight(right, topGapDp = 2)
     }
 
@@ -2205,7 +2284,7 @@ class MainActivity : Activity() {
                         val pObj = user.obj("progress")
                         pObj.put(qid, FsrsEngine.scheduleReview(pObj.optJSONObject(qid), ok))
                         if (ok) rightAuto++
-                        reportRows.add(Triple(idx + 1, ok, "你的作答: ${userAns.ifBlank { "未填" }}  |  正解: ${if (t == "tf") if (q.optBoolean("answer")) "正确" else "错误" else q.optString("answer")}"))
+                        reportRows.add(Triple(idx + 1, ok, "你的作答: ${userAns.ifBlank { "未填" }}  |  正解: ${formatQuestionAnswer(q)}\n💡 ${q.optString("explanation")}"))
                     }
                 }
                 reportRight = rightAuto
@@ -2660,11 +2739,39 @@ class MainActivity : Activity() {
                         }
                     } else {
                         qHost.group(card = true, gap = 10) {
-                            label(if (rightNow) "✓ 漂亮命中！+5 XP" else "✗ 已加入复习队列", 17, if (rightNow) palette.emerald else palette.rose, true)
-                            if (lastReply.isNotBlank()) label("你的答案：$lastReply", 13, sub, gap = 6)
-                            label("参考答案：$answer", 14, ink, true, 6)
+                            label(if (rightNow) "✓ 漂亮命中！+5 XP" else "✗ 回答有误 · 已加入复习队列", 17, if (rightNow) palette.emerald else palette.rose, true)
+                            if (lastReply.isNotBlank() && !rightNow) label("你的作答：$lastReply", 13, sub, gap = 4)
+                            label("正确答案：${formatQuestionAnswer(q)}", 14, if (rightNow) palette.emerald else ink, true, 6)
                             val exp = q.optString("explanation")
-                            if (exp.isNotBlank()) label(exp, 13, sub, gap = 6)
+                            if (exp.isNotBlank()) {
+                                group(card = false, gap = 8, pad = 12) {
+                                    background = shape(if (rightNow) palette.emeraldBg else palette.amberBg, 14)
+                                    label(if (rightNow) "💡 本题速记解析" else "💡 本题通俗解析", 12, if (rightNow) palette.emerald else palette.amber, true)
+                                    label(RichText.render(exp, dark, resources.displayMetrics.density), 13, ink, gap = 4)
+                                }
+                            }
+                            if (!rightNow) {
+                                val kpEntry = cardById[q.optString("kpId")]
+                                if (kpEntry != null) {
+                                    val (_, kpCard) = kpEntry
+                                    val kpId = kpCard.optString("id")
+                                    group(card = false, gap = 8, pad = 12) {
+                                        background = shape(tint, 14)
+                                        group(true, gap = 0) {
+                                            label("📌 关联考点：${kpCard.optString("title")}", 12, blue, true, flex = true)
+                                            if (kpId.isNotBlank()) {
+                                                label("微课 ›", 12, blue, true) { lessonById(kpId) }
+                                            }
+                                        }
+                                        val plain = kpCard.optString("plainExplain")
+                                        if (plain.isNotBlank()) label(plain, 12, sub, gap = 4)
+                                        val trap = kpCard.optString("trap")
+                                        if (trap.isNotBlank()) {
+                                            label(RichText.render("⚠ $trap", dark, resources.displayMetrics.density), 12, palette.rose, gap = 4)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         qHost.button(if (pos + 1 == qs.size) "结算战利品 🏆" else "下一回合 ›") {
                             pos++; graded = false; lastReply = ""; eliminatedKey = ""; spellUsedThisQ = ""; shieldBroken = false; pickedKws.clear()
