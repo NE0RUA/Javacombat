@@ -4,6 +4,14 @@ const path = require('node:path')
 const express = require('express')
 const cors = require('cors')
 const { openDb, awardXp } = require('./db')
+const { explainWrongChoice } = require('./optionAnalyzer')
+const APP_VERSION = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version || '1.2.1'
+  } catch {
+    return '1.2.1'
+  }
+})()
 const { scheduleReview, computeRadar } = require('./fsrs')
 const { judgeCode } = require('./judge/jdkRunner')
 
@@ -81,7 +89,7 @@ function createApp(dbPath) {
 
   // Health check for single-instance launcher
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, app: 'JavaCombat', version: '1.2.0' })
+    res.json({ ok: true, app: 'JavaCombat', version: APP_VERSION })
   })
 
   // Static mounts
@@ -383,9 +391,12 @@ function createApp(dbPath) {
       plainExplain: kpEntry.card.plainExplain || '',
       trap: kpEntry.card.trap || '',
     } : null
+    const wrongReason = correct ? '' : explainWrongChoice(q, answer)
     res.json({
       correct,
       expected: q.answer,
+      selectedAnswer: answer,
+      wrongReason,
       explanation: q.explanation,
       kpCard,
       keywords: q.keywords || [],

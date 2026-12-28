@@ -18,8 +18,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyDescription("JavaCombat 独立桌面游戏客户端（内置 WebView2 + Node.js 24 + JDK 27 判题环境）")]
 [assembly: AssemblyCompany("JavaCombat Studio")]
 [assembly: AssemblyProduct("JavaCombat")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 namespace JavaCombatDesktop
 {

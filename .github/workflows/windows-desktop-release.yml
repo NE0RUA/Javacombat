@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag (e.g. v1.2.0)'
+        description: 'Release tag (e.g. v1.2.1)'
         required: false
-        default: 'v1.2.0'
+        default: 'v1.2.1'
       publish_release:
         description: 'Publish GitHub Release'
         type: boolean
@@ -137,7 +137,10 @@ jobs:
 
           - 自动构建自 \`${GITHUB_SHA::7}\`（\`${GITHUB_REF_NAME}\`）
           - 角色与 Boss 头像已同步为 mobile 分支最新原创美术资源（6 位可选角色 + 统一 Boss 白龙 + 2D 战场敌人贴图）
-          - 刷题答错即刻展示「本题通俗生动解析 + 关联核心考点」，并在「封印魔典」错题本中同步展示每道错题的标准答案与专属解析
+          - 刷题答错新增「错选诊断」，明确指出当前所选错误选项为什么不对，并展示本题通俗解析 + 关联核心考点
+          - 「封印魔典」错题本选择题现完整列出全部选项并高亮标出正确答案
+          - 桌面软件与安装包图标统一为 mobile 版蓝底 `>_` + 金星矢量图标，并同步全工程版本号
+          - 移植 mobile 版 HIE 动效引擎核心交互（按压回弹弹簧、Soft-Glass 指针高光、导航液态滑块与一镜到底原点转场）
           - 文件：\`${EXE_NAME}\`（\`${SIZE_BYTES}\` bytes）
           - SHA-256：\`${SHA256}\`
           EOF

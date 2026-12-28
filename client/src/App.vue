@@ -3,6 +3,7 @@ import { ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useGameStore } from './stores/gameStore'
 import { setBgmMood, tryStartAudioOnBoot } from './utils/sfx'
+import { consumeHieOrigin, originToTransformOrigin } from './utils/hieMotion'
 import TopHud from './components/TopHud.vue'
 import BeginnerGuideWidget from './components/BeginnerGuideWidget.vue'
 import LaunchSplash from './components/LaunchSplash.vue'
@@ -13,6 +14,12 @@ const appReady = ref(false)
 const noSplash = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('nosplash')
 const showSplash = ref(!noSplash && !sessionStorage.getItem('jc_splash_done'))
 const revealed = ref(!showSplash.value)
+
+const pageOrigin = ref('50% 42%')
+
+watch(() => route.path, () => {
+  pageOrigin.value = originToTransformOrigin(consumeHieOrigin())
+})
 
 watch(() => route.name, (name) => {
   setBgmMood(['arena', 'battle', 'exams'].includes(String(name)) ? 'battle' : 'explore')
@@ -48,7 +55,7 @@ onMounted(async () => {
       <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 pt-4 pb-20">
         <RouterView v-slot="{ Component, route }">
           <Transition name="page" mode="out-in">
-            <component :is="Component" :key="route.path" />
+            <component :is="Component" :key="route.path" :style="{ transformOrigin: pageOrigin }" />
           </Transition>
         </RouterView>
       </main>

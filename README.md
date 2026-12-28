@@ -114,7 +114,7 @@ JavaCombat 是一个 **开箱即用、内置完整判题环境** 的 Windows 独
 
 ## 安装
 
-1. 前往 [Releases](https://github.com/NE0RUA/Javacombat/releases/latest) 下载单文件安装包 `JavaCombat-Setup-v1.1-Win64.exe`
+1. 前往 [Releases](https://github.com/NE0RUA/Javacombat/releases/latest) 下载单文件安装包 `JavaCombat-Setup-v1.2.1-Win64.exe`
 2. 双击运行安装向导（自动跟随 Windows 浅色 / 深色主题），选择安装目录后点击「下一步」
 3. 安装完成后通过桌面快捷方式启动即可使用；覆盖升级会自动保留 `user-data/progress.sqlite` 学习进度
 

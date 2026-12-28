@@ -407,3 +407,19 @@ npm test                     # 运行全部判题与 API 测试
 2. 为 `client/src/components/ArenaCanvas.vue` 增加更多英雄/怪物动画帧与攻击粒子轨迹。
 3. 在 `ExamTowerView.vue` 增加考场题号导航侧边栏与答卷草稿本地暂存。
 4. 通过 `build.rollupOptions.output.manualChunks` 拆分 Monaco 打包体积。
+
+### [2026-12-27] v1.2.0 — 同步 mobile 原创美术资源、逐题生动解析与 Windows Release 工作流
+- **角色与 Boss 美术同步**：从 `mobile` 分支提取 11 张 PNG（6 位可选角色头像 + 统一 Boss 白龙 + 3 个 2D 战场敌人 + 战场横幅）至 `assets/mobile-art/`，更新 `client/src/utils/avatars.ts`、`TopHud.vue`、`ArenaCanvas.vue`、`WorldMapView.vue` 与 `tools/package-release.js`。
+- **逐题解析升级**：为 `data/question-bank.json` 的 641 题补全简洁生动的通俗解析；答错后在 `RpgBattleView.vue` 即刻展示本题解析与关联考点，并在 `GrimoireView.vue` 同步展示。
+- **自动化发布**：新增 `.github/workflows/windows-desktop-release.yml`，推送 `main` 或打 `v*` 标签自动构建并发布 Windows Setup EXE。
+
+### [2026-12-28] v1.2.1 — 错选诊断、错题全选项高亮、版本统一、mobile 图标与 HIE 动效移植
+- **错选诊断** (`server/optionAnalyzer.js`, `server/index.js`, `RpgBattleView.vue`)：新增 `explainWrongChoice()` 规则诊断引擎，答错后在 `POST /api/progress/answer` 返回 `wrongReason`，在战斗反馈面板顶部以玫红警示框告知用户当前所选错误选项为什么不对（覆盖 `boolean` 加引号、`float` 缺 `f`、`byte/short` 溢出、`char` 双引号、`abstract class` 修饰符、类与对象混淆、`javac`/`java`、`==`/`equals`、`.length`/`.length()`/`.size()`、构造方法返回类型、`throw`/`throws`、`extends`/`implements`、重载/重写、IO 字节/字符流、挑错题行号与判断题正反对比等高频考点）。
+- **魔典选择题全选项展示** (`client/src/views/GrimoireView.vue`)：「待净化破绽列表」与「错题知识点 → 涉及的错题」两个视图中，凡含 `options` 的选择题与挑错题均以双列网格列出全部选项（A/B/C/D），并用翠绿边框 + `✓ 正确` 徽章高亮标准答案。
+- **全工程版本号同步 (`1.2.1`)**：同步更新 `package.json`、`client/package.json`、`server/index.js`（改为动态读取 `package.json`）、`tools/desktop/GameHost.cs`、`tools/desktop/app.manifest`、`tools/packager/Installer.cs`（含程序集版本、注册表 `DisplayName`/`DisplayVersion`、安装器界面标题）、`tools/package-release.js`（调试启动脚本动态输出 `v${PKG_VERSION}`，清理旧版 `v1.1`/`v1.2.0` 安装包）与 `.github/workflows/windows-desktop-release.yml`。
+- **桌面端图标统一为 mobile 版**：依据 `origin/mobile:android/app/src/main/res/drawable/launcher.xml` 以 10× 超采样矢量重绘为 `assets/mobile-art/app_icon.png`（512×512 圆角蓝底 `>_` + 金星）、`docs/icon.png` 与多分辨率 `tools/desktop/javacombat.ico`（16–256px），并同步 `TopHud.vue` 左上角品牌图标。
+- **移植 HIE 动效引擎核心交互** (`client/src/utils/hieMotion.ts`, `client/src/main.ts`, `client/src/style.css`, `client/src/App.vue`, `client/src/components/TopHud.vue`)：
+  - 按压弹性回弹（`.hie-is-pressed`, `scale(0.962)`，零重渲染事件委托）；
+  - Soft-Glass 指针跟随径向高光（`--hie-mx` / `--hie-my`）；
+  - `TopHud` Liquid-Glass 液态滑动导航胶囊（`.hie-nav-pill`，弹性弹簧平滑位移）；
+  - 一镜到底原点锚定转场（`captureHieOrigin` → `originToTransformOrigin`）与临界阻尼弹窗收起曲线（均兼容 `prefers-reduced-motion`）。

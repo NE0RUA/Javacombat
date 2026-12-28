@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { Map, BookOpen, Trophy, Swords, Volume2, VolumeX, Music, X, Code2, GraduationCap } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import { sfx, isBgmEnabled, setBgmEnabled } from '../utils/sfx'
-import { HERO_PROFILES, DEFAULT_AVATAR, heroAvatarUrl } from '../utils/avatars'
+import { HERO_PROFILES, heroAvatarUrl } from '../utils/avatars'
 
 const store = useGameStore()
 const route = useRoute()
@@ -12,6 +12,7 @@ const showAvatarPicker = ref(false)
 const bgmOn = ref(isBgmEnabled())
 
 const HEROES = HERO_PROFILES
+const APP_ICON_URL = '/mobile-art/app_icon.png'
 
 const xpPercent = computed(() => {
   const lvl = store.profile.level
@@ -51,6 +52,35 @@ const navItems = [
   { to: '/grimoire', label: '封印魔典', icon: BookOpen, match: ['grimoire'], badge: true },
   { to: '/exams', label: '模考高塔', icon: Trophy, match: ['exams'] },
 ]
+
+const navRef = ref<HTMLElement | null>(null)
+const pillStyle = ref<{ transform: string; width: string; opacity: number }>({
+  transform: 'translateX(0px)',
+  width: '0px',
+  opacity: 0,
+})
+
+function updateNavPill() {
+  const nav = navRef.value
+  if (!nav) return
+  const activeEl = nav.querySelector('[data-active="true"]') as HTMLElement | null
+  if (!activeEl) {
+    pillStyle.value = { transform: 'translateX(0px)', width: '0px', opacity: 0 }
+    return
+  }
+  pillStyle.value = {
+    transform: `translateX(${activeEl.offsetLeft}px)`,
+    width: `${activeEl.offsetWidth}px`,
+    opacity: 1,
+  }
+}
+
+watch([() => route.name, () => store.dueCount], () => nextTick(updateNavPill))
+onMounted(() => {
+  nextTick(updateNavPill)
+  window.addEventListener('resize', updateNavPill)
+})
+onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
 </script>
 
 <template>
@@ -59,8 +89,8 @@ const navItems = [
     <div class="max-w-[1440px] mx-auto px-4 h-[72px] flex items-center justify-between gap-3">
       <RouterLink to="/" class="flex items-center gap-2.5 shrink-0" @click="sfx.click()">
         <img
-          :src="heroAvatarUrl(DEFAULT_AVATAR)"
-          class="w-9 h-9 rounded-[11px] object-cover object-top bg-slate-900 border border-white/20 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.75)]"
+          :src="APP_ICON_URL"
+          class="w-9 h-9 rounded-[10px] object-cover shadow-[0_6px_18px_-6px_rgba(23,106,242,0.7)]"
           alt="JavaCombat"
         />
         <div class="hidden sm:block leading-tight">
@@ -69,7 +99,8 @@ const navItems = [
         </div>
       </RouterLink>
 
-      <nav class="flex items-center gap-0.5 overflow-x-auto p-1 rounded-full bg-white/[0.06] border border-white/[0.09] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.12),0_10px_28px_-14px_rgba(0,0,0,0.75)]">
+      <nav ref="navRef" class="relative flex items-center gap-0.5 overflow-x-auto p-1 rounded-full bg-white/[0.06] border border-white/[0.09] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.12),0_10px_28px_-14px_rgba(0,0,0,0.75)]">
+        <span class="hie-nav-pill" :style="{ transform: pillStyle.transform, width: pillStyle.width, opacity: pillStyle.opacity }" aria-hidden="true" />
         <RouterLink
           v-for="item in navItems"
           :key="item.to"
@@ -77,9 +108,10 @@ const navItems = [
           @click="sfx.click()"
           class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap"
           style="transition: background-color 0.24s var(--ease-ios), color 0.22s var(--ease-ios), border-color 0.24s var(--ease-ios), box-shadow 0.24s var(--ease-ios);"
+          :data-active="item.match.includes(String(route.name)) ? 'true' : 'false'"
           :class="item.match.includes(String(route.name))
-            ? 'bg-white/[0.14] text-white border border-white/[0.18] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.22),0_4px_12px_-4px_rgba(0,0,0,0.45)]'
-            : 'jc-muted hover:text-white hover:bg-white/[0.06] border border-transparent'"
+            ? 'text-white z-10'
+            : 'jc-muted hover:text-white z-10'"
         >
           <component :is="item.icon" class="w-4 h-4" />
           <span>{{ item.label }}</span>

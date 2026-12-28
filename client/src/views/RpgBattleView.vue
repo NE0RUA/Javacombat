@@ -636,6 +636,18 @@ watch(() => [route.params.unitId, filterType.value], loadQuestions)
             <span>{{ feedback.correct ? '漂亮命中！' : `回答有误，正确答案：${formatExpectedAnswer(feedback.expected, curQ)}` }}</span>
           </div>
 
+          <!-- Specific Wrong-Option Diagnosis -->
+          <div
+            v-if="!feedback.correct && feedback.wrongReason"
+            class="p-3 rounded-xl border border-rose-400/35 bg-rose-500/12 text-xs leading-relaxed flex items-start gap-2 text-rose-100 hie-diag-enter"
+          >
+            <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+            <div class="space-y-0.5">
+              <div class="font-extrabold text-rose-300">错选诊断 · 为什么你的答案不对</div>
+              <div v-html="renderRichText(feedback.wrongReason)" />
+            </div>
+          </div>
+
           <!-- Instant Question-Specific Vivid Explanation -->
           <div
             class="p-3 rounded-xl border text-xs leading-relaxed flex items-start gap-2"

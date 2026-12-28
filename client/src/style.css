@@ -483,3 +483,96 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.24); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+
+/* === HIE Motion Engine (HyperOS 4 Soft-Glass × iOS 26 Liquid Glass) === */
+:root {
+  --hie-ease-soft-glass: cubic-bezier(0.22, 1, 0.36, 1);
+  --hie-ease-hyper-exit: cubic-bezier(0.4, 0, 1, 1);
+  --hie-ease-spring-pill: cubic-bezier(0.24, 1.18, 0.36, 1);
+  --hie-recede-scale: 0.935;
+}
+
+/* Tactile press-spring feedback on buttons & interactive cards */
+.jc-card-interactive,
+.jc-btn-primary,
+.jc-btn-secondary,
+.miuix-pill {
+  transition:
+    transform 0.32s var(--hie-ease-soft-glass),
+    border-color 0.24s var(--ease-ios),
+    box-shadow 0.30s var(--ease-ios),
+    background-color 0.24s var(--ease-ios),
+    opacity 0.20s var(--ease-ios);
+  will-change: transform;
+}
+
+.hie-is-pressed {
+  transform: scale(0.962) !important;
+  transition-duration: 0.12s !important;
+  transition-timing-function: var(--ease-ios) !important;
+}
+
+/* Soft-Glass cursor-following radial specular sheen */
+.jc-card-interactive {
+  position: relative;
+  overflow: hidden;
+}
+.jc-card-interactive::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--hie-mx, 50%) var(--hie-my, 50%),
+    rgba(100, 210, 255, 0.13),
+    rgba(255, 255, 255, 0.04) 40%,
+    transparent 72%
+  );
+  transition: opacity 0.28s var(--hie-ease-soft-glass);
+}
+.jc-card-interactive:hover::after {
+  opacity: 1;
+}
+
+/* Liquid-Glass gliding dock pill behind TopHud navigation */
+.hie-nav-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 6px 16px -6px rgba(10, 132, 255, 0.42);
+  transition:
+    transform 0.38s var(--hie-ease-spring-pill),
+    width 0.34s var(--hie-ease-soft-glass),
+    opacity 0.22s var(--ease-ios);
+  will-change: transform, width;
+}
+
+/* HIE critically-damped one-shot modal exit (zero overshoot) */
+.modal-fade-leave-active .jc-modal-body {
+  transition: transform 0.26s var(--hie-ease-hyper-exit), opacity 0.20s var(--hie-ease-hyper-exit);
+}
+
+/* Wrong-option diagnostic card entrance */
+@keyframes hieDiagEnter {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.hie-diag-enter {
+  animation: hieDiagEnter 0.28s var(--hie-ease-soft-glass) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hie-is-pressed { transform: none !important; }
+  .jc-card-interactive::after { display: none; }
+  .hie-nav-pill { transition: none !important; }
+  .hie-diag-enter { animation: none !important; }
+}

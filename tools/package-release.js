@@ -4,7 +4,7 @@ const crypto = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 
 const STUDIO_DIR = path.resolve(__dirname, '..')
-const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(STUDIO_DIR, 'package.json'), 'utf8')).version || '1.2.0'
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(STUDIO_DIR, 'package.json'), 'utf8')).version || '1.2.1'
 const RELEASE_DIR = path.join(STUDIO_DIR, 'release')
 const STAGING_DIR = path.join(RELEASE_DIR, '_staging')
 const PAYLOAD_DIR = path.join(STAGING_DIR, 'payload')
@@ -93,9 +93,15 @@ function runPowerShell(script) {
 }
 
 function generateIcon(outIco) {
-  log('Generating multi-resolution javacombat.ico from char_whale.png ...')
-  const srcPng = fs.existsSync(path.join(STUDIO_DIR, 'assets', 'mobile-art', 'characters', 'char_whale.png'))
-    ? path.join(STUDIO_DIR, 'assets', 'mobile-art', 'characters', 'char_whale.png')
+  const prebuiltIco = path.join(STUDIO_DIR, 'tools', 'desktop', 'javacombat.ico')
+  if (fs.existsSync(prebuiltIco)) {
+    fs.copyFileSync(prebuiltIco, outIco)
+    log('Copied pre-rendered mobile launcher icon tools/desktop/javacombat.ico')
+    return
+  }
+  log('Generating multi-resolution javacombat.ico from mobile launcher icon (app_icon.png) ...')
+  const srcPng = fs.existsSync(path.join(STUDIO_DIR, 'assets', 'mobile-art', 'app_icon.png'))
+    ? path.join(STUDIO_DIR, 'assets', 'mobile-art', 'app_icon.png')
     : path.join(COCO_SRC_ROOT, 'pages/play/duck_anya.png')
   if (!fs.existsSync(srcPng)) throw new Error(`Missing source icon PNG: ${srcPng}`)
   const py = `
@@ -143,7 +149,7 @@ if %errorlevel%==0 (
 )
 
 echo ================================================================
-echo   JavaCombat v1.1 正在启动...
+echo   JavaCombat v${PKG_VERSION} 正在启动...
 echo   已内置 Node.js + JDK 27 精简判题环境，无需额外配置
 echo   浏览器将自动打开；学习期间请保持此窗口开启，关闭窗口即退出。
 echo ================================================================
@@ -393,8 +399,8 @@ function main() {
   log('Assembling single-file installer EXE ...')
   appendPayloadWithFooter(stubExe, payloadZip, setupExe)
 
-  // 9. Ensure legacy release artifacts are removed (single v1.1 EXE only)
-  for (const oldFile of ['JavaCombat-v1.0-Win64-绿色版.zip', 'JavaCombat-Setup-v1.0-Win64.exe']) {
+  // 9. Ensure legacy release artifacts are removed (single latest EXE only)
+  for (const oldFile of ['JavaCombat-v1.0-Win64-绿色版.zip', 'JavaCombat-Setup-v1.0-Win64.exe', 'JavaCombat-Setup-v1.1-Win64.exe', 'JavaCombat-Setup-v1.2.0-Win64.exe']) {
     const oldPath = path.join(RELEASE_DIR, oldFile)
     if (fs.existsSync(oldPath)) {
       fs.rmSync(oldPath, { force: true })

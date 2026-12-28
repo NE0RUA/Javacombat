@@ -294,3 +294,21 @@ sequenceDiagram
 - 具体 CSS 动画曲线、Canvas 像素/矢量精灵美术绘制（采用纯代码绘制的高辨识度矢量几何/像素英雄与特效，零外部大体积图片依赖）。
 - `node:sqlite` 具体表结构字段命名与 REST API 路由细目。
 - 25+ 条 `javac` 编译报错正则匹配词典的具体文案润色。
+
+---
+
+## 附录：v1.2.1 架构演进（开发手册补充）
+
+### A. 错选诊断与全选项复习闭环
+- **服务端诊断模块**：`server/optionAnalyzer.js` 导出 `explainWrongChoice(question, userAnswer)`，在 `POST /api/progress/answer` 判错时生成 `wrongReason` 字段随 JSON 返回，与题库 `explanation`（本题通俗解析）及 `kpCard`（关联核心考点）构成三层纠错反馈。
+- **封印魔典全选项高亮**：`GrimoireView.vue` 的 `due` 与 `wrongKps` 展开面板均完整渲染 `q.options`，以翠绿高亮 + `✓ 正确` 标记标准答案。
+
+### B. 桌面端 HIE 动效引擎（Web 移植层）
+- `client/src/utils/hieMotion.ts` 移植自 `mobile` 分支的 `cn.hie.engine`，提供：
+  - `installHieMotion()`：在 `main.ts` 全局注册轻量事件委托，驱动 `.jc-card-interactive` / `.jc-btn-*` 按压弹簧及鼠标跟随 Soft-Glass 高光；
+  - `captureHieOrigin()` / `consumeHieOrigin()` / `originToTransformOrigin()`：为 `App.vue` 的 `<Transition name="page">` 提供点击原点锚定；
+  - `TopHud.vue` `.hie-nav-pill`：随路由与错题徽章宽度自动测算的液态玻璃滑块。
+
+### C. 版本号与图标单一真源
+- **版本号真源**：`package.json` 的 `version` 字段；`server/index.js`、`tools/package-release.js` 动态读取；`client/package.json`、`GameHost.cs`、`app.manifest`、`Installer.cs` 与 GitHub Actions Workflow 同步维护为 `1.2.1`。
+- **统一图标**：`assets/mobile-art/app_icon.png`（源自 `mobile` 分支 `launcher.xml`）、`docs/icon.png` 与 `tools/desktop/javacombat.ico` 三端一致，`tools/package-release.js` 优先复用预渲染的多分辨率 ICO。
