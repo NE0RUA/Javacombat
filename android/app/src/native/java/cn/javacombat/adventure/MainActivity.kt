@@ -1978,7 +1978,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.0.3 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.0.4 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -2452,7 +2452,7 @@ class MainActivity : Activity() {
                     reportRows.forEach { (num, ok, info) ->
                         bodyHost.group(card = true, gap = 8, pad = 12) {
                             label("#$num  ${if (ok) "✓ 正确" else "✗ 有误"}", 14, if (ok) palette.emerald else palette.rose, true)
-                            label(info, 12, sub, gap = 4)
+                            label(RichText.render(info, dark, resources.displayMetrics.density), 12, sub, gap = 4)
                         }
                     }
                     bodyHost.button("返回模考高塔") { back() }
@@ -2797,7 +2797,7 @@ class MainActivity : Activity() {
                                     GlassSheetDialog.confirm(
                                         activity = this@MainActivity,
                                         title = "参考答案",
-                                        body = "$answer\n\n${q.optString("explanation")}",
+                                        body = "$answer\n\n${RichText.strip(q.optString("explanation"))}",
                                         confirmText = "已通过",
                                         cancelText = "需复习",
                                         dark = dark,

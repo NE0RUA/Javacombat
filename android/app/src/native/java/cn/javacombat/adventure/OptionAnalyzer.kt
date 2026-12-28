@@ -13,7 +13,7 @@ internal object OptionAnalyzer {
     private val FLOAT_NO_F_RE = Regex("""float\s+\w+\s*=\s*\d+\.\d+(?![fFdD])""")
     private val BYTE_LIT_RE = Regex("""byte\s+\w+\s*=\s*(-?\d+)""")
     private val SHORT_LIT_RE = Regex("""short\s+\w+\s*=\s*(-?\d+)""")
-    private val CHAR_DBL_RE = Regex("char\\s+\\w+\\s*=\\s*\"[^\"]*\"")
+    private val CHAR_DBL_RE = Regex("char\\s+\\w+\\s*=\\s*[\"“”][^\"“”]*[\"“”]")
     private val ABSTRACT_BODY_RE = Regex("""\{[^}]*system\.out|\{\s*\}""")
     private val VOID_CTOR_RE = Regex("""void\s+[A-Z]\w*\s*\(""")
     private val FINAL_ABS_RE = Regex("""(final|private|static).+abstract|abstract.+(final|private|static)""")
