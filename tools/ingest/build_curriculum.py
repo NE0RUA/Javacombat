@@ -1049,7 +1049,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 1 · Java 开发入门",
             "templeName": "第一殿 · 初火觉醒",
             "badgeColor": "#F59E0B",
-            "icon": "/coco-assets/pages/play/duck_anya.png",
+            "icon": "/mobile-art/characters/char_whale.png",
             "summary": "Java 起源/平台、JDK/JRE/JVM、javac 编译流程、环境变量、源文件结构与 main 入口",
             "isExtension": False,
             "cards": [
@@ -1127,7 +1127,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 2 · Java 编程基础",
             "templeName": "第二殿 · 秩序迷宫",
             "badgeColor": "#3B82F6",
-            "icon": "/coco-assets/pages/play/duck_okar.png",
+            "icon": "/mobile-art/characters/char_starcat.png",
             "summary": "标识符/关键字、8 大基本类型与转换、运算符陷阱、分支循环、一/二维数组、方法与 Scanner 全考点",
             "isExtension": False,
             "cards": [
@@ -1239,7 +1239,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 3 · 面向对象（上）",
             "templeName": "第三殿 · 万物塑形",
             "badgeColor": "#8B5CF6",
-            "icon": "/coco-assets/pages/play/duck_hattori.png",
+            "icon": "/mobile-art/characters/char_flute.png",
             "summary": "类与对象内存模型、访问控制符与封装、构造方法与重载、this 与 static、多类协作建模",
             "isExtension": False,
             "cards": [
@@ -1331,7 +1331,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 4 · 面向对象（下）",
             "templeName": "第四殿 · 血脉与契约",
             "badgeColor": "#EC4899",
-            "icon": "/coco-assets/pages/play/duck_ida.png",
+            "icon": "/mobile-art/characters/char_daisy.png",
             "summary": "继承/super、重写与重载、final/修饰符冲突、抽象类与接口、多态转型、内部类与线程、挑错读程避坑（248 题最高占比）",
             "isExtension": False,
             "cards": [
@@ -1456,7 +1456,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 5 · 异常处理",
             "templeName": "第五殿 · 结界守护",
             "badgeColor": "#EF4444",
-            "icon": "/coco-assets/pages/play/duck_nalfar.png",
+            "icon": "/mobile-art/enemies/enemy_slime.png",
             "summary": "Throwable 体系、Error vs Exception、try-catch-finally、throw vs throws、自定义异常",
             "isExtension": False,
             "cards": [
@@ -1531,7 +1531,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 6 · Java 常用 API",
             "templeName": "第六殿 · 秘典工坊",
             "badgeColor": "#14B8A6",
-            "icon": "/coco-assets/pages/play/duck_omarn.png",
+            "icon": "/mobile-art/characters/char_fan.png",
             "summary": "java.lang 自动导包、Unicode/包装类、String 常量池与 == vs equals、StringBuffer/Builder、Math/Random/日期 API",
             "isExtension": False,
             "cards": [
@@ -1609,7 +1609,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 8 · IO 输入输出流",
             "templeName": "第八殿 · 时空卷轴",
             "badgeColor": "#06B6D4",
-            "icon": "/coco-assets/pages/play/duck_pender.png",
+            "icon": "/mobile-art/enemies/enemy_knight.png",
             "summary": "流源/目的地、File 非流类、字节流/缓冲流、字符流/BufferedReader 与三大必考编码模板",
             "isExtension": False,
             "cards": [
@@ -1685,7 +1685,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 11 · 数据库编程（JDBC）",
             "templeName": "第十一殿 · 数据晶石",
             "badgeColor": "#6366F1",
-            "icon": "/coco-assets/pages/play/duck_ritic.png",
+            "icon": "/mobile-art/enemies/enemy_golem.png",
             "summary": "JDBC URL 与驱动、PreparedStatement/ResultSet 游标、事务四步、DBUtils ResultSetHandler 全家族",
             "isExtension": False,
             "cards": [
@@ -1760,7 +1760,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "单元 12 · 图形用户界面（Swing）",
             "templeName": "第十二殿 · 幻象神殿",
             "badgeColor": "#F97316",
-            "icon": "/coco-assets/pages/play/duck_senick.png",
+            "icon": "/mobile-art/characters/boss_dragon.png",
             "summary": "Swing/MVC、顶层/中间容器、三大布局与默认布局、常用组件、事件三要素与鼠标事件分工",
             "isExtension": False,
             "cards": [
@@ -1841,7 +1841,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "[拓展·非必考] 秘境 E1 · 集合与泛型",
             "templeName": "隐藏秘境 · 无尽次元袋",
             "badgeColor": "#10B981",
-            "icon": "/coco-assets/pages/play/duck_amara.png",
+            "icon": "/mobile-art/characters/char_zmaid.png",
             "summary": "突破数组定长限制：ArrayList<E>、HashSet<E>、HashMap<K,V> 与增强 for-each 实战",
             "isExtension": True,
             "cards": [
@@ -1883,7 +1883,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "[拓展·非必考] 秘境 E2 · 现代 Java 优雅写法",
             "templeName": "隐藏秘境 · 现代吟唱术",
             "badgeColor": "#22D3EE",
-            "icon": "/coco-assets/pages/play/duck_arryn.png",
+            "icon": "/mobile-art/characters/char_starcat.png",
             "summary": "try-with-resources、Lambda、record、Stream 与 Optional 现代工程写法",
             "isExtension": True,
             "cards": [
@@ -1925,7 +1925,7 @@ def build_curriculum(questions: List[Dict[str, Any]], labs: List[Dict[str, Any]]
             "title": "[拓展·非必考] 秘境 E3 · 报错栈破译与算法思维",
             "templeName": "隐藏秘境 · 真视之眼",
             "badgeColor": "#A855F7",
-            "icon": "/coco-assets/pages/play/duck_illia.png",
+            "icon": "/mobile-art/characters/boss_dragon.png",
             "summary": "5 秒读懂英文 Exception 报错栈、调试清单、二分查找与双指针直觉",
             "isExtension": True,
             "cards": [

@@ -537,6 +537,24 @@ body {
 }
 
 /* Liquid-Glass gliding dock pill behind TopHud navigation */
+.hie-nav-dock,
+.hie-nav-dock a,
+.jc-btn-primary,
+.jc-btn-secondary,
+.miuix-pill {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.hie-nav-dock {
+  touch-action: none;
+  cursor: grab;
+}
+.hie-nav-dock:active {
+  cursor: grabbing;
+}
+
 .hie-nav-pill {
   position: absolute;
   top: 4px;
@@ -552,8 +570,21 @@ body {
   transition:
     transform 0.38s var(--hie-ease-spring-pill),
     width 0.34s var(--hie-ease-soft-glass),
-    opacity 0.22s var(--ease-ios);
+    opacity 0.22s var(--ease-ios),
+    box-shadow 0.22s var(--ease-ios);
   will-change: transform, width;
+}
+
+.hie-nav-pill--pressed {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(100, 210, 255, 0.14));
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 8px 22px -6px rgba(10, 132, 255, 0.58);
+}
+
+.hie-nav-pill--dragging {
+  transition: width 0.16s var(--hie-ease-soft-glass), box-shadow 0.16s var(--ease-ios);
 }
 
 /* HIE critically-damped one-shot modal exit (zero overshoot) */

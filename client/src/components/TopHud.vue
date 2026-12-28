@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { Map, BookOpen, Trophy, Swords, Volume2, VolumeX, Music, X, Code2, GraduationCap } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import { sfx, isBgmEnabled, setBgmEnabled } from '../utils/sfx'
@@ -8,6 +8,7 @@ import { HERO_PROFILES, heroAvatarUrl } from '../utils/avatars'
 
 const store = useGameStore()
 const route = useRoute()
+const router = useRouter()
 const showAvatarPicker = ref(false)
 const bgmOn = ref(isBgmEnabled())
 
@@ -54,11 +55,31 @@ const navItems = [
 ]
 
 const navRef = ref<HTMLElement | null>(null)
+const pillDragging = ref(false)
+const pillPressed = ref(false)
+const hoveredDragIdx = ref(-1)
 const pillStyle = ref<{ transform: string; width: string; opacity: number }>({
   transform: 'translateX(0px)',
   width: '0px',
   opacity: 0,
 })
+
+let dragPointerId = -1
+let dragStartX = 0
+let dragMoved = false
+let suppressNextClick = false
+let dragSlots: { left: number; width: number; center: number }[] = []
+
+function measureNavSlots() {
+  const nav = navRef.value
+  if (!nav) return []
+  const links = Array.from(nav.querySelectorAll('a[data-nav-idx]')) as HTMLElement[]
+  return links.map(el => ({
+    left: el.offsetLeft,
+    width: el.offsetWidth,
+    center: el.offsetLeft + el.offsetWidth / 2,
+  }))
+}
 
 function updateNavPill() {
   const nav = navRef.value
@@ -73,6 +94,101 @@ function updateNavPill() {
     width: `${activeEl.offsetWidth}px`,
     opacity: 1,
   }
+}
+
+function slotIndexAtLocalX(localX: number): number {
+  if (!dragSlots.length) return 0
+  let best = 0
+  let bestDist = Infinity
+  for (let i = 0; i < dragSlots.length; i++) {
+    const d = Math.abs(localX - dragSlots[i].center)
+    if (d < bestDist) {
+      bestDist = d
+      best = i
+    }
+  }
+  return best
+}
+
+function onNavPointerDown(ev: PointerEvent) {
+  if (ev.button !== 0 || !navRef.value) return
+  ev.preventDefault()
+  dragSlots = measureNavSlots()
+  if (!dragSlots.length) return
+  dragPointerId = ev.pointerId
+  dragStartX = ev.clientX
+  dragMoved = false
+  pillPressed.value = true
+  try { navRef.value.setPointerCapture(ev.pointerId) } catch { /* ignore */ }
+  const rect = navRef.value.getBoundingClientRect()
+  const localX = ev.clientX - rect.left + navRef.value.scrollLeft
+  const idx = slotIndexAtLocalX(localX)
+  hoveredDragIdx.value = idx
+}
+
+function onNavPointerMove(ev: PointerEvent) {
+  if (dragPointerId !== ev.pointerId || !navRef.value || !dragSlots.length) return
+  if (!dragMoved && Math.abs(ev.clientX - dragStartX) > 4) {
+    dragMoved = true
+    pillDragging.value = true
+  }
+  if (!dragMoved) return
+  const rect = navRef.value.getBoundingClientRect()
+  const rawX = ev.clientX - rect.left + navRef.value.scrollLeft
+  const first = dragSlots[0]
+  const last = dragSlots[dragSlots.length - 1]
+  // Rubber-band edge resistance beyond outermost slots
+  let cx = rawX
+  if (rawX < first.center) cx = first.center - (first.center - rawX) * 0.22
+  else if (rawX > last.center) cx = last.center + (rawX - last.center) * 0.22
+
+  const idx = slotIndexAtLocalX(rawX)
+  if (idx !== hoveredDragIdx.value) {
+    hoveredDragIdx.value = idx
+    sfx.tick()
+  }
+  const slotW = dragSlots[idx].width
+  pillStyle.value = {
+    transform: `translateX(${(cx - slotW / 2).toFixed(1)}px)`,
+    width: `${slotW}px`,
+    opacity: 1,
+  }
+}
+
+function finishNavDrag(ev: PointerEvent, commit: boolean) {
+  if (dragPointerId !== ev.pointerId) return
+  const wasDragging = dragMoved
+  const targetIdx = hoveredDragIdx.value
+  dragPointerId = -1
+  dragMoved = false
+  pillDragging.value = false
+  pillPressed.value = false
+  hoveredDragIdx.value = -1
+  try { navRef.value?.releasePointerCapture(ev.pointerId) } catch { /* ignore */ }
+
+  if (wasDragging) {
+    suppressNextClick = true
+    window.setTimeout(() => { suppressNextClick = false }, 80)
+    if (commit && targetIdx >= 0 && targetIdx < navItems.length) {
+      const target = navItems[targetIdx]
+      sfx.click()
+      if (route.path !== target.to) {
+        router.push(target.to)
+      } else {
+        updateNavPill()
+      }
+      return
+    }
+  }
+  nextTick(updateNavPill)
+}
+
+function onNavLinkClick(ev: MouseEvent) {
+  if (suppressNextClick) {
+    ev.preventDefault()
+    return
+  }
+  sfx.click()
 }
 
 watch([() => route.name, () => store.dueCount], () => nextTick(updateNavPill))
@@ -99,17 +215,33 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
         </div>
       </RouterLink>
 
-      <nav ref="navRef" class="relative flex items-center gap-0.5 overflow-x-auto p-1 rounded-full bg-white/[0.06] border border-white/[0.09] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.12),0_10px_28px_-14px_rgba(0,0,0,0.75)]">
-        <span class="hie-nav-pill" :style="{ transform: pillStyle.transform, width: pillStyle.width, opacity: pillStyle.opacity }" aria-hidden="true" />
+      <nav
+        ref="navRef"
+        class="hie-nav-dock relative flex items-center gap-0.5 overflow-x-auto p-1 rounded-full bg-white/[0.06] border border-white/[0.09] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.12),0_10px_28px_-14px_rgba(0,0,0,0.75)] select-none"
+        @pointerdown="onNavPointerDown"
+        @pointermove="onNavPointerMove"
+        @pointerup="finishNavDrag($event, true)"
+        @pointercancel="finishNavDrag($event, false)"
+        @dragstart.prevent
+      >
+        <span
+          class="hie-nav-pill"
+          :class="{ 'hie-nav-pill--dragging': pillDragging, 'hie-nav-pill--pressed': pillPressed }"
+          :style="{ transform: pillStyle.transform, width: pillStyle.width, opacity: pillStyle.opacity }"
+          aria-hidden="true"
+        />
         <RouterLink
-          v-for="item in navItems"
+          v-for="(item, idx) in navItems"
           :key="item.to"
           :to="item.to"
-          @click="sfx.click()"
-          class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap"
+          :data-nav-idx="idx"
+          draggable="false"
+          @click="onNavLinkClick"
+          @dragstart.prevent
+          class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap select-none"
           style="transition: background-color 0.24s var(--ease-ios), color 0.22s var(--ease-ios), border-color 0.24s var(--ease-ios), box-shadow 0.24s var(--ease-ios);"
           :data-active="item.match.includes(String(route.name)) ? 'true' : 'false'"
-          :class="item.match.includes(String(route.name))
+          :class="(pillDragging ? hoveredDragIdx === idx : item.match.includes(String(route.name)))
             ? 'text-white z-10'
             : 'jc-muted hover:text-white z-10'"
         >

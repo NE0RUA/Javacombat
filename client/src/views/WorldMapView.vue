@@ -192,7 +192,7 @@ function openBriefing(u: CurriculumUnit) {
           class="jc-card p-5 border-dashed border-emerald-500/25 hover:border-emerald-400/55"
         >
           <div class="flex items-center gap-3 mb-2.5">
-            <img :src="e.icon" class="w-10 h-10 rounded-[14px] bg-slate-900 border border-emerald-400/45 object-cover" />
+            <img :src="e.icon" class="w-10 h-10 rounded-[14px] bg-slate-900 border border-emerald-400/45 object-cover object-top" />
             <div>
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">拓展·非必考</span>
               <h3 class="font-bold text-sm mt-0.5 text-white">{{ e.templeName }}</h3>
