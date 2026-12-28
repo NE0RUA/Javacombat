@@ -2,6 +2,7 @@ package cn.javacombat.adventure
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.text.Editable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
@@ -225,6 +226,14 @@ internal object RichText {
  * Uses strict token precedence (comments -> strings/chars -> annotations -> keywords -> types -> numbers -> method calls).
  */
 internal object JavaSyntax {
+    data class LintReport(
+        val level: Int, // 0=ok, 1=warn, 2=error
+        val message: String,
+        val line: Int?,
+        val hasFullwidth: Boolean = false,
+        val fixedCode: String? = null,
+    )
+
     private val KEYWORDS = setOf(
         "public", "private", "protected", "class", "interface", "abstract", "extends", "implements",
         "static", "final", "void", "int", "double", "float", "long", "short", "byte", "char", "boolean",
@@ -244,58 +253,328 @@ internal object JavaSyntax {
         "HeroAction",
     )
 
-    private val TOKEN_RE = Regex(
-        """(/\*[\s\S]*?\*/|//[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[A-Za-z_]\w*)|(\b\d+(?:\.\d+)?[fFdDlL]?\b)|(\b[A-Za-z_]\w*\b)""",
+    private val FULLWIDTH_MAP = mapOf(
+        '；' to ';',
+        '（' to '(',
+        '）' to ')',
+        '｛' to '{',
+        '｝' to '}',
+        '“' to '"',
+        '”' to '"',
+        '‘' to '\'',
+        '’' to '\'',
     )
 
-    fun highlight(code: String, dark: Boolean = true): SpannableStringBuilder {
-        val sb = SpannableStringBuilder(code)
+    private val TOKEN_RE = Regex(
+        """(/\*[\s\S]*?\*/|//[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[A-Za-z_]\w*)|(\b\d+(?:\.\d+)?[fFdDlL]?\b)|(\b[A-Za-z_]\w*\b)|([；（）｛｝“”‘’])|([{}()\[\];])""",
+    )
+
+    private val TODO_RE = Regex("""\bTODO\b""")
+    private val STMT_HEADER_PREFIX_RE = Regex(
+        """^(if|else|for|while|try|catch|finally|class|interface|public|private|protected|switch|case|default|record|abstract|do)\b""",
+    )
+
+    private fun isUserTypeName(word: String): Boolean {
+        if (word.length < 2 || !word[0].isUpperCase()) return false
+        return word.any { it.isLowerCase() || it.isDigit() }
+    }
+
+    private fun applySpans(
+        target: SpannableStringBuilder?,
+        editable: Editable?,
+        code: String,
+        dark: Boolean,
+        tracked: MutableList<Any>?,
+    ) {
+        fun addSpan(span: Any, start: Int, end: Int) {
+            if (start >= end || start < 0 || end > code.length) return
+            if (editable != null) {
+                editable.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            } else {
+                target?.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            tracked?.add(span)
+        }
+
         val colComment = if (dark) 0xFF64748B.toInt() else 0xFF6B7280.toInt()
+        val colTodo = if (dark) 0xFFF59E0B.toInt() else 0xFFD97706.toInt()
         val colString = if (dark) 0xFF6EE7B7.toInt() else 0xFF047857.toInt()
         val colKeyword = if (dark) 0xFFC084FC.toInt() else 0xFF7C3AED.toInt()
         val colType = if (dark) 0xFFFBBF24.toInt() else 0xFFB45309.toInt()
         val colNumber = if (dark) 0xFFFB923C.toInt() else 0xFFC2410C.toInt()
-        val colMethod = if (dark) 0xFF38BDF8.toInt() else 0xFF0369A1.toInt()
+        val colMethod = if (dark) 0xFF38BDF8.toInt() else 0xFF0284C7.toInt()
+        val colPunct = if (dark) 0xFF94A3B8.toInt() else 0xFF64748B.toInt()
+        val colErrFg = 0xFFFF453A.toInt()
+        val colErrBg = 0x38EF4444
 
         for (m in TOKEN_RE.findAll(code)) {
             val start = m.range.first
             val end = m.range.last + 1
             when {
                 m.groups[1] != null -> {
-                    sb.setSpan(ForegroundColorSpan(colComment), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    sb.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    addSpan(ForegroundColorSpan(colComment), start, end)
+                    addSpan(StyleSpan(Typeface.ITALIC), start, end)
+                    if (m.value.startsWith("//")) {
+                        for (tm in TODO_RE.findAll(m.value)) {
+                            val ts = start + tm.range.first
+                            val te = start + tm.range.last + 1
+                            addSpan(ForegroundColorSpan(colTodo), ts, te)
+                            addSpan(StyleSpan(Typeface.BOLD), ts, te)
+                        }
+                    }
                 }
                 m.groups[2] != null -> {
-                    sb.setSpan(ForegroundColorSpan(colString), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    addSpan(ForegroundColorSpan(colString), start, end)
                 }
                 m.groups[3] != null -> {
-                    sb.setSpan(ForegroundColorSpan(colType), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    addSpan(ForegroundColorSpan(colType), start, end)
                 }
                 m.groups[4] != null -> {
-                    sb.setSpan(ForegroundColorSpan(colNumber), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    addSpan(ForegroundColorSpan(colNumber), start, end)
                 }
                 m.groups[5] != null -> {
                     val word = m.value
                     when {
                         word in KEYWORDS -> {
-                            sb.setSpan(ForegroundColorSpan(colKeyword), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                            sb.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            addSpan(ForegroundColorSpan(colKeyword), start, end)
+                            addSpan(StyleSpan(Typeface.BOLD), start, end)
                         }
-                        word in TYPES -> {
-                            sb.setSpan(ForegroundColorSpan(colType), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        word in TYPES || isUserTypeName(word) -> {
+                            addSpan(ForegroundColorSpan(colType), start, end)
                         }
                         else -> {
                             var look = end
                             while (look < code.length && code[look] == ' ') look++
                             if (look < code.length && code[look] == '(') {
-                                sb.setSpan(ForegroundColorSpan(colMethod), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                                addSpan(ForegroundColorSpan(colMethod), start, end)
                             }
                         }
                     }
                 }
+                m.groups[6] != null -> {
+                    addSpan(ForegroundColorSpan(colErrFg), start, end)
+                    addSpan(BackgroundColorSpan(colErrBg), start, end)
+                    addSpan(StyleSpan(Typeface.BOLD), start, end)
+                }
+                m.groups[7] != null -> {
+                    addSpan(ForegroundColorSpan(colPunct), start, end)
+                }
             }
         }
+    }
+
+    fun highlight(code: String, dark: Boolean = true): SpannableStringBuilder {
+        val sb = SpannableStringBuilder(code)
+        applySpans(target = sb, editable = null, code = code, dark = dark, tracked = null)
         return sb
+    }
+
+    /**
+     * Applies compiler syntax & error spans directly onto an active Editable
+     * while removing only previously tracked spans (never touches IME composing spans).
+     */
+    fun applyToEditable(editable: Editable, dark: Boolean, trackedSpans: MutableList<Any>) {
+        if (trackedSpans.isNotEmpty()) {
+            for (sp in trackedSpans) {
+                editable.removeSpan(sp)
+            }
+            trackedSpans.clear()
+        }
+        applySpans(target = null, editable = editable, code = editable.toString(), dark = dark, tracked = trackedSpans)
+    }
+
+    /**
+     * Single-pass lightweight compiler pre-check detecting fullwidth symbols in code zones,
+     * unclosed strings, mismatched/unclosed brackets, and likely missing semicolons.
+     */
+    fun lint(code: String): LintReport {
+        if (code.isBlank()) return LintReport(0, "语法就绪", null)
+
+        var inStr = false
+        var inChr = false
+        var inLineComment = false
+        var inBlockComment = false
+        var escaped = false
+        var line = 1
+        var firstFwLine: Int? = null
+        var firstFwChar: Char? = null
+        var unclosedStrLine: Int? = null
+        val bracketStack = ArrayDeque<Pair<Char, Int>>()
+        var bracketErrorLine: Int? = null
+        val fixed = StringBuilder(code.length)
+
+        var i = 0
+        while (i < code.length) {
+            val ch = code[i]
+            val next = if (i + 1 < code.length) code[i + 1] else '\u0000'
+
+            if (inLineComment) {
+                fixed.append(ch)
+                if (ch == '\n') { line++; inLineComment = false }
+                i++; continue
+            }
+            if (inBlockComment) {
+                fixed.append(ch)
+                if (ch == '\n') line++
+                if (ch == '*' && next == '/') {
+                    fixed.append('/')
+                    inBlockComment = false
+                    i += 2; continue
+                }
+                i++; continue
+            }
+            if (inStr) {
+                fixed.append(ch)
+                if (escaped) {
+                    escaped = false
+                } else if (ch == '\\') {
+                    escaped = true
+                } else if (ch == '"') {
+                    inStr = false
+                } else if (ch == '\n') {
+                    if (unclosedStrLine == null) unclosedStrLine = line
+                    inStr = false
+                    line++
+                }
+                i++; continue
+            }
+            if (inChr) {
+                fixed.append(ch)
+                if (escaped) {
+                    escaped = false
+                } else if (ch == '\\') {
+                    escaped = true
+                } else if (ch == '\'') {
+                    inChr = false
+                } else if (ch == '\n') {
+                    inChr = false
+                    line++
+                }
+                i++; continue
+            }
+
+            if (ch == '/' && next == '/') {
+                inLineComment = true
+                fixed.append("//")
+                i += 2; continue
+            }
+            if (ch == '/' && next == '*') {
+                inBlockComment = true
+                fixed.append("/*")
+                i += 2; continue
+            }
+            if (ch == '"') {
+                inStr = true
+                fixed.append(ch)
+                i++; continue
+            }
+            if (ch == '\'') {
+                inChr = true
+                fixed.append(ch)
+                i++; continue
+            }
+            if (ch == '\n') {
+                line++
+                fixed.append(ch)
+                i++; continue
+            }
+
+            val mapped = FULLWIDTH_MAP[ch]
+            if (mapped != null) {
+                if (firstFwLine == null) {
+                    firstFwLine = line
+                    firstFwChar = ch
+                }
+                fixed.append(mapped)
+                i++; continue
+            }
+
+            when (ch) {
+                '{', '(', '[' -> bracketStack.addLast(ch to line)
+                '}', ')', ']' -> {
+                    val expectedOpen = when (ch) { '}' -> '{'; ')' -> '('; else -> '[' }
+                    if (bracketStack.isEmpty() || bracketStack.last().first != expectedOpen) {
+                        if (bracketErrorLine == null) bracketErrorLine = line
+                    } else {
+                        bracketStack.removeLast()
+                    }
+                }
+            }
+            fixed.append(ch)
+            i++
+        }
+
+        if (inStr && unclosedStrLine == null) unclosedStrLine = line
+        if (firstFwLine != null && firstFwChar != null) {
+            return LintReport(
+                level = 2,
+                message = "第 $firstFwLine 行有中文符号「$firstFwChar」· 点此修复",
+                line = firstFwLine,
+                hasFullwidth = true,
+                fixedCode = fixed.toString(),
+            )
+        }
+        if (unclosedStrLine != null) {
+            return LintReport(
+                level = 2,
+                message = "第 $unclosedStrLine 行双引号 \" 未闭合",
+                line = unclosedStrLine,
+            )
+        }
+        if (bracketErrorLine != null) {
+            return LintReport(
+                level = 2,
+                message = "第 $bracketErrorLine 行括号未闭合",
+                line = bracketErrorLine,
+            )
+        }
+        if (bracketStack.isNotEmpty()) {
+            val openLine = bracketStack.last().second
+            return LintReport(
+                level = 2,
+                message = "第 $openLine 行括号未闭合",
+                line = openLine,
+            )
+        }
+
+        // Lightweight missing-semicolon hint
+        val rawLines = code.lines()
+        var blockC = false
+        for (idx in rawLines.indices) {
+            var s = rawLines[idx]
+            if (blockC) {
+                val endIdx = s.indexOf("*/")
+                if (endIdx < 0) continue
+                s = s.substring(endIdx + 2)
+                blockC = false
+            }
+            val startBlock = s.indexOf("/*")
+            if (startBlock >= 0) {
+                val endBlock = s.indexOf("*/", startBlock + 2)
+                s = if (endBlock >= 0) s.removeRange(startBlock, endBlock + 2)
+                else {
+                    blockC = true
+                    s.substring(0, startBlock)
+                }
+            }
+            val lineC = s.indexOf("//")
+            if (lineC >= 0) s = s.substring(0, lineC)
+            val t = s.trim()
+            if (t.isEmpty() || t.startsWith("@")) continue
+            val lastOk = t.endsWith(";") || t.endsWith("{") || t.endsWith("}") || t.endsWith(":") ||
+                t.endsWith(",") || t.endsWith("(") || t.endsWith(")") || t.endsWith("+") ||
+                t.endsWith("-") || t.endsWith("*") || t.endsWith("/") || t.endsWith("&&") || t.endsWith("||")
+            if (lastOk || STMT_HEADER_PREFIX_RE.containsMatchIn(t)) continue
+            if (t.contains("=") || t.contains("(") || t.startsWith("return") || t.startsWith("break") || t.startsWith("continue")) {
+                return LintReport(
+                    level = 1,
+                    message = "第 ${idx + 1} 行可能缺少分号 ;",
+                    line = idx + 1,
+                )
+            }
+        }
+
+        return LintReport(0, "语法就绪", null)
     }
 }
 

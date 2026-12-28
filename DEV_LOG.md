@@ -526,3 +526,27 @@ npm test                     # 运行全部判题与 API 测试
    - `NativeCheck.java`：`191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
    - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='123' versionName='1.2.3'`、零 `INTERNET` / 危险权限。
    - 本地产物：`android/output/JavaCombat-Android-1.2.3-debug.apk`（`13,318,467` B / **12.70 MB**，SHA-256 `765faac3122ecc8ef45c6ec3c2b4fe0058f7aea39a0f68b68985ecbc27d8de0e`）。
+
+## 2026-12-28 Android 1.2.4（124）
+
+针对用户截图反馈，彻底重设计移动端代码编辑器与实训/战场编程工作台（`main` 分支保持 `f8e8f37` 未改动，保留 `cn.javacombat.adventure` 包名与 `interactive_progress` 存档兼容）：
+
+1. **实时编译器语法着色与静态预检（`ThemeTokens.kt`）**：
+   - 增强 `JavaSyntax`：补充大驼峰自定义类名识别（如 `Test01`、`HeroAction`）、注释内 `TODO` 琥珀高亮、代码标点弱化着色，以及代码区中文全角符号（`；（）｛｝“”‘’`）红底醒目报错高亮。
+   - 新增 `applyToEditable()`：仅增删自身跟踪的着色 Span，绝不干扰系统中文输入法组合态（IME composing spans）。
+   - 新增 `lint()` 单遍静态预检：实时检测中文全角符号（生成仅替换代码区的 `fixedCode`）、未闭合字符串、括号配对异常与可能遗漏的分号。
+2. **自适应现代 IDE 编辑器（新建 `JavaCodeEditorView.kt`）**：
+   - 替代原版裸黑 Vim 文本框：默认跟随 App 浅色/深色主题（浅色为明亮简洁卡片，深色为 One Dark 质感），顶栏内置 `☀/🌙` 独立切换。
+   - 顶栏集成文件名胶囊（`☕ Test01.java`）、实时编译状态胶囊（有中文符号时一键自动修复，否则点击跳至报错行）、20 步撤销 `↩` 与 4 格缩进 `⇥`。
+   - 左侧同步 `LineNumberGutter` 精确对齐行基线（当前行高亮、报错行红底 `!` 标记）；代码区采用 `HorizontalScrollView` 横向单行排布避免 `String[] args)` 断行，绘制当前行高亮带与 `main:MonacoJavaEditor.vue` 同款报错红线带；支持回车自动缩进与内嵌底部彩色快捷符号栏（括号/引号/println 自动将光标置入内部）。
+3. **多邻国 × `main` 编码工作台重设计（`MainActivity.kt`）**：
+   - 顶部升级为多邻国风格角色任务气泡卡（左侧当前英雄 `AvatarBadgeView`，右侧模式/XP/通关徽章、标题、任务说明与可折叠 `💡 查看提示` 胶囊）。
+   - 难度切换栏改为单行胶囊排版，解决窄屏 `Lv.1 积木拼\n装` 换行问题。
+   - `stdin` 输入改为可选折叠胶囊（有默认值或草稿时自动展开）；主操作按钮升级为多邻国 3D 立体按键（战场翠绿「运行并出招」、实训湛蓝「编译运行判题」）；底部收拢为紧凑双胶囊工具行（`参考源码` 语法高亮底部弹层 + 一键载入 / `重置模板` 确认）。
+   - 结果面板对齐 `main:ErrorDiagnosticPanel.vue`：成功卡片展示星级、有效行数与暗色 `stdout` 控制台及 3D「下一关」按钮；失败时联动编辑器高亮对应报错行，并在诊断卡中提供行号胶囊、中文说明、琥珀修复建议与可折叠原始输出。
+4. **验证结果**（当前环境无 ADB 真机，真机浅/深色渲染、IME 输入法着色流畅度与键盘弹起体验待用户实测）：
+   - `node android/native-assets.mjs && node --test android/tests/domain.test.mjs`：**8/8 PASS**。
+   - `./android/gradlew -p android assembleDebug --no-daemon`：**BUILD SUCCESSFUL**（`versionCode=124`, `versionName=1.2.4`）。
+   - `NativeCheck.java`：`191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
+   - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='124' versionName='1.2.4'`、`NO_PERMISSIONS_OK`。
+   - 本地产物：`android/output/JavaCombat-Android-1.2.4-debug.apk`（`13,348,963` B / **12.73 MB**，SHA-256 `c9ce326f562210b219a97ed086cce1084e4c9cdeb7d23423c69a71ddf2445a3c`）。

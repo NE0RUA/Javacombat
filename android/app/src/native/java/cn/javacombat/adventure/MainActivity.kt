@@ -1223,7 +1223,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.2.3", "开源许可与离线数据") {
+        tile("JavaCombat  1.2.4", "开源许可与离线数据") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -1986,6 +1986,22 @@ class MainActivity : Activity() {
 
     // ==================== UNIFIED EDITOR (ARENA + EMBEDDED FADED PARSONS + 3-TIER FORGE) ====================
 
+    private fun make3dButtonDrawable(topColor: Int, lipColor: Int, radiusDp: Int = 18): LayerDrawable {
+        val lip = dp(4)
+        val bottomShape = GradientDrawable().apply {
+            cornerRadius = dp(radiusDp).toFloat()
+            setColor(lipColor)
+        }
+        val topShape = GradientDrawable().apply {
+            cornerRadius = dp(radiusDp).toFloat()
+            setColor(topColor)
+        }
+        return LayerDrawable(arrayOf(bottomShape, topShape)).apply {
+            setLayerInset(0, 0, lip, 0, 0)
+            setLayerInset(1, 0, 0, 0, lip)
+        }
+    }
+
     private fun editor(item: JSONObject?, arena: Boolean, seed: String = "") {
         val id = item?.getString("id") ?: if (seed.isEmpty()) "free" else "example" + seed.hashCode()
         val mode = item?.optString("mode") ?: "console_oop"
@@ -1996,25 +2012,131 @@ class MainActivity : Activity() {
             seed.contains("class ") -> seed
             else -> "class Main {\n  public static void main(String[] args) {\n    ${seed.ifBlank { "System.out.println(\"Hello, Java!\");" }}\n  }\n}"
         }
+        val mainClassName = if (arena) "HeroAction" else item?.optString("mainClass", "Main")?.ifBlank { "Main" } ?: "Main"
         val whiteboard = if (!arena && item != null) {
-            "public class ${item.optString("mainClass", "Main")} {\n    public static void main(String[] args) {\n        // 考场白板模式 (1.5× XP)：请独立写出完整代码\n    }\n}\n"
+            "public class $mainClassName {\n    public static void main(String[] args) {\n        // 考场白板模式 (1.5× XP)：请独立写出完整代码\n    }\n}\n"
         } else starter
         val stdinDefault = mapOf("lab-2-3" to "1 5", "lab-5-2" to "admin admin", "lab-6-2" to "2 4 6 8 10")[id] ?: item?.optString("stdin").orEmpty()
         val puzzleObj = item?.optJSONObject("parsons")
+        val hintText = when {
+            item == null -> ""
+            arena -> item.arr("hints").strings().mapIndexed { i, h -> "${i + 1}. $h" }.joinToString("\n")
+            else -> item.arr("expectedContains").strings().takeIf { it.isNotEmpty() }?.joinToString("  |  ")?.let { "建议包含关键词：$it" }.orEmpty()
+        }
+        val isCompleted = item != null && user.obj(if (arena) "passed" else "practiced").optBoolean(id)
+        val baseXp = if (arena) item?.optInt("xp", 50) ?: 50 else 5
 
         push(if (arena) "arena" else "forge") {
             var tier = when {
                 arena && id == "arena-1-1" && !user.obj("passed").optBoolean(id) && puzzleObj != null -> 1
                 else -> 2 // 1=积木拼装, 2=真Java/骨架, 3=白板 (1.5x XP)
             }
-            label(item?.optString("title") ?: "自由编程", 22, ink, true)
-            label(if (arena) item!!.optString("goal") else item?.optString("prompt") ?: "离线运行 Java 教学子集。", 13, sub, gap = 6)
+            var hintsOpen = false
+
+            // 1. Duolingo-Style Hero Mission Briefing Card
+            val activeHero = Art.heroProfile(avatar)
+            val missionWrap = LinearLayout(context).apply {
+                orientation = 0
+                gravity = Gravity.TOP
+            }
+            val heroBadge = AvatarBadgeView(
+                context = context,
+                bmp = Art.getAvatar(context, avatar),
+                bgColor = if (dark) 0xFF16243D.toInt() else tint,
+                ringColor = (0xAA shl 24) or (activeHero.accent and 0x00FFFFFF),
+                ringWidthDp = 2.0f,
+                cornerRadiusDp = -1f,
+            )
+            missionWrap.addView(heroBadge, LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+                marginEnd = dp(10)
+                topMargin = dp(4)
+            })
+
+            val bubbleCard = LinearLayout(context).apply {
+                orientation = 1
+                background = shape(panel, 18, palette.panelBorder)
+                setPadding(dp(13), dp(11), dp(13), dp(11))
+            }
+            val eyebrow = LinearLayout(context).apply {
+                orientation = 0
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val modeLabel = when {
+                arena -> "⚔️ 2D 战场"
+                mode == "io_sandbox" -> "📁 虚拟IO"
+                mode == "jdbc_sandbox" -> "🗄 H2库"
+                mode == "swing_sandbox" -> "🖥 Swing"
+                else -> "☕ 离线控制台"
+            }
+            fun makeBadge(text: String, fg: Int, bg: Int) = TextView(context).apply {
+                this.text = text
+                textSize = 10f
+                typeface = Typeface.DEFAULT_BOLD
+                maxLines = 1
+                setTextColor(fg)
+                setPadding(dp(7), dp(3), dp(7), dp(3))
+                background = shape(bg, 99)
+            }
+            eyebrow.addView(makeBadge(modeLabel, palette.sky, palette.skyBg))
+            val xpBadge = makeBadge("+$baseXp XP", palette.amber, palette.amberBg)
+            eyebrow.addView(xpBadge, LinearLayout.LayoutParams(W, W).apply { marginStart = dp(5) })
+            if (isCompleted) {
+                eyebrow.addView(makeBadge("✓ 已通关", palette.emerald, palette.emeraldBg), LinearLayout.LayoutParams(W, W).apply { marginStart = dp(5) })
+            }
+            bubbleCard.addView(eyebrow)
+            bubbleCard.addView(TextView(context).apply {
+                text = item?.optString("title") ?: "自由编程"
+                textSize = 17.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(ink)
+                setPadding(0, dp(6), 0, 0)
+            })
+            bubbleCard.addView(TextView(context).apply {
+                text = if (arena) item!!.optString("goal") else item?.optString("prompt") ?: "离线运行 Java 教学子集。"
+                textSize = 12.8f
+                setTextColor(sub)
+                setLineSpacing(0f, 1.36f)
+                setPadding(0, dp(4), 0, 0)
+            })
+
+            val hintBox = TextView(context).apply {
+                visibility = View.GONE
+                text = hintText
+                textSize = 12f
+                setTextColor(palette.amber)
+                setLineSpacing(0f, 1.35f)
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+                background = shape(palette.amberBg, 13, (0x55 shl 24) or (palette.amber and 0x00FFFFFF))
+            }
+            if (hintText.isNotBlank()) {
+                val hintToggle = TextView(context).apply {
+                    text = "💡 查看提示"
+                    textSize = 11f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(palette.amber)
+                    setPadding(dp(9), dp(4), dp(9), dp(4))
+                    background = shape(palette.amberBg, 99, (0x44 shl 24) or (palette.amber and 0x00FFFFFF))
+                    attachPressSpring { motion }
+                    setOnClickListener {
+                        hintsOpen = !hintsOpen
+                        hintBox.visibility = if (hintsOpen) View.VISIBLE else View.GONE
+                        text = if (hintsOpen) "🙈 收起提示" else "💡 查看提示"
+                        SoundFx.play(Sfx.TICK)
+                    }
+                }
+                bubbleCard.addView(hintToggle, LinearLayout.LayoutParams(W, W).apply { topMargin = dp(8) })
+            }
+            missionWrap.addView(bubbleCard, LinearLayout.LayoutParams(0, W, 1f))
+            addView(missionWrap, LinearLayout.LayoutParams(F, W))
+            if (hintText.isNotBlank()) {
+                addView(hintBox, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+            }
 
             if (!arena) {
                 item?.optJSONArray("images")?.strings()?.forEach { img -> pic(img, 0) { zoom(img) } }
             }
 
-            // 60fps Arena Board + playback controls + live vars
+            // 2. 60fps Arena Board + playback controls + live vars
             val board = if (arena) Board(context, item!!, avatar, dark).also {
                 it.motionEnabled = motion; it.soundEnabled = soundOn; it.hapticEnabled = hapticOn
                 addView(it, LinearLayout.LayoutParams(F, dp(206)).apply { topMargin = dp(10) })
@@ -2081,114 +2203,205 @@ class MainActivity : Activity() {
                 }
             }
 
-            // Segmented Tier Switcher (right under the Board so Board + Diagnostics stay visible!)
+            // 3. Crisp Single-Line Segmented Tier Switcher
             val tierSeg = LinearLayout(context).apply {
                 orientation = 0
                 gravity = Gravity.CENTER_VERTICAL
-                background = shape(palette.panel, 16, palette.panelBorder)
+                background = shape(palette.panel, 99, palette.panelBorder)
                 setPadding(dp(4), dp(4), dp(4), dp(4))
             }
             val parsonsHost = LinearLayout(context).apply { orientation = 1 }
             val codeHost = LinearLayout(context).apply { orientation = 1 }
 
             if (puzzleObj != null || (!arena && item != null)) {
-                addView(tierSeg, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+                addView(tierSeg, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
             }
             addView(parsonsHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
-            addView(codeHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+            addView(codeHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
 
-            // Code editor area (inside codeHost)
-            val snippets = if (arena) listOf(
-                ";" to ";", "()" to "()", "{}" to "{}", "\"" to "\"",
-                "右移" to "hero.moveRight();\n", "捡宝石" to "hero.collectGem();\n",
-                "攻击" to "hero.attack(\"right\");\n", "for" to "for (int i = 0; i < 3; i++) {\n  \n}\n",
-            ) else listOf(
-                ";" to ";", "{" to "{", "}" to "}", "(" to "(", ")" to ")", "\"" to "\"", "=" to "=",
-                "println" to "System.out.println(\"\");", "for" to "for (int i = 0; i < 5; i++) {\n  \n}",
+            // 4. Adaptive Modern JavaCodeEditorView (replaces bare Vim box)
+            val codeEditor = JavaCodeEditorView(
+                context = this@MainActivity,
+                fileName = mainClassName,
+                initialCode = draft.optString("body", starter),
+                arena = arena,
+                initialDark = dark,
+                motion = motion,
+                haptic = hapticOn,
+                onToast = { m, k -> toast(m, k) },
             )
-            val code = EditText(this@MainActivity).apply {
-                setText(draft.optString("body", starter))
-                hint = "Java 代码"
-                setHintTextColor(0x889AB2D4.toInt())
-                setTextColor(palette.codeText)
-                textSize = 13.5f
-                minLines = 9
-                gravity = Gravity.TOP
-                typeface = Typeface.MONOSPACE
-                setPadding(dp(14), dp(12), dp(14), dp(12))
-                background = shape(palette.codeBg, 16, palette.panelBorder)
-                layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) }
-            }
-            val snipScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
-            val snipRow = LinearLayout(context).apply { orientation = 0 }
-            snippets.forEachIndexed { idx, (lbl, txt) ->
-                snipRow.addView(TextView(context).apply {
-                    text = lbl; textSize = 12f; typeface = Typeface.MONOSPACE; setTextColor(blue)
-                    setPadding(dp(11), dp(7), dp(11), dp(7)); background = shape(tint, 10)
-                    setOnClickListener {
-                        val len = code.text.length
-                        val s = code.selectionStart.coerceIn(0, len)
-                        val e = code.selectionEnd.coerceIn(0, len)
-                        code.text.replace(min(s, e), maxOf(s, e), txt)
-                        SoundFx.play(Sfx.TICK)
+            codeHost.addView(codeEditor, LinearLayout.LayoutParams(F, W))
+
+            // 5. Collapsible optional stdin input for non-Arena Forge labs
+            val initialStdin = draft.optString("stdin", stdinDefault)
+            var stdinEdit: EditText? = null
+            if (!arena) {
+                val stdinRow = LinearLayout(context).apply {
+                    orientation = 0
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = shape(palette.subtleCard, 14, palette.panelBorder)
+                    setPadding(dp(11), dp(4), dp(11), dp(4))
+                    visibility = if (initialStdin.isNotBlank()) View.VISIBLE else View.GONE
+                }
+                stdinRow.addView(TextView(context).apply {
+                    text = "📥 stdin"
+                    textSize = 11.5f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(palette.sky)
+                })
+                stdinEdit = EditText(this@MainActivity).apply {
+                    setText(initialStdin)
+                    hint = "空格分隔（可选）"
+                    setHintTextColor(sub)
+                    setTextColor(ink)
+                    textSize = 12.5f
+                    typeface = Typeface.MONOSPACE
+                    setSingleLine(true)
+                    background = null
+                    setPadding(dp(8), dp(8), dp(4), dp(8))
+                }
+                stdinRow.addView(stdinEdit, LinearLayout.LayoutParams(0, W, 1f))
+                if (initialStdin.isBlank()) {
+                    val stdinToggle = TextView(context).apply {
+                        text = "📥 添加标准输入 stdin（可选）"
+                        textSize = 11.5f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(sub)
+                        setPadding(dp(10), dp(6), dp(10), dp(6))
+                        background = shape(tint, 99)
+                        attachPressSpring { motion }
+                        setOnClickListener {
+                            visibility = View.GONE
+                            stdinRow.visibility = View.VISIBLE
+                            stdinEdit?.requestFocus()
+                            SoundFx.play(Sfx.TICK)
+                        }
                     }
-                }, LinearLayout.LayoutParams(W, W).apply { if (idx > 0) marginStart = dp(5) })
+                    codeHost.addView(stdinToggle, LinearLayout.LayoutParams(W, W).apply { topMargin = dp(8) })
+                }
+                codeHost.addView(stdinRow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
             }
-            snipScroll.addView(snipRow)
-            codeHost.addView(snipScroll, LinearLayout.LayoutParams(F, W))
-            codeHost.addView(code)
 
-            val data = if (arena) null else codeHost.input(draft.optString("stdin", stdinDefault), "标准输入 stdin（可选，空格分隔）")
-            flush = { draft.put("body", code.text.toString()).put("stdin", data?.text?.toString().orEmpty()); save() }
+            codeEditor.onCodeChanged = { src ->
+                draft.put("body", src).put("stdin", stdinEdit?.text?.toString().orEmpty())
+                save()
+            }
+            flush = {
+                draft.put("body", codeEditor.code).put("stdin", stdinEdit?.text?.toString().orEmpty())
+                save()
+            }
 
-            val run = codeHost.button("▶ 编译运行") {}
+            // 6. Duolingo-Style 3D-Lipped Primary Run Button
+            val runBtn = TextView(context).apply {
+                text = if (arena) "▶ 运行并出招" else "▶ 编译运行判题"
+                textSize = 15.5f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                minHeight = dp(50)
+                setTextColor(Color.WHITE)
+                background = if (arena) {
+                    make3dButtonDrawable(0xFF22C55E.toInt(), 0xFF15803D.toInt(), 18)
+                } else {
+                    make3dButtonDrawable(0xFF2563EB.toInt(), 0xFF1D4ED8.toInt(), 18)
+                }
+                setPadding(dp(16), dp(10), dp(16), dp(13))
+                attachPressSpring { motion }
+            }
+            codeHost.addView(runBtn, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
 
-            // Shared diagnostics + output panel (visible in BOTH Lv.1 and Lv.2!)
+            // 7. Shared Execution & Diagnostics Panel (visible in BOTH Lv.1 and Lv.2/Lv.3)
             val diagHost = LinearLayout(context).apply { orientation = 1 }
-            val outBox = label("支持离线教学 Java 子集（非完整 JDK）。", 13, sub, gap = 8).apply {
-                setTextIsSelectable(true)
-                setPadding(dp(12), dp(10), dp(12), dp(10))
-                background = shape(palette.subtleCard, 14, palette.panelBorder)
-                layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) }
+            val idleStrip = TextView(context).apply {
+                text = "⚡ 离线 Java 教学引擎就绪"
+                textSize = 12f
+                setTextColor(sub)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(13), dp(9), dp(13), dp(9))
+                background = shape(palette.subtleCard, 13, palette.panelBorder)
             }
-            addView(diagHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+            diagHost.addView(idleStrip, LinearLayout.LayoutParams(F, W))
+            addView(diagHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
 
             fun runJudge(src: String) {
-                runCatching {
-                    getSystemService(InputMethodManager::class.java)
-                        ?.hideSoftInputFromWindow(code.windowToken, 0)
-                }
-                val args = data?.text?.toString().orEmpty()
-                if (code.text.toString() != src) code.setText(src)
+                codeEditor.hideKeyboard()
+                val args = stdinEdit?.text?.toString().orEmpty()
+                if (codeEditor.code != src) codeEditor.setCode(src, recordUndo = false)
                 draft.put("body", src).put("stdin", args)
                 save()
-                run.isEnabled = false
-                outBox.text = "编译运行中…"
-                outBox.setTextColor(sub)
+                runBtn.isEnabled = false
+                runBtn.alpha = 0.65f
                 diagHost.removeAllViews()
+                diagHost.addView(TextView(context).apply {
+                    text = "⏳ 正在离线编译运行…"
+                    textSize = 12.5f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(palette.sky)
+                    setPadding(dp(13), dp(10), dp(13), dp(10))
+                    background = shape(palette.skyBg, 14, (0x44 shl 24) or (palette.sky and 0x00FFFFFF))
+                }, LinearLayout.LayoutParams(F, W))
+
                 Engine.executeAsync(applicationContext, src, if (arena) item else null, args) { r ->
                     runOnUiThread {
-                        if (isDestroyed || !outBox.isAttachedToWindow) return@runOnUiThread
+                        if (isDestroyed || !diagHost.isAttachedToWindow) return@runOnUiThread
                         try {
-                            run.isEnabled = true
+                            runBtn.isEnabled = true
+                            runBtn.alpha = 1f
                             val ok = r.optBoolean("passed")
                             val stdout = r.optString("stdout")
                             val errRaw = r.optString("error")
                             val frames = r.optJSONArray("frames") ?: JSONArray()
+                            diagHost.removeAllViews()
 
                             if (ok) {
+                                codeEditor.setErrorLine(null)
                                 val lineCount = src.lines().count { it.trim().isNotEmpty() && !it.trim().startsWith("//") }
                                 val opt = item?.optInt("optimalLines", 99) ?: 99
                                 val stars = when { lineCount <= opt -> 3; lineCount <= opt + 3 -> 2; else -> 1 }
-                                outBox.text = (if (arena) "🎉 通关成功！${"★".repeat(stars)} ($lineCount 行 / 最佳≤$opt 行)" else "✓ 执行通过") +
-                                    if (stdout.isNotBlank()) "\n$stdout" else ""
-                                outBox.setTextColor(palette.emerald)
+
+                                val passCard = LinearLayout(context).apply {
+                                    orientation = 1
+                                    setPadding(dp(14), dp(13), dp(14), dp(13))
+                                    background = shape(palette.emeraldBg, 18, (0x66 shl 24) or (palette.emerald and 0x00FFFFFF))
+                                }
+                                passCard.addView(TextView(context).apply {
+                                    text = if (arena) "🎉 通关成功！  ${"★".repeat(stars)}${"☆".repeat(3 - stars)}" else "✓ 编译运行通过！"
+                                    textSize = 15.5f
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setTextColor(palette.emerald)
+                                })
+                                if (arena) {
+                                    passCard.addView(TextView(context).apply {
+                                        text = "有效代码 $lineCount 行（三星目标 ≤ $opt 行）"
+                                        textSize = 11.5f
+                                        setTextColor(sub)
+                                        setPadding(0, dp(3), 0, 0)
+                                    })
+                                }
+                                if (stdout.isNotBlank()) {
+                                    passCard.addView(TextView(context).apply {
+                                        text = "控制台输出 (stdout)"
+                                        textSize = 10.5f
+                                        typeface = Typeface.DEFAULT_BOLD
+                                        setTextColor(sub)
+                                        setPadding(0, dp(9), 0, dp(4))
+                                    })
+                                    passCard.addView(TextView(context).apply {
+                                        text = stdout.trimEnd()
+                                        textSize = 12f
+                                        typeface = Typeface.MONOSPACE
+                                        setTextColor(0xFF6EE7B7.toInt())
+                                        setTextIsSelectable(true)
+                                        setPadding(dp(11), dp(8), dp(11), dp(8))
+                                        background = shape(0xFF0B101D.toInt(), 12)
+                                    })
+                                }
+                                diagHost.addView(passCard, LinearLayout.LayoutParams(F, W))
+
                                 if (item != null) {
                                     val log = user.obj(if (arena) "passed" else "practiced")
                                     if (!log.optBoolean(id)) {
                                         log.put(id, true)
                                         if (arena) user.obj("arenaStars").put(id, stars)
-                                        val baseXp = if (arena) item.optInt("xp", 50) else 5
                                         xp(if (tier == 3) (baseXp * 1.5).toInt() else baseXp)
                                     } else if (arena && stars > user.obj("arenaStars").optInt(id)) {
                                         user.obj("arenaStars").put(id, stars); save()
@@ -2198,19 +2411,105 @@ class MainActivity : Activity() {
                                     val idx = levels.indexOfFirst { it.optString("id") == id }
                                     val next = levels.getOrNull(idx + 1)
                                     if (next != null) {
-                                        diagHost.button("下一关：${next.optString("title", "下一关")} ›", palette.emerald) { back(); editor(next, true) }
+                                        val nextBtn = TextView(context).apply {
+                                            text = "下一关：${next.optString("title", "下一关")} ›"
+                                            textSize = 14.5f
+                                            typeface = Typeface.DEFAULT_BOLD
+                                            gravity = Gravity.CENTER
+                                            minHeight = dp(46)
+                                            setTextColor(Color.WHITE)
+                                            background = make3dButtonDrawable(0xFF22C55E.toInt(), 0xFF15803D.toInt(), 16)
+                                            setPadding(dp(14), dp(8), dp(14), dp(11))
+                                            attachPressSpring { motion }
+                                            setOnClickListener { back(); editor(next, true) }
+                                        }
+                                        diagHost.addView(nextBtn, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
                                     }
                                 }
                             } else {
                                 val d = ErrorTranslator.translate(errRaw, src)
-                                outBox.text = stdout.ifBlank { "运行未通过，请查看上方中文报错诊断。" }
-                                outBox.setTextColor(palette.rose)
-                                diagHost.group(card = true, gap = 0, pad = 12) {
-                                    label("❌ ${d.title}${d.line?.let { "（第 $it 行附近）" }.orEmpty()}", 14, palette.rose, true)
-                                    label(d.explanation, 13, ink, gap = 5)
-                                    label("💡 修复建议：${d.fixHint}", 12, palette.amber, true, 5)
-                                    if (d.raw.isNotBlank()) label("原始输出：${d.raw}", 11, sub, gap = 5).apply { typeface = Typeface.MONOSPACE }
+                                codeEditor.setErrorLine(d.line)
+
+                                // main:ErrorDiagnosticPanel.vue style diagnostic card
+                                val errCard = LinearLayout(context).apply {
+                                    orientation = 1
+                                    setPadding(dp(14), dp(13), dp(14), dp(13))
+                                    background = shape(palette.roseBg, 18, (0x70 shl 24) or (palette.rose and 0x00FFFFFF))
                                 }
+                                val headRow = LinearLayout(context).apply {
+                                    orientation = 0
+                                    gravity = Gravity.CENTER_VERTICAL
+                                }
+                                headRow.addView(TextView(context).apply {
+                                    text = "❌ ${d.title}"
+                                    textSize = 14f
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setTextColor(palette.rose)
+                                }, LinearLayout.LayoutParams(0, W, 1f))
+                                d.line?.let { ln ->
+                                    headRow.addView(TextView(context).apply {
+                                        text = "第 $ln 行"
+                                        textSize = 10.5f
+                                        typeface = Typeface.MONOSPACE
+                                        setTextColor(palette.rose)
+                                        setPadding(dp(7), dp(3), dp(7), dp(3))
+                                        background = shape((0x2C shl 24) or (palette.rose and 0x00FFFFFF), 99)
+                                    }, LinearLayout.LayoutParams(W, W).apply { marginStart = dp(6) })
+                                }
+                                errCard.addView(headRow)
+                                errCard.addView(TextView(context).apply {
+                                    text = d.explanation
+                                    textSize = 12.8f
+                                    setTextColor(ink)
+                                    setLineSpacing(0f, 1.35f)
+                                    setPadding(0, dp(6), 0, 0)
+                                })
+                                errCard.addView(TextView(context).apply {
+                                    text = "💡 修复建议：${d.fixHint}"
+                                    textSize = 12f
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setTextColor(palette.amber)
+                                    setLineSpacing(0f, 1.3f)
+                                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                                    background = shape(palette.amberBg, 12, (0x44 shl 24) or (palette.amber and 0x00FFFFFF))
+                                }, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+                                if (stdout.isNotBlank()) {
+                                    errCard.addView(TextView(context).apply {
+                                        text = "输出：$stdout"
+                                        textSize = 11.5f
+                                        typeface = Typeface.MONOSPACE
+                                        setTextColor(sub)
+                                        setPadding(0, dp(7), 0, 0)
+                                    })
+                                }
+                                if (d.raw.isNotBlank()) {
+                                    var rawShown = false
+                                    val rawView = TextView(context).apply {
+                                        visibility = View.GONE
+                                        text = d.raw
+                                        textSize = 11f
+                                        typeface = Typeface.MONOSPACE
+                                        setTextIsSelectable(true)
+                                        setTextColor(0xFFFCA5A5.toInt())
+                                        setPadding(dp(10), dp(8), dp(10), dp(8))
+                                        background = shape(0xFF0B101D.toInt(), 11)
+                                    }
+                                    val rawToggle = TextView(context).apply {
+                                        text = "查看原始输出 ▾"
+                                        textSize = 11f
+                                        typeface = Typeface.DEFAULT_BOLD
+                                        setTextColor(sub)
+                                        setPadding(0, dp(8), 0, 0)
+                                        setOnClickListener {
+                                            rawShown = !rawShown
+                                            rawView.visibility = if (rawShown) View.VISIBLE else View.GONE
+                                            text = if (rawShown) "收起原始输出 ▴" else "查看原始输出 ▾"
+                                        }
+                                    }
+                                    errCard.addView(rawToggle)
+                                    errCard.addView(rawView, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(5) })
+                                }
+                                diagHost.addView(errCard, LinearLayout.LayoutParams(F, W))
                                 diagHost.shakeError(motion, hapticOn)
                             }
                             runCatching { board?.play(frames, ok, motion) }
@@ -2220,48 +2519,59 @@ class MainActivity : Activity() {
                             }
                         } catch (t: Throwable) {
                             CrashLog.record(applicationContext, "runJudge.ui", t)
-                            run.isEnabled = true
-                            outBox.text = "运行结果展示异常：${t.javaClass.simpleName}（可在「我的」页查看错误日志）"
-                            outBox.setTextColor(palette.rose)
+                            runBtn.isEnabled = true
+                            runBtn.alpha = 1f
+                            diagHost.removeAllViews()
+                            diagHost.addView(TextView(context).apply {
+                                text = "运行结果展示异常：${t.javaClass.simpleName}（可在「我的」页查看错误日志）"
+                                textSize = 12.5f
+                                setTextColor(palette.rose)
+                                setPadding(dp(12), dp(10), dp(12), dp(10))
+                                background = shape(palette.roseBg, 14)
+                            })
                         }
                     }
                 }
             }
 
-            run.setOnClickListener {
+            runBtn.setOnClickListener {
                 SoundFx.play(Sfx.COMPILE_RUN)
-                runJudge(code.text.toString())
+                runJudge(codeEditor.code)
             }
 
             lateinit var syncTierUi: () -> Unit
             syncTierUi = {
+                xpBadge.text = if (tier == 3) "⚡ 1.5× XP" else "+$baseXp XP"
                 tierSeg.removeAllViews()
                 val options = buildList {
-                    if (puzzleObj != null) add(1 to "🧱 Lv.1 积木拼装")
-                    if (arena) add(2 to "</> Lv.2 真 Java")
+                    if (puzzleObj != null) add(1 to (if (arena) "🧱 积木拼装" else "🧱 积木"))
+                    if (arena) add(2 to "</> 真 Java")
                     else if (item != null) {
-                        add(2 to "Lv.2 骨架")
-                        add(3 to "Lv.3 白板 (1.5×)")
+                        add(2 to "</> 骨架")
+                        add(3 to "⚡ 白板 1.5×")
                     }
                 }
                 options.forEachIndexed { idx, (tVal, txt) ->
                     val on = tier == tVal
                     val tv = TextView(context).apply {
                         text = txt
-                        textSize = 12.5f
+                        textSize = 12f
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
                         typeface = Typeface.DEFAULT_BOLD
                         gravity = Gravity.CENTER
                         setTextColor(if (on) Color.WHITE else sub)
-                        setPadding(dp(10), dp(9), dp(10), dp(9))
+                        setPadding(dp(8), dp(9), dp(8), dp(9))
                         val bg = if (on) (if (tVal == 1) palette.amber else if (tVal == 3) palette.purple else accent) else 0
-                        background = shape(bg, 12)
+                        background = shape(bg, 99)
                         attachPressSpring { motion }
                         setOnClickListener {
                             if (tier != tVal) {
                                 tier = tVal
                                 SoundFx.play(Sfx.TICK)
-                                if (!arena && tVal == 2) code.setText(starter)
-                                if (!arena && tVal == 3) code.setText(whiteboard)
+                                codeEditor.setErrorLine(null)
+                                if (!arena && tVal == 2) codeEditor.setCode(starter, recordUndo = true)
+                                if (!arena && tVal == 3) codeEditor.setCode(whiteboard, recordUndo = true)
                                 syncTierUi()
                             }
                         }
@@ -2289,7 +2599,8 @@ class MainActivity : Activity() {
                         haptic = hapticOn,
                         onRun = { assembled -> runJudge(assembled) },
                         onSyncToCode = { assembled ->
-                            code.setText(assembled)
+                            codeEditor.setCode(assembled, recordUndo = true)
+                            codeEditor.setErrorLine(null)
                             draft.put("body", assembled)
                             save()
                             tier = 2
@@ -2331,28 +2642,96 @@ class MainActivity : Activity() {
                 }
             }
 
+            // 8. Compact 2-Pill Utility Row (Reference Code Sheet + Reset Template)
+            val utilRow = LinearLayout(context).apply { orientation = 0 }
             if (item != null) {
-                val hint = if (arena) item.arr("hints").strings().joinToString("\n") else item.arr("expectedContains").strings().joinToString("  |  ")
-                if (hint.isNotBlank()) label("💡 提示 / 校验词：$hint", 12, sub, gap = 10)
-                tile("查看参考代码") {
-                    push(curContextKey) {
-                        label("参考代码", 22, ink, true)
-                        group(card = true) {
-                            label(item.optString("solutionCode"), 13, palette.codeText).apply {
-                                typeface = Typeface.MONOSPACE; setTextIsSelectable(true)
-                                setPadding(dp(12), dp(10), dp(12), dp(10))
-                                background = shape(palette.codeBg, 14)
+                val refBtn = TextView(context).apply {
+                    text = "📖 参考源码"
+                    textSize = 13f
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                    minHeight = dp(44)
+                    setTextColor(blue)
+                    background = shape(tint, 14, palette.panelBorder)
+                    attachPressSpring { motion }
+                    setOnClickListener {
+                        val sol = item.optString("solutionCode").trimEnd('\n', '\r')
+                        GlassSheetDialog.showSheet(this@MainActivity, "参考源码", "$mainClassName.java · 点击底部一键载入", dark, motion) { host, d ->
+                            val lines = sol.lines()
+                            val ideBox = LinearLayout(this@MainActivity).apply {
+                                orientation = 0
+                                background = shape(0xFF0B101D.toInt(), 16, 0xFF26354E.toInt())
+                                setPadding(dp(10), dp(11), dp(12), dp(11))
                             }
+                            ideBox.addView(TextView(this@MainActivity).apply {
+                                text = lines.indices.joinToString("\n") { (it + 1).toString() }
+                                textSize = 11.5f
+                                typeface = Typeface.MONOSPACE
+                                gravity = Gravity.END
+                                setTextColor(0xFF475569.toInt())
+                                setLineSpacing(0f, 1.32f)
+                                setPadding(0, 0, dp(8), 0)
+                            })
+                            ideBox.addView(View(this@MainActivity).apply { setBackgroundColor(0x1EFFFFFF) }, LinearLayout.LayoutParams(dp(1), F).apply { marginEnd = dp(9) })
+                            ideBox.addView(TextView(this@MainActivity).apply {
+                                text = JavaSyntax.highlight(sol, dark = true)
+                                textSize = 12f
+                                typeface = Typeface.MONOSPACE
+                                setTextColor(0xFFE2E8F0.toInt())
+                                setLineSpacing(0f, 1.32f)
+                                setTextIsSelectable(true)
+                            })
+                            host.addView(HorizontalScrollView(this@MainActivity).apply {
+                                isHorizontalScrollBarEnabled = false
+                                addView(ideBox)
+                            }, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) })
+
+                            val loadBtn = TextView(this@MainActivity).apply {
+                                text = "一键载入到编辑器"
+                                textSize = 14f
+                                typeface = Typeface.DEFAULT_BOLD
+                                gravity = Gravity.CENTER
+                                minHeight = dp(46)
+                                setTextColor(Color.WHITE)
+                                background = make3dButtonDrawable(0xFF2563EB.toInt(), 0xFF1D4ED8.toInt(), 16)
+                                setPadding(dp(14), dp(8), dp(14), dp(11))
+                                attachPressSpring { motion }
+                                setOnClickListener {
+                                    codeEditor.setCode(sol, recordUndo = true)
+                                    codeEditor.setErrorLine(null)
+                                    tier = 2
+                                    syncTierUi()
+                                    SoundFx.play(Sfx.GEM, 0.7f)
+                                    toast("已载入参考源码", ToastKind.OK)
+                                    d.dismissAnimated()
+                                }
+                            }
+                            host.addView(loadBtn, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
                         }
                     }
                 }
+                utilRow.addView(refBtn, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(8) })
             }
-            label("重置代码", 14, palette.rose, true, 8) {
-                GlassSheetDialog.confirm(this@MainActivity, "重置代码", "恢复到初始模板代码？", "恢复", danger = true, dark = dark, motion = motion) {
-                    code.setText(starter)
-                    toast("已恢复初始模板", ToastKind.INFO)
+            val resetBtn = TextView(context).apply {
+                text = "↻ 重置模板"
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                minHeight = dp(44)
+                setTextColor(palette.rose)
+                background = shape(palette.roseBg, 14, (0x44 shl 24) or (palette.rose and 0x00FFFFFF))
+                attachPressSpring { motion }
+                setOnClickListener {
+                    GlassSheetDialog.confirm(this@MainActivity, "重置代码", "恢复到当前模式的初始模板代码？", "恢复", danger = true, dark = dark, motion = motion) {
+                        val targetTpl = if (!arena && tier == 3) whiteboard else starter
+                        codeEditor.setCode(targetTpl, recordUndo = true)
+                        codeEditor.setErrorLine(null)
+                        toast("已恢复初始模板", ToastKind.INFO)
+                    }
                 }
             }
+            utilRow.addView(resetBtn, LinearLayout.LayoutParams(0, W, 1f))
+            addView(utilRow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
         }
     }
 }
