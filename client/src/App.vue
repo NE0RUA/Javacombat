@@ -68,10 +68,10 @@ onMounted(async () => {
     <Transition name="toast-pop">
       <div
         v-if="store.toast"
-        class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full font-semibold text-sm shadow-2xl border backdrop-blur-xl"
+        class="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-full font-semibold text-sm border backdrop-blur-xl"
         :class="store.toast.kind === 'xp'
-          ? 'bg-amber-400/92 text-slate-950 border-amber-200/60'
-          : 'bg-zinc-900/85 text-white border-white/15'"
+          ? 'bg-amber-400/95 text-slate-950 border-amber-200/70 shadow-xl'
+          : 'jc-toast-pill'"
       >
         {{ store.toast.text }}
       </div>

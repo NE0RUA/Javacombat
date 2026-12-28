@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Map, BookOpen, Trophy, Swords, Volume2, VolumeX, Music, X, Code2, GraduationCap } from 'lucide-vue-next'
+import { Map, BookOpen, Trophy, Swords, Volume2, VolumeX, Music, X, Code2, GraduationCap, Sun, Moon } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import { sfx, isBgmEnabled, setBgmEnabled } from '../utils/sfx'
 import { HERO_PROFILES, heroAvatarUrl } from '../utils/avatars'
+import { Spring1D, HieSpring, HieCurves, applyLiquidGlassRefraction } from '../utils/hieMotion'
 
 const store = useGameStore()
 const route = useRoute()
@@ -14,6 +15,7 @@ const bgmOn = ref(isBgmEnabled())
 
 const HEROES = HERO_PROFILES
 const APP_ICON_URL = '/mobile-art/app_icon.png'
+const isLight = computed(() => store.profile.theme === 'light')
 
 const xpPercent = computed(() => {
   const lvl = store.profile.level
@@ -55,20 +57,70 @@ const navItems = [
 ]
 
 const navRef = ref<HTMLElement | null>(null)
+const pillRef = ref<HTMLElement | null>(null)
 const pillDragging = ref(false)
 const pillPressed = ref(false)
 const hoveredDragIdx = ref(-1)
 const pillStyle = ref<{ transform: string; width: string; opacity: number }>({
-  transform: 'translateX(0px)',
+  transform: 'translateX(0px) scale(1)',
   width: '0px',
   opacity: 0,
 })
 
+// HIE v1.3.0 Asymmetric Leading/Trailing Spring Jelly-Stretch Physics (0% CPU when idle)
+const SPRING_LEAD = new HieSpring(0.28, 0.14)
+const SPRING_TRAIL = new HieSpring(0.40, 0.10)
+const SPRING_DRAG = HieSpring.INTERACTIVE_TRACK
+const leftSpring = new Spring1D(0, SPRING_LEAD)
+const rightSpring = new Spring1D(0, SPRING_TRAIL)
+const scaleSpring = new Spring1D(1, HieSpring.LIQUID_LENS)
+
+let pillInitialized = false
+let springRaf = 0
+let lastSpringTs = 0
 let dragPointerId = -1
 let dragStartX = 0
 let dragMoved = false
 let suppressNextClick = false
 let dragSlots: { left: number; width: number; center: number }[] = []
+
+function syncPillStyle() {
+  const left = leftSpring.value
+  const width = Math.max(24, rightSpring.value - left)
+  const scale = scaleSpring.value
+  pillStyle.value = {
+    transform: `translate3d(${left.toFixed(1)}px, 0, 0) scale(${scale.toFixed(4)})`,
+    width: `${width.toFixed(1)}px`,
+    opacity: pillInitialized ? 1 : 0,
+  }
+}
+
+function stopSpringLoop() {
+  if (springRaf) {
+    cancelAnimationFrame(springRaf)
+    springRaf = 0
+  }
+  lastSpringTs = 0
+}
+
+function startSpringLoop() {
+  if (springRaf) return
+  lastSpringTs = performance.now()
+  const tick = (now: number) => {
+    const dt = Math.min(0.032, Math.max(0.001, (now - lastSpringTs) / 1000))
+    lastSpringTs = now
+    const a = leftSpring.step(dt, 0.25, 1.5)
+    const b = rightSpring.step(dt, 0.25, 1.5)
+    const c = scaleSpring.step(dt, 0.0015, 0.015)
+    syncPillStyle()
+    if (a || b || c || pillDragging.value) {
+      springRaf = requestAnimationFrame(tick)
+    } else {
+      springRaf = 0
+    }
+  }
+  springRaf = requestAnimationFrame(tick)
+}
 
 function measureNavSlots() {
   const nav = navRef.value
@@ -81,19 +133,34 @@ function measureNavSlots() {
   }))
 }
 
-function updateNavPill() {
+function updateNavPill(animate = true) {
   const nav = navRef.value
   if (!nav) return
   const activeEl = nav.querySelector('[data-active="true"]') as HTMLElement | null
   if (!activeEl) {
-    pillStyle.value = { transform: 'translateX(0px)', width: '0px', opacity: 0 }
+    pillInitialized = false
+    pillStyle.value = { transform: 'translate3d(0px, 0, 0) scale(1)', width: '0px', opacity: 0 }
     return
   }
-  pillStyle.value = {
-    transform: `translateX(${activeEl.offsetLeft}px)`,
-    width: `${activeEl.offsetWidth}px`,
-    opacity: 1,
+  const targetL = activeEl.offsetLeft
+  const targetR = targetL + activeEl.offsetWidth
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+  if (!pillInitialized || !animate || reduced) {
+    pillInitialized = true
+    leftSpring.snap(targetL)
+    rightSpring.snap(targetR)
+    scaleSpring.snap(1)
+    syncPillStyle()
+    return
   }
+
+  // Asymmetric leading/trailing stiffness produces liquid-glass jelly stretch
+  const movingRight = targetL >= leftSpring.value
+  leftSpring.retarget(targetL, true, movingRight ? SPRING_TRAIL : SPRING_LEAD)
+  rightSpring.retarget(targetR, true, movingRight ? SPRING_LEAD : SPRING_TRAIL)
+  scaleSpring.retarget(1, true, HieSpring.LIQUID_LENS)
+  startSpringLoop()
 }
 
 function slotIndexAtLocalX(localX: number): number {
@@ -119,10 +186,11 @@ function onNavPointerDown(ev: PointerEvent) {
   dragStartX = ev.clientX
   dragMoved = false
   pillPressed.value = true
+  scaleSpring.retarget(1.06, true, HieSpring.LIQUID_LENS)
+  startSpringLoop()
   const rect = navRef.value.getBoundingClientRect()
   const localX = ev.clientX - rect.left + navRef.value.scrollLeft
-  const idx = slotIndexAtLocalX(localX)
-  hoveredDragIdx.value = idx
+  hoveredDragIdx.value = slotIndexAtLocalX(localX)
 }
 
 function onNavPointerMove(ev: PointerEvent) {
@@ -137,10 +205,13 @@ function onNavPointerMove(ev: PointerEvent) {
   const rawX = ev.clientX - rect.left + navRef.value.scrollLeft
   const first = dragSlots[0]
   const last = dragSlots[dragSlots.length - 1]
-  // Rubber-band edge resistance beyond outermost slots
+  // HIE v1.3.0 Apple-style rubber-band resistance beyond outermost slots
   let cx = rawX
-  if (rawX < first.center) cx = first.center - (first.center - rawX) * 0.22
-  else if (rawX > last.center) cx = last.center + (rawX - last.center) * 0.22
+  if (rawX < first.center) {
+    cx = first.center + HieCurves.rubberBand(rawX - first.center, Math.max(48, first.width), 0.35)
+  } else if (rawX > last.center) {
+    cx = last.center + HieCurves.rubberBand(rawX - last.center, Math.max(48, last.width), 0.35)
+  }
 
   const idx = slotIndexAtLocalX(rawX)
   if (idx !== hoveredDragIdx.value) {
@@ -148,11 +219,9 @@ function onNavPointerMove(ev: PointerEvent) {
     sfx.tick()
   }
   const slotW = dragSlots[idx].width
-  pillStyle.value = {
-    transform: `translateX(${(cx - slotW / 2).toFixed(1)}px)`,
-    width: `${slotW}px`,
-    opacity: 1,
-  }
+  leftSpring.retarget(cx - slotW / 2, true, SPRING_DRAG)
+  rightSpring.retarget(cx + slotW / 2, true, SPRING_DRAG)
+  startSpringLoop()
 }
 
 function finishNavDrag(ev: PointerEvent, commit: boolean) {
@@ -169,6 +238,7 @@ function finishNavDrag(ev: PointerEvent, commit: boolean) {
   pillDragging.value = false
   pillPressed.value = false
   hoveredDragIdx.value = -1
+  scaleSpring.retarget(1, true, HieSpring.LIQUID_LENS)
   if (wasDragging) {
     try { navRef.value?.releasePointerCapture(ev.pointerId) } catch { /* ignore */ }
   }
@@ -181,11 +251,11 @@ function finishNavDrag(ev: PointerEvent, commit: boolean) {
     if (route.path !== target.to) {
       router.push(target.to)
     } else {
-      updateNavPill()
+      updateNavPill(true)
     }
     return
   }
-  nextTick(updateNavPill)
+  nextTick(() => updateNavPill(true))
 }
 
 function onNavLinkClick(ev: MouseEvent) {
@@ -196,12 +266,20 @@ function onNavLinkClick(ev: MouseEvent) {
   sfx.click()
 }
 
-watch([() => route.name, () => store.dueCount], () => nextTick(updateNavPill))
+const onResize = () => updateNavPill(false)
+
+watch([() => route.name, () => store.dueCount], () => nextTick(() => updateNavPill(true)))
 onMounted(() => {
-  nextTick(updateNavPill)
-  window.addEventListener('resize', updateNavPill)
+  nextTick(() => {
+    updateNavPill(false)
+    if (pillRef.value) applyLiquidGlassRefraction(pillRef.value)
+  })
+  window.addEventListener('resize', onResize)
 })
-onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
+onBeforeUnmount(() => {
+  stopSpringLoop()
+  window.removeEventListener('resize', onResize)
+})
 </script>
 
 <template>
@@ -211,18 +289,18 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
       <RouterLink to="/" class="flex items-center gap-2.5 shrink-0" @click="sfx.click()">
         <img
           :src="APP_ICON_URL"
-          class="w-9 h-9 rounded-[10px] object-cover shadow-[0_6px_18px_-6px_rgba(23,106,242,0.7)]"
+          class="w-9 h-9 rounded-[10px] object-cover shadow-[0_6px_18px_-6px_rgba(23,106,242,0.55)]"
           alt="JavaCombat"
         />
         <div class="hidden sm:block leading-tight">
-          <div class="font-bold text-sm tracking-tight text-white">JavaCombat</div>
+          <div class="font-bold text-sm tracking-tight jc-ink">JavaCombat</div>
           <div class="text-[11px] jc-muted">Java 闯关 · JDK 27</div>
         </div>
       </RouterLink>
 
       <nav
         ref="navRef"
-        class="hie-nav-dock relative flex items-center gap-0.5 overflow-x-auto p-1 rounded-full bg-white/[0.06] border border-white/[0.09] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.12),0_10px_28px_-14px_rgba(0,0,0,0.75)] select-none"
+        class="hie-nav-dock hie-glass-fresnel relative flex items-center gap-0.5 overflow-x-auto p-1 rounded-full select-none"
         @pointerdown="onNavPointerDown"
         @pointermove="onNavPointerMove"
         @pointerup="finishNavDrag($event, true)"
@@ -230,6 +308,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
         @dragstart.prevent
       >
         <span
+          ref="pillRef"
           class="hie-nav-pill"
           :class="{ 'hie-nav-pill--dragging': pillDragging, 'hie-nav-pill--pressed': pillPressed }"
           :style="{ transform: pillStyle.transform, width: pillStyle.width, opacity: pillStyle.opacity }"
@@ -243,12 +322,11 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
           draggable="false"
           @click="onNavLinkClick"
           @dragstart.prevent
-          class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap select-none"
-          style="transition: background-color 0.24s var(--ease-ios), color 0.22s var(--ease-ios), border-color 0.24s var(--ease-ios), box-shadow 0.24s var(--ease-ios);"
+          class="hie-nav-item relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap select-none z-10"
           :data-active="item.match.includes(String(route.name)) ? 'true' : 'false'"
           :class="(pillDragging ? hoveredDragIdx === idx : item.match.includes(String(route.name)))
-            ? 'text-white z-10'
-            : 'jc-muted hover:text-white z-10'"
+            ? 'hie-nav-item--active'
+            : 'hie-nav-item--idle'"
         >
           <component :is="item.icon" class="w-4 h-4" />
           <span>{{ item.label }}</span>
@@ -260,10 +338,19 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
-        <div class="flex items-center p-0.5 rounded-full bg-white/[0.06] border border-white/[0.10] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.10)]">
+        <div class="jc-pill-group hie-glass-fresnel flex items-center p-0.5 rounded-full">
           <button
             class="miuix-pill p-1.5"
-            :class="bgmOn && store.profile.sound ? 'text-sky-400 bg-sky-500/15' : 'jc-muted hover:text-white'"
+            :class="isLight ? 'text-amber-500 bg-amber-500/14' : 'text-sky-300 bg-sky-500/15'"
+            :title="isLight ? '浅色柔光玻璃模式（点击切换深色）' : '深色星云玻璃模式（点击切换浅色）'"
+            @click="store.toggleTheme()"
+          >
+            <Sun v-if="isLight" class="w-4 h-4 transition-transform duration-300" />
+            <Moon v-else class="w-4 h-4 transition-transform duration-300" />
+          </button>
+          <button
+            class="miuix-pill p-1.5"
+            :class="bgmOn && store.profile.sound ? 'text-sky-400 bg-sky-500/15' : 'jc-muted hover:opacity-100'"
             :title="bgmOn ? '背景音乐：开（点击关闭）' : '背景音乐：关（点击开启）'"
             @click="toggleBgm"
           >
@@ -271,7 +358,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
           </button>
           <button
             class="miuix-pill p-1.5"
-            :class="store.profile.sound ? 'text-emerald-400 bg-emerald-500/15' : 'jc-muted hover:text-white'"
+            :class="store.profile.sound ? 'text-emerald-400 bg-emerald-500/15' : 'jc-muted hover:opacity-100'"
             :title="store.profile.sound ? '全部音效：开（点击静音）' : '全部音效：关（点击开启）'"
             @click="toggleSound"
           >
@@ -290,8 +377,8 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
             alt="hero"
           />
           <div class="hidden md:flex flex-col items-start leading-none">
-            <span class="text-xs font-bold">Lv.{{ store.profile.level }} · {{ store.profile.xp }} XP</span>
-            <div class="w-20 h-1.5 mt-1 rounded-full bg-slate-700/60 overflow-hidden">
+            <span class="text-xs font-bold jc-ink">Lv.{{ store.profile.level }} · {{ store.profile.xp }} XP</span>
+            <div class="w-20 h-1.5 mt-1 rounded-full jc-progress-track overflow-hidden">
               <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all" :style="{ width: xpPercent + '%' }" />
             </div>
           </div>
@@ -302,10 +389,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
 
   <Teleport to="body">
     <Transition name="modal-fade">
-      <div v-if="showAvatarPicker" class="fixed inset-0 !m-0 z-[100] flex items-center justify-center bg-black/65 backdrop-blur-md p-4" @click.self="sfx.modalClose(); showAvatarPicker = false">
+      <div v-if="showAvatarPicker" class="fixed inset-0 !m-0 z-[100] flex items-center justify-center jc-modal-scrim backdrop-blur-md p-4" @click.self="sfx.modalClose(); showAvatarPicker = false">
         <div class="jc-modal-body miuix-sheet max-w-md w-full p-5">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-lg">选择你的战纪英雄头像</h3>
+            <h3 class="font-bold text-lg jc-ink">选择你的战纪英雄头像</h3>
             <button class="p-1 jc-muted hover:text-rose-400" @click="sfx.modalClose(); showAvatarPicker = false"><X class="w-5 h-5" /></button>
           </div>
           <div class="grid grid-cols-3 gap-3">
@@ -319,7 +406,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', updateNavPill))
             >
               <img :src="heroAvatarUrl(hero.file)" class="w-full aspect-square object-cover object-top rounded-xl bg-slate-900/60" :alt="hero.name" />
               <div class="text-center leading-tight">
-                <div class="text-xs font-bold text-white">{{ hero.name }}</div>
+                <div class="text-xs font-bold jc-ink">{{ hero.name }}</div>
                 <div class="text-[10px] jc-muted">{{ hero.title }}</div>
               </div>
             </button>

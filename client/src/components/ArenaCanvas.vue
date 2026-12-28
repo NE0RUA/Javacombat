@@ -688,7 +688,7 @@ onBeforeUnmount(() => { if (rafId) cancelAnimationFrame(rafId) })
 </script>
 
 <template>
-  <div class="flex items-center justify-center bg-slate-950/95 rounded-xl p-4 border border-slate-700/80 min-h-[240px] shadow-inner">
+  <div class="jc-keep-dark flex items-center justify-center bg-slate-950/95 rounded-xl p-4 border border-slate-700/80 min-h-[240px] shadow-inner">
     <canvas ref="canvas" class="rounded-lg shadow-2xl max-w-full" />
   </div>
 </template>
