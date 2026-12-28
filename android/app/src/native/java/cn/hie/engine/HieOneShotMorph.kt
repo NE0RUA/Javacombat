@@ -137,6 +137,32 @@ class HieOneShotMorphController(
     val isExpanding: Boolean
         get() = mode == Mode.EXPANDING
 
+    val isInterruptibleByEdgeBack: Boolean
+        get() = mode == Mode.IDLE || mode == Mode.EXPANDING || mode == Mode.EDGE_CANCELING
+
+    /**
+     * Set to true (or use [withSuppressedScrollTracking]) while programmatically restoring
+     * `scrollTo(0, savedY)` on Back navigation so the synthetic scroll delta never shifts a
+     * collapsing card off its target slot.
+     */
+    var suppressScrollTracking: Boolean = false
+
+    inline fun <T> withSuppressedScrollTracking(block: () -> T): T {
+        val prev = suppressScrollTracking
+        suppressScrollTracking = true
+        return try {
+            block()
+        } finally {
+            suppressScrollTracking = prev
+        }
+    }
+
+    /**
+     * Physical display corner radius (auto-populated by [HieProgressiveBlurFrame] on API 31+ via
+     * [HieGeometryKit.resolveScreenCornerRadiusPx]) so full-screen morphs match the OLED curvature.
+     */
+    var screenCornerRadiusPx: Float = 0f
+
     var onSettle: (() -> Unit)? = null
 
     private val density = host.resources.displayMetrics.density
@@ -223,7 +249,7 @@ class HieOneShotMorphController(
             springRect.snap(origin.rect, origin.cornerRadiusPx)
             progressSpring.snap(0f)
         }
-        springRect.retarget(fullRect, 0f, HieSpring.ONE_SHOT_EXPAND, preserveVelocity = wasExpanding)
+        springRect.retarget(fullRect, screenCornerRadiusPx, HieSpring.ONE_SHOT_EXPAND, preserveVelocity = wasExpanding)
         progressSpring.retarget(1f, preserveVelocity = wasExpanding, nextSpring = HieSpring.ONE_SHOT_EXPAND)
         mode = Mode.EXPANDING
         startLoop()
@@ -282,10 +308,10 @@ class HieOneShotMorphController(
         fullRect.set(0f, 0f, w, h)
         darkTheme = dark
         if (mode == Mode.COLLAPSING) return
-        val interruptingExpand = mode == Mode.EXPANDING
+        val interruptingInFlight = mode == Mode.EXPANDING || mode == Mode.EDGE_CANCELING
         stopLoop()
-        if (interruptingExpand) {
-            // Seamlessly hand the mid-air expanding page straight to the user's edge-back finger
+        if (interruptingInFlight) {
+            // Seamlessly hand the mid-air expanding or canceling page straight to the user's edge-back finger
             backdropBmp?.let { if (!it.isRecycled) it.recycle() }
             backdropBmp = null
             expandInterruptedByScroll = false
@@ -303,12 +329,12 @@ class HieOneShotMorphController(
      * - During COLLAPSING: shifts the collapsing card's vertical trajectory by -dyPx so it stays locked to its scrolled slot.
      */
     fun onContentScroll(dyPx: Int) {
-        if (dyPx == 0 || mode == Mode.IDLE) return
+        if (suppressScrollTracking || dyPx == 0 || mode == Mode.IDLE) return
         when (mode) {
             Mode.EXPANDING -> {
                 if (!expandInterruptedByScroll) {
                     expandInterruptedByScroll = true
-                    springRect.retarget(fullRect, 0f, HieSpring.ONE_SHOT_FAST_SETTLE, preserveVelocity = true)
+                    springRect.retarget(fullRect, screenCornerRadiusPx, HieSpring.ONE_SHOT_FAST_SETTLE, preserveVelocity = true)
                     progressSpring.retarget(1f, preserveVelocity = true, nextSpring = HieSpring.ONE_SHOT_FAST_SETTLE)
                     host.invalidate()
                 }
@@ -345,12 +371,13 @@ class HieOneShotMorphController(
     fun finishEdgeDrag(
         vxPxPerSec: Float,
         vyPxPerSec: Float,
+        cancelled: Boolean = false,
         onCommitBack: (currentRect: RectF, currentRadius: Float, vx: Float, vy: Float) -> Unit,
     ) {
         if (mode != Mode.EDGE_DRAGGING) return
         val w = host.width.toFloat().coerceAtLeast(1f)
         val thresholdPx = 700f * density
-        if (edgeDragProgress >= 0.30f || vxPxPerSec >= thresholdPx) {
+        if (!cancelled && (edgeDragProgress >= 0.30f || vxPxPerSec >= thresholdPx)) {
             springRect.currentRect(drawRect)
             val rad = springRect.currentRadius
             val rectCopy = RectF(drawRect)
@@ -361,7 +388,7 @@ class HieOneShotMorphController(
             fullRect.set(0f, 0f, w, h)
             springRect.retarget(
                 rect = fullRect,
-                cornerRadiusPx = 0f,
+                cornerRadiusPx = screenCornerRadiusPx,
                 spring = HieSpring.SNAPPY,
                 vx = vxPxPerSec * 0.2f,
                 vy = vyPxPerSec * 0.2f,

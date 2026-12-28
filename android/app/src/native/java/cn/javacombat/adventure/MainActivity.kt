@@ -470,9 +470,10 @@ class MainActivity : Activity() {
     private fun bindScrollDockBehavior(sv: ScrollView, onExtraScroll: ((Int) -> Unit)? = null) {
         sv.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
             glassFrame.activeScrollView = sv
-            glassFrame.morphController.onContentScroll(scrollY - oldScrollY)
             onExtraScroll?.invoke(scrollY)
             glassFrame.invalidateBackdrop()
+            if (glassFrame.isSuppressingScrollTracking) return@setOnScrollChangeListener
+            glassFrame.morphController.onContentScroll(scrollY - oldScrollY)
             if (stack.isNotEmpty() || onboardingView != null || keyboard > safe.bottom) return@setOnScrollChangeListener
             if (useSideDock) {
                 if (dockHiddenByScroll || scrollDyAccum != 0) {
@@ -984,7 +985,15 @@ class MainActivity : Activity() {
         insets()
 
         val y = if (useSplit) 0 else offsets.lastOrNull() ?: 0
-        if (y > 0) scroll.let { view -> view.post { view.scrollTo(0, y); activeIsland?.scrollOffsetPx = y; glassFrame.invalidateBackdrop() } }
+        if (y > 0) scroll.let { view ->
+            view.post {
+                glassFrame.withSuppressedScrollTracking {
+                    view.scrollTo(0, y)
+                }
+                activeIsland?.scrollOffsetPx = y
+                glassFrame.invalidateBackdrop()
+            }
+        }
 
         val kind = pendingTransitionKind
         pendingTransitionKind = 0

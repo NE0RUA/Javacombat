@@ -12,6 +12,9 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
+import android.view.WindowInsets
+import cn.hie.engine.HieGeometryKit
+import cn.hie.engine.HieLiquidGlassShader
 import cn.hie.engine.HieOneShotMorphController
 import kotlin.math.abs
 
@@ -58,6 +61,15 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     var transitionLayer: View? = null
     var overlayLayer: View? = null
 
+    var liquidRefractionEnabled = true
+        set(value) {
+            if (field != value) {
+                field = value
+                backdropDirty = true
+                invalidate()
+            }
+        }
+
     var canEdgeBack: () -> Boolean = { false }
     var onCommitEdgeBack: ((RectF, Float, Float, Float) -> Unit)? = null
 
@@ -67,6 +79,12 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
             invalidate()
         }
     }
+
+    val isSuppressingScrollTracking: Boolean
+        get() = morphController.suppressScrollTracking
+
+    inline fun <T> withSuppressedScrollTracking(block: () -> T): T =
+        morphController.withSuppressedScrollTracking(block)
 
     private val touchSlop = ViewConfiguration.get(ctx).scaledTouchSlop
     private val edgeZonePx = 34f * ctx.resources.displayMetrics.density
@@ -97,7 +115,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
-        if (!motionEnabled || !canEdgeBack() || (morphController.isActive && !morphController.isExpanding)) {
+        if (!motionEnabled || !canEdgeBack() || (morphController.isActive && !morphController.isInterruptibleByEdgeBack)) {
             edgeArmed = false
             return super.onInterceptTouchEvent(ev)
         }
@@ -154,7 +172,8 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 edgeTracker = null
                 edgeArmed = false
                 edgeDragging = false
-                morphController.finishEdgeDrag(vx, vy) { rect, rad, vxx, vyy ->
+                val cancelled = ev.actionMasked == MotionEvent.ACTION_CANCEL || onCommitEdgeBack == null
+                morphController.finishEdgeDrag(vx, vy, cancelled) { rect, rad, vxx, vyy ->
                     onCommitEdgeBack?.invoke(rect, rad, vxx, vyy)
                 }
             }
@@ -236,6 +255,11 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         RenderEffect.createChainEffect(vibrancy, blur)
     } else null
 
+    // Android 13+ (API 33+) true AGSL SDF optical refraction + touch-follow specular bloom
+    private val agslLensEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        HieLiquidGlassShader.LensEffect()
+    } else null
+
     // Dual-tier progressive top nodes (single hierarchy capture into topSrcNode)
     private val topSrcNode = if (Build.VERSION.SDK_INT >= 31) RenderNode("jc_top_src") else null
     private val topSoftNode = if (Build.VERSION.SDK_INT >= 31) {
@@ -271,8 +295,8 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     // Smooth cubic opaque-edge progressive vertical masks (zero dirty ghosting band)
     private val fadeOutDown = LinearGradient(
         0f, 0f, 0f, 1f,
-        intArrayOf(Color.WHITE, 0xF0FFFFFF.toInt(), 0x9EFFFFFF.toInt(), 0x26FFFFFF, 0x00FFFFFF),
-        floatArrayOf(0f, 0.36f, 0.62f, 0.84f, 1f),
+        intArrayOf(Color.WHITE, 0xF0FFFFFF.toInt(), 0x96FFFFFF.toInt(), 0x1AFFFFFF, 0x00FFFFFF),
+        floatArrayOf(0f, 0.36f, 0.64f, 0.88f, 1f),
         Shader.TileMode.CLAMP,
     )
     private val fadeOutDownFast = LinearGradient(
@@ -283,8 +307,8 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
     )
     private val fadeInDown = LinearGradient(
         0f, 0f, 0f, 1f,
-        intArrayOf(0x00FFFFFF, 0x26FFFFFF, 0x9EFFFFFF.toInt(), 0xF0FFFFFF.toInt(), Color.WHITE),
-        floatArrayOf(0f, 0.16f, 0.38f, 0.64f, 1f),
+        intArrayOf(0x00FFFFFF, 0x1AFFFFFF, 0x96FFFFFF.toInt(), 0xF0FFFFFF.toInt(), Color.WHITE),
+        floatArrayOf(0f, 0.12f, 0.36f, 0.64f, 1f),
         Shader.TileMode.CLAMP,
     )
     private val fadeInDownDeep = LinearGradient(
@@ -308,9 +332,17 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        morphController.screenCornerRadiusPx = HieGeometryKit.resolveScreenCornerRadiusPx(this)
         backdropDirty = true
         cachedTopMistH = -1f
         cachedBotMistH = -1f
+    }
+
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        val result = super.onApplyWindowInsets(insets)
+        val screenR = HieGeometryKit.resolveScreenCornerRadiusPx(this)
+        if (screenR > 0f) morphController.screenCornerRadiusPx = screenR
+        return result
     }
 
     private fun ensureStrongEffectTheme() {
@@ -539,7 +571,8 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
             val dSrc = dockSrcNode
             val dNode = dockNode
             val lNode = lensNode
-            if (dockActive && dSrc != null && dNode != null) {
+            // Anti-self-sampling guard (HIE v1.3.0): never sample a dock living inside pageHost
+            if (dockActive && dSrc != null && dNode != null && !HieGeometryKit.isDescendantOf(dock, host)) {
                 val dw = dock.width
                 val dh = dock.height
                 val dl = dock.left
@@ -620,6 +653,23 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                     val pr = minOf(pillWorldRect.width(), pillWorldRect.height()) / 2f
                     lensClipPath.reset()
                     lensClipPath.addRoundRect(pillWorldRect, pr, pr, Path.Direction.CW)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && liquidRefractionEnabled && agslLensEffect?.isSupported == true) {
+                        val shaderEff = agslLensEffect.buildRenderEffect(
+                            widthPx = (dw * scale).coerceAtLeast(4f),
+                            heightPx = (dh * scale).coerceAtLeast(4f),
+                            cornerRadiusPx = pr * scale,
+                            density = density * scale,
+                            lensProgress = lp,
+                            darkTheme = darkTheme,
+                            baseEffect = lensBlurEffect,
+                            touchX = if (dock.touchLocalX >= 0f) dock.touchLocalX * scale else -1f,
+                            touchY = if (dock.touchLocalY >= 0f) dock.touchLocalY * scale else -1f,
+                            touchIntensity = dock.touchBloom,
+                        )
+                        lNode.setRenderEffect(shaderEff)
+                    } else {
+                        lNode.setRenderEffect(lensBlurEffect)
+                    }
                     val zoom = 1f + 0.08f * lp
                     canvas.save()
                     canvas.clipPath(lensClipPath)
