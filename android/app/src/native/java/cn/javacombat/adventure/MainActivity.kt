@@ -337,8 +337,11 @@ class MainActivity : Activity() {
     private var onboardingView: OrientationOnboardingView? = null
     private var activeSplitRoot: LinearLayout? = null
     internal val isLandscape: Boolean
-        get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
-            resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
+        get() = when (resources.configuration.orientation) {
+            Configuration.ORIENTATION_LANDSCAPE -> true
+            Configuration.ORIENTATION_PORTRAIT -> false
+            else -> resources.displayMetrics.widthPixels > resources.displayMetrics.heightPixels
+        }
 
     private val useSideDock: Boolean
         get() = isLandscape && user.optString("landscapeDock", "bottom") == "side"
@@ -459,7 +462,8 @@ class MainActivity : Activity() {
     private fun syncDockVisibility(animate: Boolean = motion) {
         val canShow = stack.isEmpty() && keyboard <= safe.bottom && onboardingView == null
         if (::hyperDock.isInitialized) {
-            hyperDock.setDockVisible(canShow && !dockHiddenByScroll, animate = animate)
+            val hidden = if (useSideDock) false else dockHiddenByScroll
+            hyperDock.setDockVisible(canShow && !hidden, animate = animate)
         }
     }
 
@@ -469,6 +473,14 @@ class MainActivity : Activity() {
             onExtraScroll?.invoke(scrollY)
             glassFrame.invalidateBackdrop()
             if (stack.isNotEmpty() || onboardingView != null || keyboard > safe.bottom) return@setOnScrollChangeListener
+            if (useSideDock) {
+                if (dockHiddenByScroll || scrollDyAccum != 0) {
+                    dockHiddenByScroll = false
+                    scrollDyAccum = 0
+                    syncDockVisibility(animate = false)
+                }
+                return@setOnScrollChangeListener
+            }
             if (lastTrackedScrollView !== sv) {
                 lastTrackedScrollView = sv
                 scrollDyAccum = 0
@@ -680,8 +692,8 @@ class MainActivity : Activity() {
         val hero = if (home) body.getChildAt(0) else null
         if (hero is FrameLayout) {
             val lp = hero.layoutParams
-            val h = if (land) dp(186) + safe.top
-            else dp(maxOf(270, (250 * resources.configuration.fontScale).toInt())) + safe.top
+            val h = if (land) dp(196) + safe.top
+            else dp(maxOf(284, (262 * resources.configuration.fontScale).toInt())) + safe.top
             if (lp.height != h) { lp.height = h; hero.layoutParams = lp }
             hero.getChildAt(1)?.setPadding(safe.left + dp(20), safe.top + dp(8), safe.right + dp(20), 0)
         }
@@ -702,6 +714,8 @@ class MainActivity : Activity() {
         if (::hyperDock.isInitialized) {
             val lp = hyperDock.layoutParams as FrameLayout.LayoutParams
             if (land && useSideDock) {
+                dockHiddenByScroll = false
+                scrollDyAccum = 0
                 val availH = (resources.displayMetrics.heightPixels - safe.top - safe.bottom - dp(24)).coerceAtLeast(dp(220))
                 hyperDock.setVertical(true)
                 lp.width = dp(62)
@@ -1893,7 +1907,7 @@ class MainActivity : Activity() {
                         user.put("landscapeDock", k)
                         saveNow()
                         insets()
-                        toast("横屏底栏已切换为${t.substringAfter(" ")}", ToastKind.OK)
+                        toast(if (k == "side") "已启用侧边竖排（仅横屏生效，常驻不隐藏）" else "横屏底栏已切换为底部居中", ToastKind.OK)
                         refresh(fade = true)
                     }
                 }
