@@ -19,6 +19,79 @@ import kotlin.random.Random
 internal enum class ToastKind { INFO, OK, WARN, ERROR }
 
 /**
+ * Hardware-accelerated directional motion blur utility (Android 12+ / API 31+).
+ * Applies anisotropic RenderEffect blur proportional to instantaneous motion curve
+ * and guarantees clean removal (`setRenderEffect(null)`) when an animation ends or cancels.
+ */
+internal object MotionBlurFx {
+    fun setBlurPx(view: View, rxPx: Float, ryPx: Float) {
+        if (Build.VERSION.SDK_INT < 31) return
+        if (rxPx < 0.6f && ryPx < 0.6f) {
+            view.setRenderEffect(null)
+            return
+        }
+        val safeRx = rxPx.coerceAtLeast(0.5f)
+        val safeRy = ryPx.coerceAtLeast(0.5f)
+        view.setRenderEffect(RenderEffect.createBlurEffect(safeRx, safeRy, Shader.TileMode.CLAMP))
+    }
+
+    fun clear(view: View) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            view.setRenderEffect(null)
+        }
+    }
+
+    /**
+     * Drives iOS 27 Dynamic Island-style directional speed-streak blur on [view] over [durationMs]:
+     * - [interpolator] != null: couples blur directly to the exact instantaneous velocity `dp/dt`
+     *   of the S-curve (sharp at launch, explosive streak at mid-whip inflection, crystal-sharp at landing)
+     * - [mode] == 0 (bell): `sin(PI * f)`
+     * - [mode] == 1 (decay): `(1 - f)^1.45`
+     * - [mode] == 2 (ramp): `f^1.15`
+     */
+    fun animateBlur(
+        view: View,
+        peakRxDp: Float,
+        peakRyDp: Float,
+        durationMs: Long,
+        mode: Int = 0,
+        interpolator: android.animation.TimeInterpolator? = null,
+    ): ValueAnimator? {
+        if (Build.VERSION.SDK_INT < 31) return null
+        val density = view.resources.displayMetrics.density
+        val maxRx = peakRxDp * density
+        val maxRy = peakRyDp * density
+        return ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = durationMs
+            addUpdateListener { anim ->
+                val f = (anim.animatedValue as Float).coerceIn(0f, 1f)
+                val k = if (interpolator != null) {
+                    val eps = 0.015f
+                    val pPrev = interpolator.getInterpolation((f - eps).coerceIn(0f, 1f))
+                    val pNext = interpolator.getInterpolation((f + eps).coerceIn(0f, 1f))
+                    val deriv = ((pNext - pPrev) / (2f * eps)).coerceAtLeast(0f)
+                    val vNorm = (deriv / 2.6f).coerceIn(0f, 1.15f)
+                    val endFade = (min(f / 0.08f, (1f - f) / 0.14f)).coerceIn(0f, 1f)
+                    (vNorm.pow(1.25f) * endFade).coerceIn(0f, 1f)
+                } else {
+                    when (mode) {
+                        1 -> (1f - f).pow(1.45f)
+                        2 -> f.pow(1.15f)
+                        else -> sin(f * PI).toFloat()
+                    }.coerceIn(0f, 1f)
+                }
+                setBlurPx(view, maxRx * k, maxRy * k)
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) = clear(view)
+                override fun onAnimationCancel(animation: android.animation.Animator) = clear(view)
+            })
+            start()
+        }
+    }
+}
+
+/**
  * Tactile spring press scale that never consumes touch events (so clicks & scrolls work normally).
  */
 @SuppressLint("ClickableViewAccessibility")
@@ -189,6 +262,7 @@ internal class GlassSheetDialog private constructor(
     private var dragStartY = 0f
     private var draggingSheet = false
     private var tracker: VelocityTracker? = null
+    private var blurAnim: ValueAnimator? = null
 
     private fun dp(v: Int) = (v * density + 0.5f).toInt()
 
@@ -393,6 +467,12 @@ internal class GlassSheetDialog private constructor(
                     panel.translationY = dy
                     val denom = panelHeight.coerceAtLeast(dp(260).toFloat())
                     scrimView.alpha = (1f - (dy / denom) * 0.7f).coerceIn(0.1f, 1f)
+                    if (motion) {
+                        tracker?.computeCurrentVelocity(1000)
+                        val vy = abs(tracker?.yVelocity ?: 0f)
+                        val blurY = ((vy / 480f) * density).coerceAtMost(4.5f * density)
+                        MotionBlurFx.setBlurPx(panel, if (blurY > 0.6f) 0.6f * density else 0f, blurY)
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -408,6 +488,8 @@ internal class GlassSheetDialog private constructor(
                     if (dy > threshold || vy > 1100f) {
                         dismissAnimated()
                     } else {
+                        blurAnim?.cancel()
+                        blurAnim = MotionBlurFx.animateBlur(panel, 1.2f, 12.0f, 240L, interpolator = MotionCurves.EASE_S_TENSION)
                         panel.animate().translationY(0f).setDuration(220L).setInterpolator(MotionCurves.EASE_SPRING).start()
                         scrimView.animate().alpha(1f).setDuration(180L).start()
                     }
@@ -433,20 +515,40 @@ internal class GlassSheetDialog private constructor(
         SoundFx.play(Sfx.MODAL_OPEN)
         if (!motion) return
         scrimView.alpha = 0f
-        scrimView.animate().alpha(1f).setDuration(220L).setInterpolator(MotionCurves.EASE_IOS).start()
+        val useS = MotionConfig.useSCurve
+        val scrimDur = MotionConfig.scaleMs(if (useS) 260L else 220L)
+        scrimView.animate().alpha(1f).setDuration(scrimDur).setInterpolator(if (useS) MotionCurves.EASE_S_OPEN else MotionCurves.EASE_IOS).start()
         if (bottomSheet) {
-            panel.alpha = 0.9f
+            panel.alpha = 0.88f
             panel.translationY = dp(240).toFloat()
             panel.post {
+                if (isDismissing) return@post
                 val start = max(panel.height.toFloat(), dp(260).toFloat())
                 panel.translationY = start
-                panel.animate().translationY(0f).alpha(1f).setDuration(280L).setInterpolator(MotionCurves.EASE_IOS).start()
+                val dur = MotionConfig.scaleMs(if (useS) 340L else 280L)
+                blurAnim?.cancel()
+                blurAnim = if (useS) {
+                    MotionBlurFx.animateBlur(panel, 1.8f, 22.0f, dur, interpolator = MotionCurves.EASE_S_OPEN)
+                } else {
+                    MotionBlurFx.animateBlur(panel, 0.8f, 7.5f, dur, mode = 1)
+                }
+                panel.animate().translationY(0f).alpha(1f).setDuration(dur)
+                    .setInterpolator(if (useS) MotionCurves.EASE_S_OPEN else MotionCurves.EASE_IOS).start()
             }
         } else {
             panel.alpha = 0f
-            panel.scaleX = 0.92f
-            panel.scaleY = 0.92f
-            panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(MotionCurves.EASE_SPRING).start()
+            val initScale = if (useS) 0.84f else 0.92f
+            panel.scaleX = initScale
+            panel.scaleY = initScale
+            val dur = MotionConfig.scaleMs(if (useS) 300L else 240L)
+            blurAnim?.cancel()
+            blurAnim = if (useS) {
+                MotionBlurFx.animateBlur(panel, 14.0f, 16.0f, dur, interpolator = MotionCurves.EASE_S_OPEN)
+            } else {
+                MotionBlurFx.animateBlur(panel, 5.5f, 5.5f, dur, mode = 1)
+            }
+            panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(dur)
+                .setInterpolator(if (useS) MotionCurves.EASE_S_OPEN else MotionCurves.EASE_SPRING).start()
         }
     }
 
@@ -459,14 +561,34 @@ internal class GlassSheetDialog private constructor(
             onDone?.invoke()
             return
         }
-        scrimView.animate().alpha(0f).setDuration(190L).setInterpolator(MotionCurves.EASE_EXIT).start()
+        val useS = MotionConfig.useSCurve
+        scrimView.animate().alpha(0f).setDuration(MotionConfig.scaleMs(if (useS) 240L else 190L))
+            .setInterpolator(if (useS) MotionCurves.EASE_S_CLOSE else MotionCurves.EASE_EXIT).start()
+        blurAnim?.cancel()
         val anim = if (bottomSheet) {
             val endY = max(panel.height.toFloat(), dp(280).toFloat())
-            panel.animate().translationY(endY).alpha(0.7f).setDuration(210L).setInterpolator(MotionCurves.EASE_EXIT)
+            val dur = MotionConfig.scaleMs(if (useS) 270L else 210L)
+            blurAnim = if (useS) {
+                MotionBlurFx.animateBlur(panel, 1.8f, 24.0f, dur, interpolator = MotionCurves.EASE_S_CLOSE)
+            } else {
+                MotionBlurFx.animateBlur(panel, 0.8f, 8.0f, dur, mode = 2)
+            }
+            panel.animate().translationY(endY).alpha(0.72f).setDuration(dur)
+                .setInterpolator(if (useS) MotionCurves.EASE_S_CLOSE else MotionCurves.EASE_EXIT)
         } else {
-            panel.animate().alpha(0f).scaleX(0.92f).scaleY(0.92f).setDuration(180L).setInterpolator(MotionCurves.EASE_EXIT)
+            val dur = MotionConfig.scaleMs(if (useS) 240L else 180L)
+            val endScale = if (useS) 0.84f else 0.92f
+            blurAnim = if (useS) {
+                MotionBlurFx.animateBlur(panel, 15.0f, 17.0f, dur, interpolator = MotionCurves.EASE_S_CLOSE)
+            } else {
+                MotionBlurFx.animateBlur(panel, 6.0f, 6.0f, dur, mode = 2)
+            }
+            panel.animate().alpha(0f).scaleX(endScale).scaleY(endScale).setDuration(dur)
+                .setInterpolator(if (useS) MotionCurves.EASE_S_CLOSE else MotionCurves.EASE_EXIT)
         }
         anim.withEndAction {
+            blurAnim?.cancel()
+            MotionBlurFx.clear(panel)
             runCatching { super.dismiss() }
             onDone?.invoke()
         }.start()

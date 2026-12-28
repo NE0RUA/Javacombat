@@ -204,6 +204,18 @@ class SpringRect(
 
     val currentRadius: Float get() = radius.value.coerceAtLeast(0f)
 
+    /** Live horizontal center velocity in px/sec (for directional motion blur). */
+    val velocityX: Float get() = (left.velocity + right.velocity) * 0.5f
+
+    /** Live vertical center velocity in px/sec (for directional motion blur). */
+    val velocityY: Float get() = (top.velocity + bottom.velocity) * 0.5f
+
+    /** Live horizontal expansion/contraction speed in px/sec. */
+    val scaleVelocityX: Float get() = abs(right.velocity - left.velocity)
+
+    /** Live vertical expansion/contraction speed in px/sec. */
+    val scaleVelocityY: Float get() = abs(bottom.velocity - top.velocity)
+
     fun currentRect(out: RectF): RectF {
         val l = left.value
         val t = top.value

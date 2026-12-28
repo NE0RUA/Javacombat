@@ -34,6 +34,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         set(value) {
             if (field != value) {
                 field = value
+                morphController.motionBlurEnabled = value
                 backdropDirty = true
                 invalidate()
             }

@@ -21,6 +21,27 @@ internal object MotionCurves {
     val EASE_SPRING = PathInterpolator(0.22f, 1.18f, 0.36f, 1f)
     val EASE_EXIT = PathInterpolator(0.4f, 0f, 1f, 1f)
     val EASE_SOFT_GLASS = PathInterpolator(0.20f, 0.90f, 0.25f, 1.0f)
+    /** High-tension symmetric S-curve (taut wind-up -> explosive mid-whip -> magnetic brake). */
+    val EASE_S_TENSION = PathInterpolator(0.76f, 0f, 0.24f, 1f)
+    /** High-tension S-curve for opening (snappy coil -> fast island-style whip -> crisp settle). */
+    val EASE_S_OPEN = PathInterpolator(0.68f, 0f, 0.16f, 1f)
+    /** High-tension S-curve for closing (taut detach -> rapid whip-suction -> clean snap). */
+    val EASE_S_CLOSE = PathInterpolator(0.72f, 0f, 0.20f, 1f)
+}
+
+/**
+ * Runtime animation curve & speed preferences synced from Settings:
+ * - [useSCurve]: true = high-tension S-curve + iOS 27 Dynamic Island speed-streak motion blur;
+ *                false = classic HyperOS spring curve + gentle blur.
+ * - [speedPct]: 50..200 (0.5x..2.0x), default 100 (1.0x). Higher = faster.
+ */
+internal object MotionConfig {
+    @Volatile var useSCurve: Boolean = true
+    @Volatile var speedPct: Int = 100
+
+    val speedFactor: Float get() = speedPct.coerceIn(50, 200) / 100f
+
+    fun scaleMs(baseMs: Long): Long = (baseMs / speedFactor).toLong().coerceIn(80L, 1200L)
 }
 
 internal data class Palette(

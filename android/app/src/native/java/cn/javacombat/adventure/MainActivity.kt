@@ -530,13 +530,22 @@ class MainActivity : Activity() {
             transitionLayer.scaleX = 1f
             transitionLayer.scaleY = 1f
             transitionLayer.visibility = View.VISIBLE
+            MotionBlurFx.clear(transitionLayer)
+            val useS = MotionConfig.useSCurve
+            val outDur = MotionConfig.scaleMs(if (useS) 290L else 240L)
+            val outBlurAnim = if (kind in 1..3 && (!::glassFrame.isInitialized || glassFrame.effectsEnabled)) {
+                if (useS) MotionBlurFx.animateBlur(transitionLayer, 20.0f, 1.4f, outDur, interpolator = MotionCurves.EASE_S_CLOSE)
+                else MotionBlurFx.animateBlur(transitionLayer, 6.5f, 0.7f, outDur, mode = 2)
+            } else null
             val anim = when (kind) {
-                1 -> transitionLayer.animate().alpha(0f).translationX(-dp(36).toFloat()).setDuration(240L)
-                2 -> transitionLayer.animate().alpha(0f).translationX(dp(56).toFloat()).setDuration(240L)
-                3 -> transitionLayer.animate().alpha(0f).translationX(dp(if (tab > prevTab) -32 else 32).toFloat()).setDuration(240L)
-                else -> transitionLayer.animate().alpha(0f).setDuration(240L)
+                1 -> transitionLayer.animate().alpha(0f).translationX(-dp(if (useS) 48 else 36).toFloat()).setDuration(outDur)
+                2 -> transitionLayer.animate().alpha(0f).translationX(dp(if (useS) 68 else 56).toFloat()).setDuration(outDur)
+                3 -> transitionLayer.animate().alpha(0f).translationX(dp(if (tab > prevTab) (if (useS) -42 else -32) else (if (useS) 42 else 32)).toFloat()).setDuration(outDur)
+                else -> transitionLayer.animate().alpha(0f).setDuration(MotionConfig.scaleMs(240L))
             }
-            anim.setInterpolator(MotionCurves.EASE_EXIT).withEndAction {
+            anim.setInterpolator(if (useS) MotionCurves.EASE_S_CLOSE else MotionCurves.EASE_EXIT).withEndAction {
+                outBlurAnim?.cancel()
+                MotionBlurFx.clear(transitionLayer)
                 transitionLayer.visibility = View.GONE
                 transitionLayer.setImageDrawable(null)
                 if (!bmp.isRecycled) bmp.recycle()
@@ -871,8 +880,12 @@ class MainActivity : Activity() {
         else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = 1792 or if (isDark) 0 else 8208 }
 
         glassFrame.darkTheme = isDark
+        MotionConfig.useSCurve = user.optString("animCurve", "scurve") != "classic"
+        MotionConfig.speedPct = user.optInt("animSpeedPct", 100).coerceIn(50, 200)
         glassFrame.effectsEnabled = effects
         glassFrame.motionEnabled = motion
+        glassFrame.morphController.useSCurveStyle = MotionConfig.useSCurve
+        glassFrame.morphController.speedFactor = MotionConfig.speedFactor
         if (lastBgDark != isDark) {
             lastBgDark = isDark
             glassFrame.background = GradientDrawable(
@@ -1012,22 +1025,42 @@ class MainActivity : Activity() {
         } else if (kind == 6) {
             // One-shot collapse draws outgoing page over revealed destination page; keep destination steady.
         } else if (motion && y == 0 && kind != 0) {
-            animTarget.alpha = 0.25f
+            animTarget.alpha = 0.20f
+            val allowBlur = !::glassFrame.isInitialized || glassFrame.effectsEnabled
+            val useS = MotionConfig.useSCurve
+            val inCurve = if (useS) MotionCurves.EASE_S_OPEN else MotionCurves.EASE_IOS
+            val tabCurve = if (useS) MotionCurves.EASE_S_TENSION else MotionCurves.EASE_IOS
             when (kind) {
                 1 -> {
-                    animTarget.translationX = dp(42).toFloat()
-                    animTarget.animate().alpha(1f).translationX(0f).setDuration(290).setInterpolator(MotionCurves.EASE_IOS).start()
+                    val dur = MotionConfig.scaleMs(if (useS) 340L else 290L)
+                    animTarget.translationX = dp(if (useS) 56 else 42).toFloat()
+                    if (allowBlur) {
+                        if (useS) MotionBlurFx.animateBlur(animTarget, 21.0f, 1.4f, dur, interpolator = MotionCurves.EASE_S_OPEN)
+                        else MotionBlurFx.animateBlur(animTarget, 6.5f, 0.7f, dur, mode = 1)
+                    }
+                    animTarget.animate().alpha(1f).translationX(0f).setDuration(dur).setInterpolator(inCurve).start()
                 }
                 2 -> {
-                    animTarget.translationX = -dp(28).toFloat()
-                    animTarget.animate().alpha(1f).translationX(0f).setDuration(270).setInterpolator(MotionCurves.EASE_IOS).start()
+                    val dur = MotionConfig.scaleMs(if (useS) 320L else 270L)
+                    animTarget.translationX = -dp(if (useS) 42 else 28).toFloat()
+                    if (allowBlur) {
+                        if (useS) MotionBlurFx.animateBlur(animTarget, 18.0f, 1.4f, dur, interpolator = MotionCurves.EASE_S_OPEN)
+                        else MotionBlurFx.animateBlur(animTarget, 5.5f, 0.7f, dur, mode = 1)
+                    }
+                    animTarget.animate().alpha(1f).translationX(0f).setDuration(dur).setInterpolator(inCurve).start()
                 }
                 3 -> {
-                    animTarget.translationX = dp(if (tab > prevTab) 28 else -28).toFloat()
-                    animTarget.animate().alpha(1f).translationX(0f).setDuration(280).setInterpolator(MotionCurves.EASE_IOS).start()
+                    val dur = MotionConfig.scaleMs(if (useS) 320L else 280L)
+                    val offset = if (useS) 42 else 28
+                    animTarget.translationX = dp(if (tab > prevTab) offset else -offset).toFloat()
+                    if (allowBlur) {
+                        if (useS) MotionBlurFx.animateBlur(animTarget, 18.0f, 1.4f, dur, interpolator = MotionCurves.EASE_S_TENSION)
+                        else MotionBlurFx.animateBlur(animTarget, 5.5f, 0.7f, dur, mode = 1)
+                    }
+                    animTarget.animate().alpha(1f).translationX(0f).setDuration(dur).setInterpolator(tabCurve).start()
                 }
                 else -> {
-                    animTarget.animate().alpha(1f).setDuration(240).setInterpolator(MotionCurves.EASE_IOS).start()
+                    animTarget.animate().alpha(1f).setDuration(MotionConfig.scaleMs(240L)).setInterpolator(tabCurve).start()
                 }
             }
         } else if (motion && y == 0 && !useSplit) {
@@ -1938,6 +1971,93 @@ class MainActivity : Activity() {
                 }
             }
         }
+        label("动画曲线风格", 13, sub, true, 12)
+        group(true, true, 6, 5) {
+            val curCurve = user.optString("animCurve", "scurve")
+            listOf("scurve" to "⚡ 极速 S 曲线", "classic" to "🌊 经典弹簧").forEach { (k, t) ->
+                val on = curCurve == k
+                label(t, 13, if (on) Color.WHITE else sub, true, flex = true, fill = if (on) accent else 0) {
+                    if (!on) {
+                        user.put("animCurve", k)
+                        MotionConfig.useSCurve = (k != "classic")
+                        if (::glassFrame.isInitialized) glassFrame.morphController.useSCurveStyle = MotionConfig.useSCurve
+                        saveNow()
+                        toast(if (k == "scurve") "已切换为高张力 S 曲线 · 极速动态模糊" else "已切换为经典 HyperOS 物理弹簧曲线", ToastKind.OK)
+                        refresh()
+                    }
+                }
+            }
+        }
+        group(card = true, gap = 10) {
+            val curSpeedPct = user.optInt("animSpeedPct", 100).coerceIn(50, 200)
+            val headerRow = LinearLayout(ctx).apply {
+                orientation = 0
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            headerRow.addView(TextView(ctx).apply {
+                text = "动画曲线速度"
+                textSize = 14.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(ink)
+            }, LinearLayout.LayoutParams(0, W, 1f))
+            val speedBadge = TextView(ctx).apply {
+                text = String.format("%.1f×", curSpeedPct / 100f)
+                textSize = 12.5f
+                typeface = Typeface.MONOSPACE
+                setTextColor(accent)
+                setPadding(dp(9), dp(3), dp(9), dp(3))
+                background = shape(tint, 99)
+            }
+            headerRow.addView(speedBadge)
+            if (curSpeedPct != 100) {
+                headerRow.addView(TextView(ctx).apply {
+                    text = "重置"
+                    textSize = 11.5f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(sub)
+                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    background = shape(palette.panel, 99, palette.panelBorder)
+                    setOnClickListener {
+                        user.put("animSpeedPct", 100)
+                        MotionConfig.speedPct = 100
+                        if (::glassFrame.isInitialized) glassFrame.morphController.speedFactor = 1.0f
+                        saveNow()
+                        SoundFx.play(Sfx.TICK)
+                        refresh()
+                    }
+                }, LinearLayout.LayoutParams(W, W).apply { marginStart = dp(6) })
+            }
+            addView(headerRow, LinearLayout.LayoutParams(F, W))
+            addView(TextView(ctx).apply {
+                text = "0.5× 慢放赏析 · 1.0× 标准 · 2.0× 极速跟手（实时生效）"
+                textSize = 11.5f
+                setTextColor(sub)
+                setPadding(0, dp(2), 0, 0)
+            }, LinearLayout.LayoutParams(F, W))
+            addView(
+                LiquidGlassSlider(
+                    context = ctx,
+                    minVal = 50,
+                    maxVal = 200,
+                    initialVal = curSpeedPct,
+                    step = 10,
+                    dark = dark,
+                    motion = motion,
+                    haptic = hapticOn,
+                    showTicks = true,
+                    showFloatingBubble = true,
+                    valueFormatter = { v -> String.format("%.1f×", v / 100f) },
+                    onValueChanged = { v ->
+                        user.put("animSpeedPct", v)
+                        MotionConfig.speedPct = v
+                        if (::glassFrame.isInitialized) glassFrame.morphController.speedFactor = MotionConfig.speedFactor
+                        speedBadge.text = String.format("%.1f×", v / 100f)
+                        save()
+                    },
+                ),
+                LinearLayout.LayoutParams(F, dp(76)).apply { topMargin = dp(2) },
+            )
+        }
         group(card = true) {
             listOf("motion" to "动态场景与转场", "effects" to "渐进模糊与玻璃底栏", "haptic" to "触感反馈", "sound" to "游戏音效").forEach { (k, t) ->
                 if (k == "effects" && Build.VERSION.SDK_INT < 31) return@forEach
@@ -2003,7 +2123,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.0.6 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.1.0 正式版", "开源许可 · HIE v1.3.0 一镜到底与动态模糊引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
