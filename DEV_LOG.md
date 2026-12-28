@@ -423,3 +423,8 @@ npm test                     # 运行全部判题与 API 测试
   - Soft-Glass 指针跟随径向高光（`--hie-mx` / `--hie-my`）；
   - `TopHud` Liquid-Glass 液态滑动导航胶囊（`.hie-nav-pill`，弹性弹簧平滑位移）；
   - 一镜到底原点锚定转场（`captureHieOrigin` → `originToTransformOrigin`）与临界阻尼弹窗收起曲线（均兼容 `prefers-reduced-motion`）。
+
+## 2026-12-28 同步 mobile 题库解析与答案全量核对修复
+- 同步 `mobile` 分支 `c86ab0a` 的 `data/question-bank.json`：重写 583 条答非所问/模板化逐题解析（唯一解析 437 → 625 / 641），修正 10 处错误或污染的答案/可接受答案（`ut1_tf_2`、`p2_q15`、`ut1_mcq_3`、`ut4_mcq_1`、`p5_q41`、`p1_q28`、`p2_q21`、`p3_q23`、`p3_q27`、`ut1_fill_4`）。
+- 同步修复 `server/optionAnalyzer.js` 中 `char` 双引号陷阱正则，兼容中文弯引号 `“”`。
+- 已通过 `python3 tools/ingest/verify_bank.py` 全量校验。

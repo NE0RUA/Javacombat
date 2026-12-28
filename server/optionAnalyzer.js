@@ -38,7 +38,7 @@ function detectJavaTrapReason(wrongText, rightText, stem) {
     }
   }
   // char using double quotes
-  if (/char\s+\w+\s*=\s*"[^"]*"/.test(w)) {
+  if (/char\s+\w+\s*=\s*["“”][^"“”]*["“”]/.test(w)) {
     return '`char` 只能装单个字符且必须用单引号 `\'a\'`，双引号 `"a"` 代表 `String` 字符串。'
   }
   // abstract class modifier order or body trap
