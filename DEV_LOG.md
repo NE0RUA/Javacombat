@@ -651,3 +651,11 @@ npm test                     # 运行全部判题与 API 测试
     - `p3_q27`：去掉盘符后多余空格 `D:\JDK\lib`（兼容 `.;D:\JDK\lib`）
     - `ut1_fill_4`：`acceptedAnswers` 补充 `JVM`、`虚拟机`
 - 顺手修复：`MainActivity.kt` 模考成绩报告改用 `RichText.render`、编程题参考答案弹窗改用 `RichText.strip`；`OptionAnalyzer.kt` 的 `CHAR_DBL_RE` 支持中文弯引号 `“”`。
+
+## 2026-12-28 Android 1.0.5（136）：修复闯关「圣典」弹窗闪退
+- 修复 `GlassSheetDialog`（`MotionUi.kt`）在 `b6d25ea` 引入的 edge-to-edge 生命周期问题：
+  - 将 `configureEdgeToEdgeWindow()`（含 `setDecorFitsSystemWindows(false)`、`insetsController`、`layoutInDisplayCutoutMode`、状态栏/导航栏透明与对比度关闭）从 `init`（`setContentView` 之前）延后到 `super.show()` 之后执行，避免在 DecorView 尚未附着时触发 OEM/API 35+ 崩溃；并对各段窗口 API 加 `runCatching` + `CrashLog.record` 兜底。
+  - `show()` 增加 `hostActivity.isFinishing || hostActivity.isDestroyed` 判断及 `super.show()` 捕获，`requestApplyInsets()` 延后至 `root.post`。
+  - `OnApplyWindowInsetsListener` 内不再同步修改 `panel.layoutParams`，改用 `panel.post` 与安全转换 `as? FrameLayout.LayoutParams`；`addOnLayoutChangeListener` 在 `post` 中重新计算 `effectiveMaxHeight()` 并检查 `!isDismissing`。
+  - `ScrollView` 使用标准 `LinearLayout.LayoutParams(-1, -2, 1f)` 替代匿名子类。
+- `MainActivity.kt` 中「圣典」按钮调用 `openMiniBook` 增加 `runCatching` + `CrashLog.record` 兜底（打开失败不扣次数），并将 `renderSpells(q)` 延后到 `spellBar.post` 避免在点击回调中同步重建按钮容器。

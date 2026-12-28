@@ -1978,7 +1978,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.0.4 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.0.5 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -2640,9 +2640,16 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(5) })
 
                 spellBar.addView(spellBtn("book", "📖 圣典", bookCharges, bookOk, palette.amber) {
-                    bookCharges--; spellUsedThisQ = "book"
-                    openMiniBook(q.optInt("unitId", resolvedUnit))
-                    renderSpells(q)
+                    val opened = runCatching {
+                        openMiniBook(q.optInt("unitId", resolvedUnit))
+                    }.onFailure {
+                        CrashLog.record(applicationContext, "openMiniBook", it)
+                        toast("圣典打开失败，已记录诊断日志（未扣次）", ToastKind.ERROR)
+                    }.isSuccess
+                    if (opened) {
+                        bookCharges--; spellUsedThisQ = "book"
+                        spellBar.post { renderSpells(q) }
+                    }
                 }, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(5) })
 
                 spellBar.addView(spellBtn("rewind", "↺ 回溯", rewindCharges, rewindOk, palette.emerald) {
