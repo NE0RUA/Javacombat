@@ -119,7 +119,6 @@ function onNavPointerDown(ev: PointerEvent) {
   dragStartX = ev.clientX
   dragMoved = false
   pillPressed.value = true
-  try { navRef.value.setPointerCapture(ev.pointerId) } catch { /* ignore */ }
   const rect = navRef.value.getBoundingClientRect()
   const localX = ev.clientX - rect.left + navRef.value.scrollLeft
   const idx = slotIndexAtLocalX(localX)
@@ -131,6 +130,7 @@ function onNavPointerMove(ev: PointerEvent) {
   if (!dragMoved && Math.abs(ev.clientX - dragStartX) > 4) {
     dragMoved = true
     pillDragging.value = true
+    try { navRef.value.setPointerCapture(ev.pointerId) } catch { /* ignore */ }
   }
   if (!dragMoved) return
   const rect = navRef.value.getBoundingClientRect()
@@ -158,27 +158,32 @@ function onNavPointerMove(ev: PointerEvent) {
 function finishNavDrag(ev: PointerEvent, commit: boolean) {
   if (dragPointerId !== ev.pointerId) return
   const wasDragging = dragMoved
-  const targetIdx = hoveredDragIdx.value
+  let targetIdx = hoveredDragIdx.value
+  if (!wasDragging && navRef.value && dragSlots.length) {
+    const rect = navRef.value.getBoundingClientRect()
+    const localX = ev.clientX - rect.left + navRef.value.scrollLeft
+    targetIdx = slotIndexAtLocalX(localX)
+  }
   dragPointerId = -1
   dragMoved = false
   pillDragging.value = false
   pillPressed.value = false
   hoveredDragIdx.value = -1
-  try { navRef.value?.releasePointerCapture(ev.pointerId) } catch { /* ignore */ }
-
   if (wasDragging) {
+    try { navRef.value?.releasePointerCapture(ev.pointerId) } catch { /* ignore */ }
+  }
+
+  if (commit && targetIdx >= 0 && targetIdx < navItems.length) {
     suppressNextClick = true
-    window.setTimeout(() => { suppressNextClick = false }, 80)
-    if (commit && targetIdx >= 0 && targetIdx < navItems.length) {
-      const target = navItems[targetIdx]
-      sfx.click()
-      if (route.path !== target.to) {
-        router.push(target.to)
-      } else {
-        updateNavPill()
-      }
-      return
+    window.setTimeout(() => { suppressNextClick = false }, 120)
+    const target = navItems[targetIdx]
+    sfx.click()
+    if (route.path !== target.to) {
+      router.push(target.to)
+    } else {
+      updateNavPill()
     }
+    return
   }
   nextTick(updateNavPill)
 }

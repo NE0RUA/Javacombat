@@ -35,6 +35,22 @@ body {
   -moz-osx-font-smoothing: grayscale;
   margin: 0;
   min-height: 100vh;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+/* Allow text selection only inside code editors & editable inputs */
+.monaco-editor,
+.monaco-editor *,
+textarea,
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]),
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 /* Miuix progressive edge blur: single masked GPU pass per edge (zero nested blur) */
