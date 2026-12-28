@@ -501,3 +501,28 @@ npm test                     # 运行全部判题与 API 测试
    - `NativeCheck.java`：`191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
    - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认无 `INTERNET` 权限。
    - 本地产物：`android/output/JavaCombat-Android-1.2.2-debug.apk`（`13,676,184` B / **13.04 MB**，SHA-256 `63c5029833527a9e63444f070aa5272dbb44466b960e60a7b31bfa6648e4e038`）。
+
+## 2026-12-27 Android 1.2.3（123）
+
+针对用户实测反馈完成 4 项功能与稳定性精修（`main` 分支保持 `f8e8f37` 未改动，保留 `cn.javacombat.adventure` 包名与 `interactive_progress` 存档兼容）：
+
+1. **角色与统一 Boss 正式命名更新**：
+   - `Art.kt`（`SELECTABLE_HEROES`）更新 6 位出战角色名称与简介：**大肥鱼**（爱吃白饭，默认）、**克劳德**（宗门圣女）、**哈基米**（富家千金）、**GLM**（总是犯困）、**千问**（大小姐）、**KIMI**（月之暗面），并新增 `BOSS_NAME = "白龙"`。
+   - `DuelStageView.kt` 挑战模式 Boss 血条标题统一改为「白龙 Boss」。
+2. **新手教程第 3 步「拼出第一句」拖拽工坊重构（`TutorialEngine.kt`）**：
+   - 参考原版 `TutorialView.vue` 移除纯文本预览框，重构为暗色编号 IDE 代码工坊（`HelloJava.java` 顶栏三色圆点、行号 `1..5`、缩进引导点、`自动补左门` / `自动进位 + 补参数` 标记、行内可编辑问候语输入框与 `一键填入` / `重置`）。
+   - 上方 `FlowLayout` 词片积木池接入即时触控拖拽（`ACTION_MOVE` 超过 `touchSlop` 即触发 `startDragAndDrop`，免去长按等待），支持高亮虚线槽位吸附、放错抖动与槽位提示、点击已填槽位取回、以及轻点看解释浮卡后再填入的移动端兜底；运行验证改为调用 `Engine.executeAsync` 避免阻塞主线程。
+3. **闯关判题防闪退加固与本机错误诊断日志（`Engine.kt`、`CrashLog.kt`、`Art.kt`、`GlassFrame.kt`、`MainActivity.kt`、`native-assets.mjs`）**：
+   - `Engine.kt` 新增互斥锁与独立 **4 MB 栈**守护判题线程 `executeAsync`，精简传入 JS 的关卡载荷（仅保留 `id`/`grid`/`doors`/`enemies`），显式 `Rhino.enter()`/`finally { Rhino.exit() }`，捕获全部 `Throwable` 并在异常时重置 `scope`。
+   - `native-assets.mjs` 修复 `String.prototype.matchAll` 垫片在零长匹配下的潜在死循环；`Art.kt`（`drawCircularPortrait`、`Board.play`/`applyFrame`/`doFrame`/`onDraw`/`drawGuard`）与 `GlassFrame.kt` 硬件 `RenderNode` 模糊路径增加异常隔离兜底。
+   - `MainActivity.kt` `runJudge()` 运行前安全收起软键盘、避免重复 `code.setText(src)` 打断输入法组合态、钳制快捷符号插入索引、`liveVarHost` 改为横向可滚并完整保护 UI 结果回调；同时接入 `CrashLog` 全局异常记录器（「我的」页仅在有异常记录时展示「最近错误诊断日志」卡片，支持一键复制与清除堆栈）。
+   - 清理 `GlassFrame.kt` 两处冗余判空编译警告。
+4. **单元微课卡片高可读性重设计（`LessonUi.kt`、`ThemeTokens.kt`、`MicroLabView.kt`、`MainActivity.kt`）**：
+   - 参考原版 `MicroBriefing.vue` 优化手机端阅读体验：顶部渐变进度条（琥珀→天蓝→翠绿）、`大白话秒懂` 图标英雄卡、四色语义图例胶囊、带左侧色条与圆形序号的独立要点卡片（修复 `RichText.render` 嵌套 `` `code` `` 占位符 Bug 并补充琥珀底色与代码等比缩放）。
+   - 新增 `JavaSyntax` 单遍正则语法高亮器（注释/字符串/注解/关键字/类型/数字/方法调用），打造暗色横向可滚 IDE 代码卡（含行号栏、一键复制与「在代码锻造坊试跑」底栏）、独立警示陷阱卡、中文 `MicroLabView` 模式角标，以及双圆点分页底栏与切页自动回顶。
+5. **验证结果**（当前环境无 ADB 真机，真机触感拖拽与闪退复现情况待用户实测；若仍遇机型相关异常可在「我的 → 最近错误诊断日志」复制堆栈）：
+   - `node android/native-assets.mjs && node --test android/tests/domain.test.mjs`：**8/8 PASS**。
+   - `./android/gradlew -p android assembleDebug --no-daemon`：**BUILD SUCCESSFUL**（`versionCode=123`, `versionName=1.2.3`）。
+   - `NativeCheck.java`：`191 PNGs decoded (6 heroes + 1 boss + 3 enemies + 1 banner + 180 media), cutouts verified, 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`。
+   - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='123' versionName='1.2.3'`、零 `INTERNET` / 危险权限。
+   - 本地产物：`android/output/JavaCombat-Android-1.2.3-debug.apk`（`13,318,467` B / **12.70 MB**，SHA-256 `765faac3122ecc8ef45c6ec3c2b4fe0058f7aea39a0f68b68985ecbc27d8de0e`）。

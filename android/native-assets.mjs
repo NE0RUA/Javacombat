@@ -32,7 +32,7 @@ const c=JSON.parse(read('../data/curriculum.json'))
 write('catalog.json',JSON.stringify([...c.mainline,...c.extensions].map(u=>({...u,title:u.title.split('·').pop().trim()}))))
 // Only the bounded teaching interpreter runs on Rhino. No DOM, Java bridge or UI scripts.
 const js=(read('web/world.mjs')+'\n'+read('web/java.mjs').split('\n').slice(1).join('\n')).replaceAll('export ','').replace('/gu\n','/g\n').replace('/gu\r\n','/g\r\n')
-const shim='String.prototype.matchAll=function(re){re.lastIndex=0;var a=[],m;while(m=re.exec(String(this)))a.push(m);return a};\n'
+const shim='String.prototype.matchAll=function(re){re.lastIndex=0;var a=[],m;while(m=re.exec(String(this))){a.push(m);if(!m[0].length)re.lastIndex++}return a};\n'
 write('engine.js',shim+ts.transpile(js,{target:ts.ScriptTarget.ES5,downlevelIteration:true})+
  '\nfunction execute(payload){var p=JSON.parse(payload);return JSON.stringify(run(p.code,p.level,p.input))}')
 write('NOTICE.txt','Rhino 1.7.15.1 — Mozilla Public License 2.0\nhttps://mozilla.org/MPL/2.0/\nSource: https://github.com/mozilla/rhino/tree/Rhino1_7_15_1_Release\n')

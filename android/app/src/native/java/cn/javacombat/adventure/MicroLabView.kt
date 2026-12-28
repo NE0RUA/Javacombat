@@ -51,11 +51,31 @@ internal object MicroLabView {
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(p.amber)
         }, LinearLayout.LayoutParams(0, -2, 1f))
+        val modeLabel = when (mode) {
+            "jvm_flow" -> "JVM 流程"
+            "types_ops" -> "类型运算"
+            "control_flow" -> "流程控制"
+            "array_dims" -> "数组集合"
+            "binary_search" -> "二分查找"
+            "memory_stack_heap" -> "栈与堆"
+            "oop_polymorphism" -> "多态分派"
+            "string_pool" -> "常量池"
+            "exception_flow" -> "异常捕获"
+            "io_stream" -> "IO 流"
+            "jdbc_flow" -> "JDBC 查询"
+            "swing_event" -> "Swing 事件"
+            else -> "交互图解"
+        }
         titleRow.addView(TextView(context).apply {
-            text = mode
+            text = modeLabel
             textSize = 10.5f
-            typeface = Typeface.MONOSPACE
+            typeface = Typeface.DEFAULT_BOLD
             setTextColor(p.sub)
+            setPadding(dp(8), dp(2), dp(8), dp(2))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(99).toFloat()
+                setColor(p.tint)
+            }
         })
         cardWrap.addView(titleRow)
 

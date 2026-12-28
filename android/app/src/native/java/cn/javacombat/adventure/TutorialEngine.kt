@@ -5,18 +5,24 @@ import android.content.ClipData
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.DragEvent
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.*
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.hypot
 
 /**
  * Full native 8-step Zero-Foundation Academy porting client/src/data/tutorialData.ts & TutorialView.vue:
  *  1. 编程与电脑 (warmup flip cards + English input method law)
  *  2. 单词与符号 (16 active-recall flashcards + 10-round EN/CN symbol spotter)
- *  3. 拼出第一句 (6-chip HelloJava builder + floating info tip + live Engine run + semicolon/CN-semicolon trap)
+ *  3. 拼出第一句 (6-chip HelloJava drag-and-drop IDE workbench + tip popover + async Engine run)
  *  4. 手把手 2D (4x1 interactive Board + coach buttons + live Java log)
  *  5. 变量收纳盒 (5 type boxes + 8 drag-and-drop OR tap-to-place values + error explanations)
  *  6. if / else 判断 (HP SeekBar + &&/||/! chest switches + 6 comparison ops)
@@ -28,7 +34,8 @@ internal object TutorialEngine {
 
     private data class Vocab(val id: String, val word: String, val cat: String, val phonetic: String, val meaning: String, val d1: String, val d2: String, val metaphor: String, val code: String)
     private data class Sym(val good: String, val bad: String, val name: String, val analog: String, val tip: String, val prefix: String, val suffix: String, val goodFirst: Boolean)
-    private data class Chip(val id: String, val text: String, val tag: String, val intro: String, val role: String, val usage: String)
+    private data class Chip(val id: String, val text: String, val tag: String, val intro: String, val role: String, val usage: String, val color: Int)
+    private data class HelloSlot(val placeholder: String, val expectedId: String, val hint: String)
     private data class VarItem(val id: String, val code: String, val tag: String, val target: String, val ok: String)
     private data class GradQ(val q: String, val code: String?, val opts: List<Triple<String, Boolean, String>>, val ok: String)
 
@@ -65,14 +72,21 @@ internal object TutorialEngine {
     )
 
     private val CHIPS = listOf(
-        Chip("println", "System.out.println", "打印并换行", "系统.输出.打印并换行", "把括号里的文字显示到屏幕并换行", "写在 main 大括号内，后接 (\"文字\");"),
-        Chip("class", "class", "类（房子）", "读作克拉丝", "Java 所有代码必须住在 class 房子里", "紧跟 public 后、类名前"),
-        Chip("main", "main", "正门入口", "读作梅恩", "无论多少行，JVM 永远从 main 开跑", "全小写，紧跟 public static void 后"),
-        Chip("public", "public", "公开的", "读作帕布利克", "大门敞开，允许 JVM 从外部访问", "写在 class 最前面"),
-        Chip("psv", "public static void", "入口三连词", "公开+静态+无返回", "无需先造对象即可启动 main 入口", "固定写在 main 之前"),
-        Chip("hello", "HelloJava", "房子名字", "你自己起的类名", "标识程序身份", "public class 要求与文件名一致"),
+        Chip("println", "System.out.println", "打印并换行", "系统.输出.打印并换行", "把括号里的文字显示到屏幕并换行", "写在 main 大括号内，后接 (\"文字\");", 0xFF22D3EE.toInt()),
+        Chip("class", "class", "类（房子）", "读作克拉丝", "Java 所有代码必须住在 class 房子里", "紧跟 public 后、类名前", 0xFF38BDF8.toInt()),
+        Chip("main", "main", "正门入口", "读作梅恩", "无论多少行，JVM 永远从 main 开跑", "全小写，紧跟 public static void 后", 0xFF34D399.toInt()),
+        Chip("public", "public", "公开的", "读作帕布利克", "大门敞开，允许 JVM 从外部访问", "写在 class 最前面", 0xFFC084FC.toInt()),
+        Chip("psv", "public static void", "入口三连词", "公开+静态+无返回", "无需先造对象即可启动 main 入口", "固定写在 main 之前", 0xFFC084FC.toInt()),
+        Chip("hello", "HelloJava", "房子名字", "你自己起的类名", "标识程序身份", "public class 要求与文件名一致", 0xFFFBBF24.toInt()),
     )
-    private val EXPECTED_SLOTS = listOf("public", "class", "hello", "psv", "main", "println")
+    private val HELLO_SLOTS = listOf(
+        HelloSlot("1. 公开", "public", "房子大门要先敞开，放「公开的」"),
+        HelloSlot("2. 类", "class", "用「类（房子）」关键词建房子"),
+        HelloSlot("3. 名字", "hello", "给房子起名「HelloJava」"),
+        HelloSlot("4. 入口三连", "psv", "正门前面固定写「public static void」"),
+        HelloSlot("5. 正门", "main", "JVM 启动永远认准正门「main」"),
+        HelloSlot("6. 打印口令", "println", "想在屏幕说话就放「System.out.println」"),
+    )
 
     private val VAR_BOXES = listOf(
         Triple("int", "int 整数盒", 0xFF38BDF8.toInt()),
@@ -295,107 +309,575 @@ internal object TutorialEngine {
         }
 
         fun step3() {
-            headerText("拼出第一句", "点击词片查看介绍，再按顺序把 6 个词片填入槽位，亲手运行你的第一段 Java！")
+            headerText("拼出第一句", "按住词片直接拖入下方代码槽位（或轻点看解释后再放入），亲手跑通第一段 Java！")
             val slots = arrayOfNulls<String>(6)
+            var activeSlotIdx = 0
             var tipChip: Chip? = null
             var resultMsg = ""
             var resultErr = false
+            var running = false
             var msgText = "你好，Java 世界！"
+            val touchSlop = ViewConfiguration.get(activity).scaledTouchSlop
             val inner = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
             stepHost.addView(inner)
 
-            fun placeNext(chip: Chip) {
-                val nextIdx = slots.indexOfFirst { it == null }
-                if (nextIdx < 0) return
-                if (EXPECTED_SLOTS[nextIdx] == chip.id) {
-                    slots[nextIdx] = chip.id
-                    tipChip = null
-                    SoundFx.play(Sfx.GEM)
-                } else {
-                    onToast("这一格需要「${CHIPS.first { it.id == EXPECTED_SLOTS[nextIdx] }.tag}」哦，再看一眼提示！", ToastKind.WARN)
-                    inner.shakeError(motion, true)
+            fun nextEmptySlot(): Int = slots.indexOfFirst { it == null }
+
+            fun slotBg(filled: Boolean, isActive: Boolean, dragOver: Boolean) = GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                when {
+                    filled -> {
+                        setColor(0x1C34D399)
+                        setStroke(dp(1), 0x8834D399.toInt())
+                    }
+                    dragOver -> {
+                        setColor(0x3D38BDF8)
+                        setStroke(dp(2), 0xFF38BDF8.toInt())
+                    }
+                    isActive -> {
+                        setColor(0x20FF9F0A)
+                        setStroke(dp(2), p.amber, dp(5).toFloat(), dp(3).toFloat())
+                    }
+                    else -> {
+                        setColor(0x0DFFFFFF)
+                        setStroke(dp(1), 0x44FFFFFF, dp(5).toFloat(), dp(3).toFloat())
+                    }
                 }
             }
 
             fun runHello(customCode: String) {
-                val res = Engine.execute(activity.applicationContext, customCode, null, "")
-                val ok = res.optBoolean("passed")
-                if (ok) {
-                    resultErr = false
-                    resultMsg = "✅ 运行成功！控制台输出：\n${res.optString("stdout").trim()}"
-                    SoundFx.play(Sfx.VICTORY)
-                } else {
-                    resultErr = true
-                    val d = ErrorTranslator.translate(res.optString("error"), customCode)
-                    resultMsg = "❌ ${d.title}\n${d.explanation}\n💡 ${d.fixHint}"
-                    SoundFx.play(Sfx.ERROR)
+                if (running) return
+                running = true
+                resultErr = false
+                resultMsg = "正在离线编译运行…"
+                Engine.executeAsync(activity.applicationContext, customCode, null, "") { res ->
+                    activity.runOnUiThread {
+                        if (activity.isDestroyed || !inner.isAttachedToWindow) return@runOnUiThread
+                        running = false
+                        val ok = res.optBoolean("passed")
+                        if (ok) {
+                            resultErr = false
+                            resultMsg = "✅ 运行成功！控制台输出：\n${res.optString("stdout").trim()}"
+                            SoundFx.play(Sfx.VICTORY)
+                        } else {
+                            resultErr = true
+                            val d = ErrorTranslator.translate(res.optString("error"), customCode)
+                            resultMsg = "❌ ${d.title}\n${d.explanation}\n💡 ${d.fixHint}"
+                            SoundFx.play(Sfx.ERROR)
+                        }
+                        inner.findViewWithTag<TextView>("step3_result")?.apply {
+                            visibility = View.VISIBLE
+                            text = resultMsg
+                            setTextColor(if (resultErr) p.rose else p.emerald)
+                            background = GradientDrawable().apply {
+                                cornerRadius = dp(14).toFloat()
+                                setColor(if (resultErr) p.roseBg else p.emeraldBg)
+                                setStroke(dp(1), if (resultErr) (0x66 shl 24) or (p.rose and 0x00FFFFFF) else (0x66 shl 24) or (p.emerald and 0x00FFFFFF))
+                            }
+                        }
+                    }
                 }
             }
 
             lateinit var draw: () -> Unit
+
+            fun tryPlace(chipId: String, targetIdx: Int, targetView: View?) {
+                if (targetIdx !in HELLO_SLOTS.indices) return
+                val chip = CHIPS.firstOrNull { it.id == chipId } ?: return
+                val expected = HELLO_SLOTS[targetIdx]
+                if (expected.expectedId == chipId) {
+                    val prevIdx = slots.indexOf(chipId)
+                    if (prevIdx >= 0) slots[prevIdx] = null
+                    slots[targetIdx] = chipId
+                    tipChip = null
+                    activeSlotIdx = nextEmptySlot().coerceAtLeast(0)
+                    resultMsg = ""
+                    SoundFx.play(if (slots.all { it != null }) Sfx.VICTORY else Sfx.GEM)
+                    if (slots.all { it != null }) {
+                        onToast("🎉 6 个词片全部拼好！快点运行试试", ToastKind.OK)
+                    }
+                    draw()
+                } else {
+                    onToast("第 ${targetIdx + 1} 格需要「${CHIPS.first { it.id == expected.expectedId }.tag}」：${expected.hint}", ToastKind.WARN)
+                    (targetView ?: inner).shakeError(motion, true)
+                }
+            }
+
+            fun makeSlotView(si: Int, minWdp: Int): TextView {
+                val placedId = slots[si]
+                val chip = placedId?.let { id -> CHIPS.firstOrNull { it.id == id } }
+                val isActive = placedId == null && si == activeSlotIdx
+                return TextView(activity).apply {
+                    text = chip?.text ?: HELLO_SLOTS[si].placeholder
+                    textSize = if (chip != null) 12.5f else 11f
+                    typeface = if (chip != null) Typeface.MONOSPACE else Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                    setTextColor(chip?.color ?: if (isActive) p.amber else 0xFF7B8BA6.toInt())
+                    minWidth = dp(minWdp)
+                    minHeight = dp(34)
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    background = slotBg(filled = chip != null, isActive = isActive, dragOver = false)
+                    attachPressSpring { motion }
+                    setOnClickListener {
+                        if (chip != null) {
+                            slots[si] = null
+                            activeSlotIdx = si
+                            resultMsg = ""
+                            SoundFx.play(Sfx.CLICK, 0.75f)
+                            draw()
+                        } else {
+                            val selected = tipChip
+                            if (selected != null) {
+                                tryPlace(selected.id, si, this)
+                            } else {
+                                activeSlotIdx = si
+                                SoundFx.play(Sfx.TICK)
+                                draw()
+                            }
+                        }
+                    }
+                    setOnDragListener { v, ev ->
+                        when (ev.action) {
+                            DragEvent.ACTION_DRAG_STARTED -> {
+                                ev.clipDescription?.label?.toString() == "hello_chip"
+                            }
+                            DragEvent.ACTION_DRAG_ENTERED -> {
+                                if (slots[si] == null) {
+                                    v.background = slotBg(filled = false, isActive = false, dragOver = true)
+                                    if (motion) v.animate().scaleX(1.07f).scaleY(1.07f).setDuration(120L).start()
+                                }
+                                true
+                            }
+                            DragEvent.ACTION_DRAG_EXITED -> {
+                                v.background = slotBg(filled = slots[si] != null, isActive = slots[si] == null && si == activeSlotIdx, dragOver = false)
+                                if (motion) v.animate().scaleX(1f).scaleY(1f).setDuration(120L).start()
+                                true
+                            }
+                            DragEvent.ACTION_DROP -> {
+                                if (motion) v.animate().scaleX(1f).scaleY(1f).setDuration(120L).start()
+                                v.background = slotBg(filled = slots[si] != null, isActive = slots[si] == null && si == activeSlotIdx, dragOver = false)
+                                val cid = ev.clipData?.getItemAt(0)?.text?.toString() ?: ev.localState as? String
+                                if (cid != null) tryPlace(cid, si, v)
+                                true
+                            }
+                            DragEvent.ACTION_DRAG_ENDED -> {
+                                if (motion) v.animate().scaleX(1f).scaleY(1f).setDuration(120L).start()
+                                v.background = slotBg(filled = slots[si] != null, isActive = slots[si] == null && si == activeSlotIdx, dragOver = false)
+                                true
+                            }
+                            else -> true
+                        }
+                    }
+                }
+            }
+
+            fun makeGutter(num: Int) = TextView(activity).apply {
+                text = num.toString()
+                textSize = 11f
+                typeface = Typeface.MONOSPACE
+                gravity = Gravity.END
+                setTextColor(0xFF4B5B78.toInt())
+                width = dp(18)
+                setPadding(0, 0, dp(6), 0)
+            }
+
+            fun makeIndent(dots: String) = TextView(activity).apply {
+                text = dots
+                textSize = 11f
+                typeface = Typeface.MONOSPACE
+                setTextColor(0xFF334155.toInt())
+                setPadding(0, 0, dp(4), 0)
+            }
+
+            fun makeAutoBadge(label: String) = TextView(activity).apply {
+                text = label
+                textSize = 10f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(0xFF7DD3FC.toInt())
+                setPadding(dp(7), dp(3), dp(7), dp(3))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(6).toFloat()
+                    setColor(0x220EA5E9)
+                }
+            }
+
+            fun makeCodeToken(txt: String, col: Int = 0xFFCBD5E1.toInt()) = TextView(activity).apply {
+                text = txt
+                textSize = 12.5f
+                typeface = Typeface.MONOSPACE
+                setTextColor(col)
+                setPadding(dp(3), 0, dp(3), 0)
+            }
+
+            fun makeHeaderDot(col: Int) = View(activity).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(col)
+                }
+            }
+
             draw = {
                 inner.removeAllViews()
-                val assembled = slots.all { it != null }
-                val codePreview = buildString {
-                    append("${slots[0]?.let { id -> CHIPS.first { it.id == id }.text } ?: "[ 1.公开 ]"} ")
-                    append("${slots[1]?.let { id -> CHIPS.first { it.id == id }.text } ?: "[ 2.类 ]"} ")
-                    append("${slots[2]?.let { id -> CHIPS.first { it.id == id }.text } ?: "[ 3.名字 ]"} {\n")
-                    append("  ${slots[3]?.let { id -> CHIPS.first { it.id == id }.text } ?: "[ 4.入口三连 ]"} ")
-                    append("${slots[4]?.let { id -> CHIPS.first { it.id == id }.text } ?: "[ 5.正门 ]"}(String[] args) {\n")
-                    append("    ${slots[5]?.let { id -> CHIPS.first { it.id == id }.text } ?: "[ 6.打印口令 ]"}(\"$msgText\");\n")
-                    append("  }\n}")
-                }
-                inner.addView(infoBox(codePreview, p.codeText, p.codeBg, true))
+                val placedCount = slots.count { it != null }
+                val assembled = placedCount == 6
+                val nextSlot = nextEmptySlot()
+                val nextExpectedId = if (nextSlot >= 0) HELLO_SLOTS[nextSlot].expectedId else null
+                if (nextSlot >= 0 && slots[activeSlotIdx] != null) activeSlotIdx = nextSlot
 
-                if (!assembled) {
-                    val used = slots.filterNotNull().toSet()
-                    val pool = CHIPS.filter { it.id !in used }
-                    val c = card(12)
-                    c.addView(TextView(activity).apply { text = "点击查看词片解释，再次点击或拖入填入第 ${slots.indexOfFirst { it == null } + 1} 格"; textSize = 12f; setTextColor(p.sub) })
-                    pool.chunked(2).forEach { pair ->
-                        val r = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
-                        pair.forEachIndexed { i, ch ->
-                            val selected = tipChip?.id == ch.id
-                            val btn = pill("${ch.text}\n${ch.tag}", selected, p.amber) {
-                                if (selected) { placeNext(ch); draw() }
-                                else { tipChip = ch; SoundFx.play(Sfx.TICK); draw() }
+                // 1. Top Chip Pool Card with real immediate touch-drag
+                val poolCard = card(13)
+                val poolHeader = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                poolHeader.addView(TextView(activity).apply {
+                    text = if (assembled) "🎉 全部词片已就位（点槽位可取回）" else "🧩 词片积木池 · 按住拖入槽位"
+                    textSize = 12.5f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(if (assembled) p.emerald else p.ink)
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                poolHeader.addView(TextView(activity).apply {
+                    text = "$placedCount / 6"
+                    textSize = 11f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(if (assembled) p.emerald else p.amber)
+                    setPadding(dp(8), dp(3), dp(8), dp(3))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(99).toFloat()
+                        setColor(if (assembled) p.emeraldBg else p.amberBg)
+                    }
+                })
+                poolCard.addView(poolHeader)
+
+                val used = slots.filterNotNull().toSet()
+                val remaining = CHIPS.filter { it.id !in used }
+                if (remaining.isNotEmpty()) {
+                    val flow = FlowLayout(activity, dp(8), dp(8))
+                    remaining.forEach { ch ->
+                        val isTip = tipChip?.id == ch.id
+                        val isGuide = !isTip && ch.id == nextExpectedId
+                        val chipView = LinearLayout(activity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(dp(12), dp(8), dp(12), dp(8))
+                            background = GradientDrawable().apply {
+                                cornerRadius = dp(13).toFloat()
+                                setColor(if (dark) 0xFF0F172A.toInt() else 0xFF111827.toInt())
+                                val strokeCol = when {
+                                    isTip -> 0xFF38BDF8.toInt()
+                                    isGuide -> p.amber
+                                    else -> 0x33FFFFFF
+                                }
+                                setStroke(dp(if (isTip || isGuide) 2 else 1), strokeCol)
                             }
-                            r.addView(btn, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = dp(8) })
+                            addView(TextView(activity).apply {
+                                text = ch.text
+                                textSize = 12.5f
+                                typeface = Typeface.MONOSPACE
+                                setTextColor(ch.color)
+                            })
+                            addView(TextView(activity).apply {
+                                text = ch.tag
+                                textSize = 10f
+                                setTextColor(0xFF94A3B8.toInt())
+                                setPadding(0, dp(2), 0, 0)
+                            })
+
+                            var downX = 0f
+                            var downY = 0f
+                            var dragged = false
+                            setOnTouchListener { v, ev ->
+                                when (ev.actionMasked) {
+                                    MotionEvent.ACTION_DOWN -> {
+                                        downX = ev.rawX
+                                        downY = ev.rawY
+                                        dragged = false
+                                        v.alpha = 0.92f
+                                        true
+                                    }
+                                    MotionEvent.ACTION_MOVE -> {
+                                        if (!dragged && hypot((ev.rawX - downX).toDouble(), (ev.rawY - downY).toDouble()) > touchSlop) {
+                                            dragged = true
+                                            v.parent?.requestDisallowInterceptTouchEvent(true)
+                                            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                            val data = ClipData.newPlainText("hello_chip", ch.id)
+                                            v.alpha = 0.35f
+                                            v.startDragAndDrop(data, View.DragShadowBuilder(v), ch.id, 0)
+                                        }
+                                        true
+                                    }
+                                    MotionEvent.ACTION_UP -> {
+                                        v.alpha = 1f
+                                        if (!dragged) {
+                                            v.performClick()
+                                            if (isTip) {
+                                                val target = if (slots[activeSlotIdx] == null) activeSlotIdx else nextEmptySlot()
+                                                if (target >= 0) tryPlace(ch.id, target, null)
+                                            } else {
+                                                tipChip = ch
+                                                SoundFx.play(Sfx.TICK)
+                                                draw()
+                                            }
+                                        }
+                                        true
+                                    }
+                                    MotionEvent.ACTION_CANCEL -> {
+                                        v.alpha = 1f
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            }
+                            setOnDragListener { v, ev ->
+                                if (ev.action == DragEvent.ACTION_DRAG_ENDED && ev.localState == ch.id) {
+                                    v.alpha = 1f
+                                }
+                                false
+                            }
                         }
-                        c.addView(r)
+                        flow.addView(chipView)
                     }
+                    poolCard.addView(flow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+
+                    // Styled explanation popover card matching PC TutorialView
                     tipChip?.let { tc ->
-                        c.addView(infoBox("📌 ${tc.intro}\n⚡ 作用：${tc.role}\n✍️ 用法：${tc.usage}\n（再点一次该词片即可填入槽位！）", p.amber, p.amberBg, false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+                        val pop = LinearLayout(activity).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(dp(12), dp(10), dp(12), dp(10))
+                            background = GradientDrawable().apply {
+                                cornerRadius = dp(14).toFloat()
+                                setColor(0xFF0D1220.toInt())
+                                setStroke(dp(1), 0x8838BDF8.toInt())
+                            }
+                        }
+                        val popHead = LinearLayout(activity).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                        }
+                        popHead.addView(TextView(activity).apply {
+                            text = tc.text
+                            textSize = 12.5f
+                            typeface = Typeface.MONOSPACE
+                            setTextColor(tc.color)
+                        })
+                        popHead.addView(TextView(activity).apply {
+                            text = tc.tag
+                            textSize = 10f
+                            typeface = Typeface.DEFAULT_BOLD
+                            setTextColor(0xFF7DD3FC.toInt())
+                            setPadding(dp(7), dp(2), dp(7), dp(2))
+                            background = GradientDrawable().apply {
+                                cornerRadius = dp(99).toFloat()
+                                setColor(0x260EA5E9)
+                            }
+                        }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
+                        popHead.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+                        popHead.addView(TextView(activity).apply {
+                            text = "×"
+                            textSize = 16f
+                            gravity = Gravity.CENTER
+                            setTextColor(0xFF94A3B8.toInt())
+                            setPadding(dp(8), 0, dp(2), 0)
+                            setOnClickListener { tipChip = null; draw() }
+                        })
+                        pop.addView(popHead)
+                        pop.addView(TextView(activity).apply {
+                            text = "📌 介绍：${tc.intro}\n⚡ 作用：${tc.role}\n✍️ 用法：${tc.usage}"
+                            textSize = 11.5f
+                            setLineSpacing(0f, 1.32f)
+                            setTextColor(0xFFE2E8F0.toInt())
+                            setPadding(0, dp(6), 0, dp(4))
+                        })
+                        pop.addView(TextView(activity).apply {
+                            text = "💡 按住词片直接拖入槽位，或再点一次该词片快速填入"
+                            textSize = 10.5f
+                            setTextColor(0xFFFCD34D.toInt())
+                        })
+                        poolCard.addView(pop, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
                     }
-                    inner.addView(c, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
                 } else {
-                    val msgEdit = EditText(activity).apply {
-                        setText(msgText); hint = "输入你想让电脑说的话"; isSingleLine = true; setTextColor(p.ink); setHintTextColor(p.sub)
-                        setPadding(dp(12), dp(10), dp(12), dp(10))
-                        background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(p.tint) }
+                    poolCard.addView(TextView(activity).apply {
+                        text = "所有词片都放好啦！可在第 3 行修改引号内的文字，然后点下方运行。"
+                        textSize = 12f
+                        setTextColor(p.emerald)
+                        setPadding(0, dp(6), 0, 0)
+                    })
+                }
+                inner.addView(poolCard)
+
+                // 2. Dark IDE Assembly Workbench (matches PC TutorialView #090b12 code stage)
+                val bench = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(18).toFloat()
+                        setColor(0xFF090B12.toInt())
+                        setStroke(dp(1), 0x24FFFFFF)
                     }
-                    inner.addView(msgEdit, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-                    val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(8), 0, 0) }
+                }
+                val chrome = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(13), dp(9), dp(10), dp(9))
+                    background = GradientDrawable().apply {
+                        cornerRadii = floatArrayOf(dp(18).toFloat(), dp(18).toFloat(), dp(18).toFloat(), dp(18).toFloat(), 0f, 0f, 0f, 0f)
+                        setColor(0xFF101524.toInt())
+                    }
+                }
+                listOf(0xFFFF5F57.toInt(), 0xFFFEBC2E.toInt(), 0xFF28C840.toInt()).forEach { col ->
+                    chrome.addView(makeHeaderDot(col), LinearLayout.LayoutParams(dp(9), dp(9)).apply { marginEnd = dp(5) })
+                }
+                chrome.addView(TextView(activity).apply {
+                    text = "HelloJava.java"
+                    textSize = 11.5f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(0xFF94A3B8.toInt())
+                }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+                if (!assembled) {
+                    chrome.addView(TextView(activity).apply {
+                        text = "一键填入"
+                        textSize = 10.5f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(0xFF7DD3FC.toInt())
+                        setPadding(dp(8), dp(4), dp(8), dp(4))
+                        background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(0x220EA5E9) }
+                        setOnClickListener {
+                            HELLO_SLOTS.forEachIndexed { idx, s -> slots[idx] = s.expectedId }
+                            tipChip = null
+                            resultMsg = ""
+                            SoundFx.play(Sfx.VICTORY)
+                            draw()
+                        }
+                    })
+                }
+                chrome.addView(TextView(activity).apply {
+                    text = "重置"
+                    textSize = 10.5f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(0xFF94A3B8.toInt())
+                    setPadding(dp(8), dp(4), dp(8), dp(4))
+                    background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(0x18FFFFFF) }
+                    setOnClickListener {
+                        slots.fill(null)
+                        activeSlotIdx = 0
+                        tipChip = null
+                        resultMsg = ""
+                        SoundFx.play(Sfx.CLICK, 0.7f)
+                        draw()
+                    }
+                }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
+                bench.addView(chrome)
+
+                val codeScroll = HorizontalScrollView(activity).apply { isHorizontalScrollBarEnabled = false }
+                val lines = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), dp(12), dp(16), dp(14))
+                }
+                fun lineRow(topGap: Int = 0) = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply { if (topGap > 0) topMargin = dp(topGap) }
+                }
+
+                // Line 1: [0] [1] [2] {  自动补左门
+                val l1 = lineRow()
+                l1.addView(makeGutter(1))
+                l1.addView(makeSlotView(0, 74))
+                l1.addView(View(activity), LinearLayout.LayoutParams(dp(5), 1))
+                l1.addView(makeSlotView(1, 68))
+                l1.addView(View(activity), LinearLayout.LayoutParams(dp(5), 1))
+                l1.addView(makeSlotView(2, 86))
+                l1.addView(makeCodeToken(" {", 0xFFE2E8F0.toInt()))
+                l1.addView(makeAutoBadge("自动补左门"), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
+                lines.addView(l1)
+
+                // Line 2: ···· [3] [4] (String[] args) {  自动进位 + 补参数
+                val l2 = lineRow(10)
+                l2.addView(makeGutter(2))
+                l2.addView(makeIndent("····"))
+                l2.addView(makeSlotView(3, 128))
+                l2.addView(View(activity), LinearLayout.LayoutParams(dp(5), 1))
+                l2.addView(makeSlotView(4, 72))
+                l2.addView(makeCodeToken("(String[] args) {", 0xFFCBD5E1.toInt()))
+                l2.addView(makeAutoBadge("自动进位 + 补参数"), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(6) })
+                lines.addView(l2)
+
+                // Line 3: ········ [5] (" [msgText] ");
+                val l3 = lineRow(10)
+                l3.addView(makeGutter(3))
+                l3.addView(makeIndent("········"))
+                l3.addView(makeSlotView(5, 134))
+                l3.addView(makeCodeToken("(\"", 0xFF6EE7B7.toInt()))
+                l3.addView(EditText(activity).apply {
+                    setText(msgText)
+                    hint = "输入文字"
+                    isSingleLine = true
+                    textSize = 12f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(0xFF6EE7B7.toInt())
+                    setHintTextColor(0x666EE7B7)
+                    minWidth = dp(92)
+                    setPadding(dp(8), dp(4), dp(8), dp(4))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(7).toFloat()
+                        setColor(0x1810B981)
+                        setStroke(dp(1), 0x6610B981)
+                    }
+                    addTextChangedListener(object : TextWatcher {
+                        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                        override fun afterTextChanged(s: Editable?) { msgText = s?.toString().orEmpty() }
+                    })
+                })
+                l3.addView(makeCodeToken("\");", 0xFF6EE7B7.toInt()))
+                lines.addView(l3)
+
+                // Line 4: ···· }
+                val l4 = lineRow(10)
+                l4.addView(makeGutter(4))
+                l4.addView(makeIndent("····"))
+                l4.addView(makeCodeToken("}", 0xFFE2E8F0.toInt()))
+                lines.addView(l4)
+
+                // Line 5: }
+                val l5 = lineRow(8)
+                l5.addView(makeGutter(5))
+                l5.addView(makeCodeToken("}", 0xFFE2E8F0.toInt()))
+                lines.addView(l5)
+
+                codeScroll.addView(lines)
+                bench.addView(codeScroll)
+                inner.addView(bench, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
+
+                // 3. Run buttons (async Engine execution)
+                if (assembled) {
+                    val actions = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
                     actions.addView(pill("▶ 正常编译运行", true, p.emerald) {
-                        msgText = msgEdit.text.toString().ifBlank { "Hello Java!" }
-                        runHello("public class HelloJava {\n  public static void main(String[] args) {\n    System.out.println(\"$msgText\");\n  }\n}")
+                        val safeMsg = msgText.ifBlank { "Hello Java!" }.replace("\"", "\\\"")
+                        runHello("public class HelloJava {\n  public static void main(String[] args) {\n    System.out.println(\"$safeMsg\");\n  }\n}")
                         draw()
                     }, LinearLayout.LayoutParams(0, -2, 1.3f).apply { marginEnd = dp(6) })
                     actions.addView(pill("故意删 ;", false, p.rose) {
-                        msgText = msgEdit.text.toString().ifBlank { "Hello Java!" }
-                        runHello("public class HelloJava {\n  public static void main(String[] args) {\n    System.out.println(\"$msgText\")\n  }\n}")
+                        val safeMsg = msgText.ifBlank { "Hello Java!" }.replace("\"", "\\\"")
+                        runHello("public class HelloJava {\n  public static void main(String[] args) {\n    System.out.println(\"$safeMsg\")\n  }\n}")
                         draw()
                     }, LinearLayout.LayoutParams(0, -2, 0.9f).apply { marginEnd = dp(6) })
                     actions.addView(pill("中文 ；", false, p.rose) {
-                        msgText = msgEdit.text.toString().ifBlank { "Hello Java!" }
-                        runHello("public class HelloJava {\n  public static void main(String[] args) {\n    System.out.println(\"$msgText\")；\n  }\n}")
+                        val safeMsg = msgText.ifBlank { "Hello Java!" }.replace("\"", "\\\"")
+                        runHello("public class HelloJava {\n  public static void main(String[] args) {\n    System.out.println(\"$safeMsg\")；\n  }\n}")
                         draw()
                     }, LinearLayout.LayoutParams(0, -2, 0.9f))
                     inner.addView(actions)
-                    if (resultMsg.isNotEmpty()) {
-                        inner.addView(infoBox(resultMsg, if (resultErr) p.rose else p.emerald, if (resultErr) p.roseBg else p.emeraldBg, false), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-                    }
                 }
+
+                val resView = infoBox(
+                    resultMsg,
+                    if (resultErr) p.rose else p.emerald,
+                    if (resultErr) p.roseBg else p.emeraldBg,
+                    false,
+                ).apply {
+                    tag = "step3_result"
+                    visibility = if (resultMsg.isNotEmpty()) View.VISIBLE else View.GONE
+                }
+                inner.addView(resView, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
             }
             draw()
         }

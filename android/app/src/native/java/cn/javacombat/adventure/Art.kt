@@ -37,15 +37,16 @@ internal data class HeroProfile(
 internal object Art {
     const val DEFAULT_AVATAR = "char_whale.png"
     const val BOSS_AVATAR = "boss_dragon.png"
+    const val BOSS_NAME = "白龙"
     const val ARENA_BANNER = "art/banners/arena_banner.png"
 
     val SELECTABLE_HEROES: List<HeroProfile> = listOf(
-        HeroProfile("char_whale.png", "沧澜鲸汐", "潮汐魔导", 0xFF0A84FF.toInt()),
-        HeroProfile("char_daisy.png", "绯菊典仪", "琥珀学者", 0xFFFF9F0A.toInt()),
-        HeroProfile("char_starcat.png", "星瞳猫灵", "星界灵猫", 0xFFA855F7.toInt()),
-        HeroProfile("char_zmaid.png", "曜墨书侍", "执卷司书", 0xFF3B82F6.toInt()),
-        HeroProfile("char_fan.png", "青花执扇", "清韵策士", 0xFF2563EB.toInt()),
-        HeroProfile("char_flute.png", "棱镜笛音", "光鸣吟游", 0xFF64D2FF.toInt()),
+        HeroProfile("char_whale.png", "大肥鱼", "爱吃白饭", 0xFF0A84FF.toInt()),
+        HeroProfile("char_daisy.png", "克劳德", "宗门圣女", 0xFFFF9F0A.toInt()),
+        HeroProfile("char_starcat.png", "哈基米", "富家千金", 0xFFA855F7.toInt()),
+        HeroProfile("char_zmaid.png", "GLM", "总是犯困", 0xFF3B82F6.toInt()),
+        HeroProfile("char_fan.png", "千问", "大小姐", 0xFF2563EB.toInt()),
+        HeroProfile("char_flute.png", "KIMI", "月之暗面", 0xFF64D2FF.toInt()),
     )
 
     private val SELECTABLE_SET = SELECTABLE_HEROES.map { it.file }.toSet()
@@ -227,6 +228,7 @@ internal object Art {
         dstRect: RectF,
         biasY: Float = 0.08f,
     ) {
+        if (radius <= 0.5f || bmp.isRecycled || bmp.width <= 0 || bmp.height <= 0) return
         val diam = radius * 2f
         val sc = maxOf(diam / bmp.width.toFloat(), diam / bmp.height.toFloat())
         val dw = bmp.width * sc
@@ -954,27 +956,31 @@ internal class Board(
 
     fun play(list: JSONArray, passed: Boolean, motion: Boolean) {
         motionEnabled = motion
-        frames = list.objects()
+        val safeFrames = ArrayList<JSONObject>(list.length())
+        for (i in 0 until list.length()) {
+            list.optJSONObject(i)?.let { safeFrames.add(it) }
+        }
+        frames = safeFrames
         passedOnFinish = passed
         resetStateFromGrid()
         if (frames.isEmpty()) {
             pos = -1
             playing = false
-            onFrameChanged?.invoke(0, 0, null)
+            runCatching { onFrameChanged?.invoke(0, 0, null) }
             invalidate()
             return
         }
         if (motion) {
             pos = 0
-            applyFrame(frames[0], emitFx = true)
+            runCatching { applyFrame(frames[0], emitFx = true) }
             playing = frames.size > 1
             playbackAccum = 0f
             ensureLoop()
         } else {
             pos = frames.lastIndex
-            applyFrame(frames[pos], emitFx = false)
+            runCatching { applyFrame(frames[pos], emitFx = false) }
             playing = false
-            onFrameChanged?.invoke(pos + 1, frames.size, frames[pos])
+            runCatching { onFrameChanged?.invoke(pos + 1, frames.size, frames[pos]) }
             invalidate()
         }
     }
@@ -987,7 +993,7 @@ internal class Board(
             if (pos >= frames.lastIndex) {
                 resetStateFromGrid()
                 pos = 0
-                applyFrame(frames[0], emitFx = true)
+                runCatching { applyFrame(frames[0], emitFx = true) }
             }
             playing = true
             playbackAccum = 0f
@@ -1001,7 +1007,7 @@ internal class Board(
         playing = false
         if (pos < frames.lastIndex) {
             pos++
-            applyFrame(frames[pos], emitFx = true)
+            runCatching { applyFrame(frames[pos], emitFx = true) }
             ensureLoop()
         } else if (passedOnFinish && !confettiFired) {
             confettiFired = true
@@ -1020,7 +1026,7 @@ internal class Board(
         playing = false
         pos = -1
         resetStateFromGrid()
-        onFrameChanged?.invoke(0, frames.size, null)
+        runCatching { onFrameChanged?.invoke(0, frames.size, null) }
         invalidate()
     }
 
@@ -1039,9 +1045,9 @@ internal class Board(
         val ty = f.optInt("ty", ny)
 
         gemSet.clear()
-        f.optJSONArray("gems")?.let { arr -> for (i in 0 until arr.length()) gemSet.add(arr.getString(i)) }
+        f.optJSONArray("gems")?.let { arr -> for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotEmpty() }?.let { gemSet.add(it) } }
         doorSet.clear()
-        f.optJSONArray("doors")?.let { arr -> for (i in 0 until arr.length()) doorSet.add(arr.getString(i)) }
+        f.optJSONArray("doors")?.let { arr -> for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotEmpty() }?.let { doorSet.add(it) } }
         f.optJSONObject("hp")?.let { hpObj ->
             val keys = hpObj.keys()
             while (keys.hasNext()) {
@@ -1196,6 +1202,7 @@ internal class Board(
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!loopActive) return
+        try {
         val dt = if (lastFrameNanos == 0L) 0.016f
         else ((frameTimeNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0.001f, 0.04f)
         lastFrameNanos = frameTimeNanos
@@ -1208,7 +1215,7 @@ internal class Board(
                 playbackAccum -= interval
                 if (pos < frames.lastIndex) {
                     pos++
-                    applyFrame(frames[pos], emitFx = true)
+                    runCatching { applyFrame(frames[pos], emitFx = true) }
                 } else {
                     playing = false
                     if (passedOnFinish && !confettiFired) {
@@ -1283,12 +1290,17 @@ internal class Board(
             invalidate()
             stopLoop()
         }
+        } catch (t: Throwable) {
+            playing = false
+            stopLoop()
+            CrashLog.record(context, "Board.doFrame", t)
+        }
     }
 
     override fun onDraw(c: Canvas) {
         if (width <= 0 || height <= 0 || grid.isEmpty()) return
-
-        c.save()
+        val saveCount = c.save()
+        try {
         if (shakeTime > 0f) {
             val k = shakeTime * 4f
             c.translate((Random.nextFloat() - 0.5f) * shakeMag * k, (Random.nextFloat() - 0.5f) * shakeMag * k)
@@ -1518,7 +1530,11 @@ internal class Board(
             c.drawText(p.text, p.x, p.y, textPaint)
         }
 
-        c.restore()
+        } catch (t: Throwable) {
+            CrashLog.record(context, "Board.onDraw", t)
+        } finally {
+            c.restoreToCount(saveCount)
+        }
     }
 
     private fun drawPortal(c: Canvas, cx: Float, cy: Float) {
@@ -1633,7 +1649,7 @@ internal class Board(
                 "knight" -> knightBmp
                 else -> slimeBmp
             }
-            if (sprite != null) {
+            if (sprite != null && !sprite.isRecycled && sprite.width > 0 && sprite.height > 0) {
                 val maxW = cellSize * 0.84f
                 val maxH = cellSize * 0.86f
                 val sc = minOf(maxW / sprite.width, maxH / sprite.height)

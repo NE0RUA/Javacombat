@@ -1,6 +1,8 @@
 package cn.javacombat.adventure
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.*
@@ -8,6 +10,7 @@ import android.graphics.drawable.*
 import android.os.*
 import android.text.TextUtils
 import android.view.*
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.compose.runtime.*
 import org.json.*
@@ -435,6 +438,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
+        CrashLog.install(this)
         val prefs = getSharedPreferences("display", 0)
         if (!user.has("mode")) user.put("mode", prefs.getString("mode", "auto") ?: "auto")
         if (!user.has("motion")) user.put("motion", prefs.getBoolean("motion", true))
@@ -875,7 +879,7 @@ class MainActivity : Activity() {
                 text = "☰ 目录 (${curIdx + 1}/${cards.size})"; textSize = 12f; typeface = Typeface.DEFAULT_BOLD
                 setTextColor(blue); setPadding(dp(12), dp(7), dp(12), dp(7))
                 press(tint, 99) {
-                    GlassSheetDialog.showSheet(this@MainActivity, unit.getString("title"), "共 ${cards.size} 节微课", dark, motion) { host, d ->
+                    GlassSheetDialog.showSheet(this@MainActivity, unit.getString("title"), "共 ${cards.size} 节微课 · ${cards.size * 2} 页", dark, motion) { host, d ->
                         cards.forEachIndexed { idx, item ->
                             val cid = item.getString("id")
                             val rowBtn = TextView(this@MainActivity).apply {
@@ -900,19 +904,41 @@ class MainActivity : Activity() {
             topRow.addView(favBtn)
             addView(topRow, LinearLayout.LayoutParams(F, W))
 
+            val progressHost = LinearLayout(context).apply { orientation = 1 }
+            addView(progressHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+
+            val eyebrow = LinearLayout(context).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
+            eyebrow.addView(TextView(context).apply {
+                text = "✦ ${unit.optString("title")}"
+                textSize = 11.5f; typeface = Typeface.DEFAULT_BOLD; setTextColor(palette.amber)
+            })
             val tag = c.optString("examTag")
-            if (tag.isNotBlank()) label(tag, 11, palette.rose, true, 10).apply {
-                background = shape(palette.roseBg, 99)
-                setPadding(dp(10), dp(4), dp(10), dp(4))
+            if (tag.isNotBlank()) {
+                eyebrow.addView(TextView(context).apply {
+                    text = tag; textSize = 10f; typeface = Typeface.DEFAULT_BOLD; setTextColor(palette.rose)
+                    background = shape(palette.roseBg, 99)
+                    setPadding(dp(8), dp(2), dp(8), dp(2))
+                }, LinearLayout.LayoutParams(W, W).apply { marginStart = dp(6) })
             }
-            label(c.getString("title"), 23, ink, true, 6)
+            addView(eyebrow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
+            label(c.getString("title"), 22, ink, true, 5)
 
             val segRow = group(true, true, 12, 4) {}
             val pageBox = LinearLayout(context).apply { orientation = 1 }
             addView(pageBox, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
+            val footerHost = LinearLayout(context).apply { orientation = 1 }
+
+            val qs = byKpId[id].orEmpty()
+            if (qs.isNotEmpty()) button("配套练习 · ${qs.size} 题", palette.emerald) { quiz(qs, unitId = unit.optInt("id")) }
+            addView(footerHost, LinearLayout.LayoutParams(F, W))
 
             lateinit var renderSubPage: () -> Unit
             renderSubPage = {
+                val totalPages = (cards.size * 2).coerceAtLeast(1)
+                val frac = (curIdx * 2 + subPage + 1).toFloat() / totalPages.toFloat()
+                progressHost.removeAllViews()
+                progressHost.addView(LessonUi.progressBar(this@MainActivity, frac, palette), LinearLayout.LayoutParams(F, dp(4)))
+
                 segRow.removeAllViews()
                 listOf("第 1 页 · 互动示范", "第 2 页 · 考点精讲").forEachIndexed { idx, txt ->
                     val on = idx == subPage
@@ -921,6 +947,7 @@ class MainActivity : Activity() {
                             subPage = idx
                             SoundFx.play(Sfx.PAGE_TURN)
                             renderSubPage()
+                            scroll.smoothScrollTo(0, 0)
                         }
                     }
                 }
@@ -928,61 +955,95 @@ class MainActivity : Activity() {
                 if (subPage == 0) {
                     val plain = c.optString("plainExplain")
                     if (plain.isNotBlank()) {
-                        pageBox.group(card = true, gap = 0) {
-                            label("💡 大白话秒懂", 12, palette.sky, true)
-                            label(RichText.render(plain, dark, resources.displayMetrics.density), 14, ink, gap = 6)
-                        }
+                        pageBox.addView(
+                            LessonUi.plainExplainCard(this@MainActivity, plain, dark, palette),
+                            LinearLayout.LayoutParams(F, W),
+                        )
                     }
                     val labView = MicroLabView.create(context, c, unit.optInt("id"), dark, motion)
                     pageBox.addView(labView, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(10) })
                 } else {
-                    pageBox.group(card = true, gap = 0) {
-                        label("考点精讲（4 色重点）", 15, blue, true)
-                        label("琥珀重点 · 天蓝代码 · 翠绿结论 · 玫红易错", 11, sub, gap = 3)
-                        c.arr("bullets").strings().forEach {
-                            label(RichText.render("•  $it", dark, resources.displayMetrics.density), 14, ink, gap = 9)
-                        }
+                    pageBox.addView(LessonUi.legendCard(this@MainActivity, palette), LinearLayout.LayoutParams(F, W))
+                    c.arr("bullets").strings().forEachIndexed { idx, bullet ->
+                        pageBox.addView(
+                            LessonUi.bulletCard(this@MainActivity, idx + 1, bullet, dark, palette),
+                            LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) },
+                        )
                     }
                     val code = c.optString("codeExample", "")
                     if (code.isNotBlank() && code != "null") {
-                        pageBox.group(gap = 10) {
-                            label("标准代码示例", 12, palette.emerald, true)
-                            label(code, 13, palette.codeText, gap = 4).apply {
-                                typeface = Typeface.MONOSPACE
-                                setTextIsSelectable(true)
-                                setPadding(dp(12), dp(10), dp(12), dp(10))
-                                background = shape(palette.codeBg, 14, palette.panelBorder)
-                                layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }
-                            }
-                        }
-                        pageBox.button("动手编程试一试") { editor(null, false, code) }
+                        pageBox.addView(
+                            LessonUi.codeExampleCard(
+                                activity = this@MainActivity,
+                                code = code,
+                                p = palette,
+                                motion = motion,
+                                onCopy = { toast("已复制示例代码", ToastKind.OK) },
+                                onRun = { editor(null, false, code) },
+                            ),
+                            LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) },
+                        )
                     }
                     val trap = c.optString("trap")
                     if (trap.isNotBlank()) {
-                        pageBox.label(RichText.render("⚠ 易错陷阱：$trap", dark, resources.displayMetrics.density), 13, ink, gap = 10).apply {
-                            setPadding(dp(14), dp(12), dp(14), dp(12))
-                            background = shape(palette.roseBg, 16, (0x44 shl 24) or (palette.rose and 0x00FFFFFF))
-                            layoutParams = LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) }
-                        }
+                        pageBox.addView(
+                            LessonUi.trapCard(this@MainActivity, trap, dark, palette),
+                            LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) },
+                        )
                     }
                 }
-                if (motion) pageBox.animateStaggerEntrance(true, 3)
+                if (motion) pageBox.animateStaggerEntrance(true, 6)
+
+                footerHost.removeAllViews()
+                footerHost.addView(
+                    LessonUi.paginationFooter(
+                        activity = this@MainActivity,
+                        cardIdx = curIdx,
+                        totalCards = cards.size,
+                        subPage = subPage,
+                        p = palette,
+                        motion = motion,
+                        onPrev = {
+                            SoundFx.play(Sfx.PAGE_TURN)
+                            if (subPage == 1) {
+                                subPage = 0
+                                renderSubPage()
+                                scroll.smoothScrollTo(0, 0)
+                            } else if (curIdx > 0) {
+                                back()
+                                lessonById(cards[curIdx - 1].getString("id"))
+                            }
+                        },
+                        onJumpSub = { target ->
+                            if (subPage != target) {
+                                subPage = target
+                                SoundFx.play(Sfx.PAGE_TURN)
+                                renderSubPage()
+                                scroll.smoothScrollTo(0, 0)
+                            }
+                        },
+                        onNext = {
+                            SoundFx.play(Sfx.PAGE_TURN)
+                            if (subPage == 0) {
+                                subPage = 1
+                                renderSubPage()
+                                scroll.smoothScrollTo(0, 0)
+                            } else {
+                                if (!user.obj("read").optBoolean(id)) { user.obj("read").put(id, true); xp(10) }
+                                if (curIdx < cards.lastIndex) {
+                                    back()
+                                    lessonById(cards[curIdx + 1].getString("id"))
+                                } else {
+                                    toast("已完成本节学习 +10 XP", ToastKind.OK)
+                                    back()
+                                }
+                            }
+                        },
+                    ),
+                    LinearLayout.LayoutParams(F, W),
+                )
             }
             renderSubPage()
-
-            val qs = byKpId[id].orEmpty()
-            if (qs.isNotEmpty()) button("配套练习 · ${qs.size} 题", palette.emerald) { quiz(qs, unitId = unit.optInt("id")) }
-
-            group(true, gap = 12) {
-                label("上一节", 13, if (curIdx > 0) blue else sub, true, flex = true, fill = tint) {
-                    if (curIdx > 0) { back(); lessonById(cards[curIdx - 1].getString("id")) }
-                }.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6); alpha = if (curIdx > 0) 1f else 0.4f }
-                label(if (curIdx < cards.lastIndex) "下一节 ›" else "完成本节 ✓", 13, Color.WHITE, true, flex = true, fill = accent) {
-                    if (!user.obj("read").optBoolean(id)) { user.obj("read").put(id, true); xp(10) }
-                    if (curIdx < cards.lastIndex) { back(); lessonById(cards[curIdx + 1].getString("id")) }
-                    else { toast("已完成学习 +10 XP", ToastKind.OK); back() }
-                }.apply { (layoutParams as LinearLayout.LayoutParams).marginStart = dp(6) }
-            }
         }
     }
 
@@ -1119,7 +1180,50 @@ class MainActivity : Activity() {
         label("学习助手", 19, ink, true, 20)
         tile("零基础随身助教 · 31 条词典", "搜索符号/关键字与本页指引") { openAssistant() }
         tile("8 步零基础启蒙学院", "单词闪卡、拼装工坊与循环实验") { tutorial() }
-        tile("JavaCombat  1.2.2", "开源许可与离线数据") {
+        val savedCrash = CrashLog.read(this@MainActivity)
+        if (savedCrash.isNotBlank()) {
+            tile("🩺 最近错误诊断日志", "点此查看或复制堆栈，方便定位设备问题", "有记录") {
+                GlassSheetDialog.showSheet(this@MainActivity, "错误诊断日志", "仅保存在本机，可一键复制反馈", dark, motion) { host, d ->
+                    val logView = TextView(this@MainActivity).apply {
+                        text = CrashLog.read(this@MainActivity).ifBlank { "暂无错误记录" }
+                        textSize = 11f
+                        typeface = Typeface.MONOSPACE
+                        setTextColor(palette.codeText)
+                        setTextIsSelectable(true)
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        background = shape(palette.codeBg, 14, palette.panelBorder)
+                    }
+                    host.addView(HorizontalScrollView(this@MainActivity).apply {
+                        isHorizontalScrollBarEnabled = false
+                        addView(logView)
+                    }, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) })
+                    val btnRow = LinearLayout(this@MainActivity).apply { orientation = 0 }
+                    val copyBtn = TextView(this@MainActivity).apply {
+                        text = "复制日志"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                        setTextColor(Color.WHITE); background = shape(accent, 99); minHeight = dp(44)
+                        setOnClickListener {
+                            val cm = getSystemService(ClipboardManager::class.java)
+                            cm?.setPrimaryClip(ClipData.newPlainText("JavaCombat Crash Log", CrashLog.read(this@MainActivity)))
+                            SoundFx.play(Sfx.TICK)
+                            toast("已复制错误日志", ToastKind.OK)
+                        }
+                    }
+                    val clearBtn = TextView(this@MainActivity).apply {
+                        text = "清除日志"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+                        setTextColor(palette.rose); background = shape(palette.roseBg, 99); minHeight = dp(44)
+                        setOnClickListener {
+                            CrashLog.clear(this@MainActivity)
+                            toast("已清除错误日志", ToastKind.INFO)
+                            d.dismissAnimated { refresh() }
+                        }
+                    }
+                    btnRow.addView(copyBtn, LinearLayout.LayoutParams(0, W, 1f).apply { marginEnd = dp(8) })
+                    btnRow.addView(clearBtn, LinearLayout.LayoutParams(0, W, 1f))
+                    host.addView(btnRow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(12) })
+                }
+            }
+        }
+        tile("JavaCombat  1.2.3", "开源许可与离线数据") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {
@@ -1929,20 +2033,22 @@ class MainActivity : Activity() {
                     gravity = Gravity.CENTER
                 }
                 board!!.onFrameChanged = { idx, total, f ->
-                    frameInfo.text = "$idx / $total"
-                    playLabel.text = if (board.isPlaying()) "⏸ 暂停" else "▶ 回放"
-                    liveVarHost?.removeAllViews()
-                    f?.optJSONObject("vars")?.let { vo ->
-                        val ks = vo.keys()
-                        while (ks.hasNext()) {
-                            val k = ks.next()
-                            liveVarHost?.addView(TextView(context).apply {
-                                text = "$k=${vo.optString(k)}"; textSize = 11f; typeface = Typeface.MONOSPACE
-                                setTextColor(palette.sky); setPadding(dp(8), dp(3), dp(8), dp(3))
-                                background = shape(palette.skyBg, 99)
-                            }, LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(6) })
+                    runCatching {
+                        frameInfo.text = "$idx / $total"
+                        playLabel.text = if (board.isPlaying()) "⏸ 暂停" else "▶ 回放"
+                        liveVarHost?.removeAllViews()
+                        f?.optJSONObject("vars")?.let { vo ->
+                            val ks = vo.keys()
+                            while (ks.hasNext()) {
+                                val k = ks.next()
+                                liveVarHost?.addView(TextView(context).apply {
+                                    text = "$k=${vo.optString(k)}"; textSize = 11f; typeface = Typeface.MONOSPACE
+                                    setTextColor(palette.sky); setPadding(dp(8), dp(3), dp(8), dp(3))
+                                    background = shape(palette.skyBg, 99)
+                                }, LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(6) })
+                            }
                         }
-                    }
+                    }.onFailure { CrashLog.record(applicationContext, "board.onFrameChanged", it) }
                 }
                 val ctrlRow = LinearLayout(context).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
                 playLabel.setOnClickListener {
@@ -1967,7 +2073,12 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(W, W).apply { marginStart = dp(6) })
                 ctrlRow.addView(frameInfo, LinearLayout.LayoutParams(0, W, 1f))
                 addView(ctrlRow, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
-                liveVarHost?.let { addView(it, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) }) }
+                liveVarHost?.let { host ->
+                    addView(HorizontalScrollView(context).apply {
+                        isHorizontalScrollBarEnabled = false
+                        addView(host)
+                    }, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(6) })
+                }
             }
 
             // Segmented Tier Switcher (right under the Board so Board + Diagnostics stay visible!)
@@ -2015,8 +2126,9 @@ class MainActivity : Activity() {
                     text = lbl; textSize = 12f; typeface = Typeface.MONOSPACE; setTextColor(blue)
                     setPadding(dp(11), dp(7), dp(11), dp(7)); background = shape(tint, 10)
                     setOnClickListener {
-                        val s = code.selectionStart.coerceAtLeast(0)
-                        val e = code.selectionEnd.coerceAtLeast(0)
+                        val len = code.text.length
+                        val s = code.selectionStart.coerceIn(0, len)
+                        val e = code.selectionEnd.coerceIn(0, len)
                         code.text.replace(min(s, e), maxOf(s, e), txt)
                         SoundFx.play(Sfx.TICK)
                     }
@@ -2042,62 +2154,76 @@ class MainActivity : Activity() {
             addView(diagHost, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
 
             fun runJudge(src: String) {
+                runCatching {
+                    getSystemService(InputMethodManager::class.java)
+                        ?.hideSoftInputFromWindow(code.windowToken, 0)
+                }
                 val args = data?.text?.toString().orEmpty()
-                code.setText(src)
+                if (code.text.toString() != src) code.setText(src)
                 draft.put("body", src).put("stdin", args)
                 save()
                 run.isEnabled = false
                 outBox.text = "编译运行中…"
+                outBox.setTextColor(sub)
                 diagHost.removeAllViews()
-                worker.execute {
-                    val r = Engine.execute(applicationContext, src, if (arena) item else null, args)
+                Engine.executeAsync(applicationContext, src, if (arena) item else null, args) { r ->
                     runOnUiThread {
                         if (isDestroyed || !outBox.isAttachedToWindow) return@runOnUiThread
-                        run.isEnabled = true
-                        val ok = r.optBoolean("passed")
-                        val stdout = r.optString("stdout")
-                        val errRaw = r.optString("error")
-                        val frames = r.arr("frames")
+                        try {
+                            run.isEnabled = true
+                            val ok = r.optBoolean("passed")
+                            val stdout = r.optString("stdout")
+                            val errRaw = r.optString("error")
+                            val frames = r.optJSONArray("frames") ?: JSONArray()
 
-                        if (ok) {
-                            val lineCount = src.lines().count { it.trim().isNotEmpty() && !it.trim().startsWith("//") }
-                            val opt = item?.optInt("optimalLines", 99) ?: 99
-                            val stars = when { lineCount <= opt -> 3; lineCount <= opt + 3 -> 2; else -> 1 }
-                            outBox.text = (if (arena) "🎉 通关成功！${"★".repeat(stars)} ($lineCount 行 / 最佳≤$opt 行)" else "✓ 执行通过") +
-                                if (stdout.isNotBlank()) "\n$stdout" else ""
-                            outBox.setTextColor(palette.emerald)
-                            if (item != null) {
-                                val log = user.obj(if (arena) "passed" else "practiced")
-                                if (!log.optBoolean(id)) {
-                                    log.put(id, true)
-                                    if (arena) user.obj("arenaStars").put(id, stars)
-                                    val baseXp = if (arena) item.optInt("xp", 50) else 5
-                                    xp(if (tier == 3) (baseXp * 1.5).toInt() else baseXp)
-                                } else if (arena && stars > user.obj("arenaStars").optInt(id)) {
-                                    user.obj("arenaStars").put(id, stars); save()
+                            if (ok) {
+                                val lineCount = src.lines().count { it.trim().isNotEmpty() && !it.trim().startsWith("//") }
+                                val opt = item?.optInt("optimalLines", 99) ?: 99
+                                val stars = when { lineCount <= opt -> 3; lineCount <= opt + 3 -> 2; else -> 1 }
+                                outBox.text = (if (arena) "🎉 通关成功！${"★".repeat(stars)} ($lineCount 行 / 最佳≤$opt 行)" else "✓ 执行通过") +
+                                    if (stdout.isNotBlank()) "\n$stdout" else ""
+                                outBox.setTextColor(palette.emerald)
+                                if (item != null) {
+                                    val log = user.obj(if (arena) "passed" else "practiced")
+                                    if (!log.optBoolean(id)) {
+                                        log.put(id, true)
+                                        if (arena) user.obj("arenaStars").put(id, stars)
+                                        val baseXp = if (arena) item.optInt("xp", 50) else 5
+                                        xp(if (tier == 3) (baseXp * 1.5).toInt() else baseXp)
+                                    } else if (arena && stars > user.obj("arenaStars").optInt(id)) {
+                                        user.obj("arenaStars").put(id, stars); save()
+                                    }
                                 }
-                            }
-                            if (arena) {
-                                val idx = levels.indexOfFirst { it.optString("id") == id }
-                                val next = levels.getOrNull(idx + 1)
-                                if (next != null) {
-                                    diagHost.button("下一关：${next.getString("title")} ›", palette.emerald) { back(); editor(next, true) }
+                                if (arena) {
+                                    val idx = levels.indexOfFirst { it.optString("id") == id }
+                                    val next = levels.getOrNull(idx + 1)
+                                    if (next != null) {
+                                        diagHost.button("下一关：${next.optString("title", "下一关")} ›", palette.emerald) { back(); editor(next, true) }
+                                    }
                                 }
+                            } else {
+                                val d = ErrorTranslator.translate(errRaw, src)
+                                outBox.text = stdout.ifBlank { "运行未通过，请查看上方中文报错诊断。" }
+                                outBox.setTextColor(palette.rose)
+                                diagHost.group(card = true, gap = 0, pad = 12) {
+                                    label("❌ ${d.title}${d.line?.let { "（第 $it 行附近）" }.orEmpty()}", 14, palette.rose, true)
+                                    label(d.explanation, 13, ink, gap = 5)
+                                    label("💡 修复建议：${d.fixHint}", 12, palette.amber, true, 5)
+                                    if (d.raw.isNotBlank()) label("原始输出：${d.raw}", 11, sub, gap = 5).apply { typeface = Typeface.MONOSPACE }
+                                }
+                                diagHost.shakeError(motion, hapticOn)
                             }
-                        } else {
-                            val d = ErrorTranslator.translate(errRaw, src)
-                            outBox.text = stdout.ifBlank { "运行未通过，请查看上方中文报错诊断。" }
+                            runCatching { board?.play(frames, ok, motion) }
+                                .onFailure { CrashLog.record(applicationContext, "board.play", it) }
+                            runCatching {
+                                if (board != null) scroll.smoothScrollTo(0, maxOf(0, board.top - safe.top - dp(10)))
+                            }
+                        } catch (t: Throwable) {
+                            CrashLog.record(applicationContext, "runJudge.ui", t)
+                            run.isEnabled = true
+                            outBox.text = "运行结果展示异常：${t.javaClass.simpleName}（可在「我的」页查看错误日志）"
                             outBox.setTextColor(palette.rose)
-                            diagHost.group(card = true, gap = 0, pad = 12) {
-                                label("❌ ${d.title}${d.line?.let { "（第 $it 行附近）" }.orEmpty()}", 14, palette.rose, true)
-                                label(d.explanation, 13, ink, gap = 5)
-                                label("💡 修复建议：${d.fixHint}", 12, palette.amber, true, 5)
-                                if (d.raw.isNotBlank()) label("原始输出：${d.raw}", 11, sub, gap = 5).apply { typeface = Typeface.MONOSPACE }
-                            }
-                            diagHost.shakeError(motion, hapticOn)
                         }
-                        board?.play(frames, ok, motion)
-                        if (board != null) scroll.smoothScrollTo(0, maxOf(0, board.top - safe.top - dp(10)))
                     }
                 }
             }

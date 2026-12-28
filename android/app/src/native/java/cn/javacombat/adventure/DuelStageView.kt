@@ -305,7 +305,7 @@ internal class DuelStageView(
         textPaint.textAlign = Paint.Align.RIGHT
         textPaint.color = p.rose
         val bossPct = ((bossHp / bossMaxHp) * 100f).roundToInt()
-        c.drawText("银龙魔典 Boss  $bossPct%", w - 16f * density, barY - 6f * density, textPaint)
+        c.drawText("${Art.BOSS_NAME} Boss  $bossPct%", w - 16f * density, barY - 6f * density, textPaint)
 
         // Center Combo pill
         val mult = min(2.0, 1.0 + combo * 0.2)

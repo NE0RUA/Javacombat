@@ -6,6 +6,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.view.animation.PathInterpolator
@@ -152,19 +153,19 @@ internal object RichText {
         data class StyleRange(val start: Int, val end: Int, val kind: Int)
         val styles = ArrayList<StyleRange>()
 
-        fun appendStyled(text: String) {
+        fun appendStyled(text: String, depth: Int = 0) {
             var cursor = 0
             while (cursor < text.length) {
                 val mBold = BOLD_RE.find(text, cursor)
                 val mWarn = WARN_RE.find(text, cursor)
                 val mOk = OK_RE.find(text, cursor)
-                val mCode = Regex("\uE000C(\\d+)\uE001").find(text, cursor)
+                val mCode = CODE_PLACEHOLDER_RE.find(text, cursor)
 
                 val candidates = listOfNotNull(
                     mBold?.let { Triple(it, 1, it.groupValues[1]) },
                     mWarn?.let { Triple(it, 2, it.groupValues[1]) },
                     mOk?.let { Triple(it, 3, it.groupValues[1]) },
-                    mCode?.let { Triple(it, 4, codes[it.groupValues[1].toInt()]) },
+                    mCode?.let { Triple(it, 4, codes.getOrNull(it.groupValues[1].toIntOrNull() ?: -1).orEmpty()) },
                 ).minByOrNull { it.first.range.first }
 
                 if (candidates == null) {
@@ -176,7 +177,11 @@ internal object RichText {
                     sb.append(text.substring(cursor, match.range.first))
                 }
                 val start = sb.length
-                sb.append(inner)
+                if (kind != 4 && depth < 3) {
+                    appendStyled(inner, depth + 1)
+                } else {
+                    sb.append(inner)
+                }
                 styles.add(StyleRange(start, sb.length, kind))
                 cursor = match.range.last + 1
             }
@@ -188,6 +193,7 @@ internal object RichText {
             when (sr.kind) {
                 1 -> { // **key** amber
                     sb.setSpan(ForegroundColorSpan(p.amber), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(BackgroundColorSpan(p.amberBg), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(StyleSpan(Typeface.BOLD), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 2 -> { // ==warn== rose
@@ -200,10 +206,92 @@ internal object RichText {
                     sb.setSpan(BackgroundColorSpan(p.emeraldBg), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(StyleSpan(Typeface.BOLD), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-                4 -> { // `code` sky monospace
+                4 -> { // `code` sky monospace (slightly compact for balanced inline height)
                     sb.setSpan(ForegroundColorSpan(p.sky), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(BackgroundColorSpan(p.skyBg), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     sb.setSpan(TypefaceSpan("monospace"), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(RelativeSizeSpan(0.92f), sr.start, sr.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        }
+        return sb
+    }
+
+    private val CODE_PLACEHOLDER_RE = Regex("\uE000C(\\d+)\uE001")
+}
+
+/**
+ * Lightweight single-pass Java syntax highlighter for dark IDE lesson cards.
+ * Uses strict token precedence (comments -> strings/chars -> annotations -> keywords -> types -> numbers -> method calls).
+ */
+internal object JavaSyntax {
+    private val KEYWORDS = setOf(
+        "public", "private", "protected", "class", "interface", "abstract", "extends", "implements",
+        "static", "final", "void", "int", "double", "float", "long", "short", "byte", "char", "boolean",
+        "if", "else", "switch", "case", "default", "for", "while", "do", "break", "continue", "return",
+        "new", "this", "super", "try", "catch", "finally", "throw", "throws", "import", "package",
+        "record", "true", "false", "null", "instanceof",
+    )
+
+    private val TYPES = setOf(
+        "String", "System", "Scanner", "Hero", "Object", "Integer", "Double", "Float", "Boolean",
+        "Math", "Arrays", "List", "ArrayList", "Map", "HashMap", "Set", "HashSet",
+        "Exception", "RuntimeException", "IOException", "ArithmeticException", "NullPointerException",
+        "File", "FileInputStream", "FileOutputStream", "BufferedReader", "FileReader", "FileWriter",
+        "Connection", "PreparedStatement", "ResultSet", "DriverManager",
+        "JFrame", "JButton", "JTextField", "JLabel", "JPanel",
+        "StringBuilder", "StringBuffer", "LocalDateTime", "DateTimeFormatter", "Thread", "Runnable",
+        "HeroAction",
+    )
+
+    private val TOKEN_RE = Regex(
+        """(/\*[\s\S]*?\*/|//[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[A-Za-z_]\w*)|(\b\d+(?:\.\d+)?[fFdDlL]?\b)|(\b[A-Za-z_]\w*\b)""",
+    )
+
+    fun highlight(code: String, dark: Boolean = true): SpannableStringBuilder {
+        val sb = SpannableStringBuilder(code)
+        val colComment = if (dark) 0xFF64748B.toInt() else 0xFF6B7280.toInt()
+        val colString = if (dark) 0xFF6EE7B7.toInt() else 0xFF047857.toInt()
+        val colKeyword = if (dark) 0xFFC084FC.toInt() else 0xFF7C3AED.toInt()
+        val colType = if (dark) 0xFFFBBF24.toInt() else 0xFFB45309.toInt()
+        val colNumber = if (dark) 0xFFFB923C.toInt() else 0xFFC2410C.toInt()
+        val colMethod = if (dark) 0xFF38BDF8.toInt() else 0xFF0369A1.toInt()
+
+        for (m in TOKEN_RE.findAll(code)) {
+            val start = m.range.first
+            val end = m.range.last + 1
+            when {
+                m.groups[1] != null -> {
+                    sb.setSpan(ForegroundColorSpan(colComment), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    sb.setSpan(StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                m.groups[2] != null -> {
+                    sb.setSpan(ForegroundColorSpan(colString), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                m.groups[3] != null -> {
+                    sb.setSpan(ForegroundColorSpan(colType), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                m.groups[4] != null -> {
+                    sb.setSpan(ForegroundColorSpan(colNumber), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                m.groups[5] != null -> {
+                    val word = m.value
+                    when {
+                        word in KEYWORDS -> {
+                            sb.setSpan(ForegroundColorSpan(colKeyword), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            sb.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                        word in TYPES -> {
+                            sb.setSpan(ForegroundColorSpan(colType), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        }
+                        else -> {
+                            var look = end
+                            while (look < code.length && code[look] == ' ') look++
+                            if (look < code.length && code[look] == '(') {
+                                sb.setSpan(ForegroundColorSpan(colMethod), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                            }
+                        }
+                    }
                 }
             }
         }

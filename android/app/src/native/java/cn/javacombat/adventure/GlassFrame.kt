@@ -217,13 +217,14 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
         val topStripH = if (safeTop > 0 || scrollFrac > 0f) {
             (safeTop + ((10f + 38f * scrollFrac) * density).toInt()).coerceIn(0, (height / 3).coerceAtLeast(1))
         } else 0
-        val botStripH = if (dockActive && dock != null) {
+        val botStripH = if (dockActive) {
             ((height - dock.top) + (48f * density).toInt()).coerceIn(1, (height / 3).coerceAtLeast(1))
         } else {
             (safeBottom + (40f * density).toInt()).coerceIn(0, (height / 3).coerceAtLeast(1))
         }
 
         if (hw && width > 0 && height > 0) {
+            try {
             ensureMistShaders(topStripH.toFloat(), botStripH.toFloat())
 
             // 2. Dual-tier progressive TOP blur (single capture into topSrcNode)
@@ -362,7 +363,7 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
             // 4. Shadow-free HyperOS 4 floating dock live Gaussian blur + on-demand optical lens
             val dNode = dockNode
             val lNode = lensNode
-            if (dockActive && dock != null && dNode != null) {
+            if (dockActive && dNode != null) {
                 val dw = dock.width
                 val dh = dock.height
                 val dl = dock.left
@@ -451,6 +452,10 @@ internal class GlassFrame(ctx: Context) : FrameLayout(ctx) {
                 canvas.restoreToCount(layerCount)
             }
             backdropDirty = false
+            } catch (t: Throwable) {
+                CrashLog.record(context, "GlassFrame.blur", t)
+                backdropDirty = false
+            }
         } else if (width > 0 && height > 0) {
             // Clean pre-API 31 translucent mist fallback at both top & bottom edges
             ensureMistShaders(topStripH.toFloat(), botStripH.toFloat())
