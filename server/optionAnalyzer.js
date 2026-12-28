@@ -148,6 +148,9 @@ function explainWrongChoice(q, userAnswer) {
   const rawUser = String(userAnswer ?? '').trim()
 
   if (type === 'tf') {
+    if (typeof q.wrongReason === 'string' && q.wrongReason.trim()) {
+      return q.wrongReason.trim()
+    }
     const expectedBool = Boolean(q.answer)
     const userLabel = rawUser === 'true' ? '正确 (√)' : (rawUser === 'false' ? '错误 (×)' : rawUser)
     const rightLabel = expectedBool ? '正确 (√)' : '错误 (×)'
@@ -160,6 +163,13 @@ function explainWrongChoice(q, userAnswer) {
     const wrongOpt = q.options.find(o => String(o.key).toUpperCase() === userKey)
     const rightOpt = q.options.find(o => String(o.key).toUpperCase() === rightKey)
     if (!wrongOpt || userKey === rightKey) return ''
+
+    if (q.wrongReasons && typeof q.wrongReasons === 'object') {
+      const authored = q.wrongReasons[userKey]
+      if (typeof authored === 'string' && authored.trim()) {
+        return authored.trim()
+      }
+    }
 
     const specific = detectJavaTrapReason(wrongOpt.text, rightOpt?.text || '', q.stem)
     if (specific) {
