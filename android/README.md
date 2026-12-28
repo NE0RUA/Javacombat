@@ -1,6 +1,6 @@
-# JavaCombat Android 1.3.0
+# JavaCombat Android 1.0.0 正式版
 
-包名 `cn.javacombat.adventure`，`versionCode 130`。使用原有调试签名覆盖安装 `1.1.3` / `1.2.0` ~ `1.2.6` 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
+包名 `cn.javacombat.adventure`，`versionCode 131`。使用原有调试签名覆盖安装 `1.1.3` / `1.2.0` ~ `1.3.0` 测试预览版 可保留 `interactive_progress` 中的本机进度。请勿卸载或清数据。
 
 ## 核心特性（对齐 `main` v1.1 + 1.3.0 内置 HIE 一镜到底引擎与体验精修）
 

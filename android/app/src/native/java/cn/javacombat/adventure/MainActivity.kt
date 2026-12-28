@@ -1934,7 +1934,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        tile("JavaCombat  1.3.0", "开源许可 · 内置 HIE 一镜到底引擎") {
+        tile("JavaCombat  1.0.0 正式版", "开源许可 · 内置 HIE 一镜到底引擎") {
             push("profile") {
                 label("开源许可与离线数据", 22, ink, true)
                 group(card = true) {

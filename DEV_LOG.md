@@ -630,3 +630,8 @@ npm test                     # 运行全部判题与 API 测试
    - `NativeCheck.java`：`191 PNGs decoded ... 18 OGG SFX present, zero ducks/HTML/WebView`；`Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts`；`ICU regex check passed (52 patterns verified)`。
    - `zipalign -c -P 16 4`：**ZIPALIGN_OK**；`aapt2 dump badging` 确认 `versionCode='130' versionName='1.3.0'`、`targetSdkVersion:'36'`、零 `uses-permission`。
    - 本地产物：`android/output/JavaCombat-Android-1.3.0-debug.apk`（`13,462,397` B / **12.84 MB**，SHA-256 `8ba451575ce22c8a4a5663c30a92db74a44279af1d4132476fd1bb989414884d`）。
+
+## 2026-12-28 JavaCombat 1.0.0 正式版（versionCode 131）
+- 此前 1.1.x–1.3.0 均为测试预览；本次以 `1.0.0` 作为首个正式版发布（内容等同 1.3.0，仅版本标识变更）。
+- `versionCode` 提升至 131 以保证可覆盖安装测试版；applicationId / 签名 / 存档不变。
+- 发布 tag：`v1.0.0-android`；旧 release 全部标记为 Pre-release（测试预览）。
