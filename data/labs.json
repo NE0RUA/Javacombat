@@ -85,7 +85,13 @@
       "欢迎进入Java"
     ],
     "xp": 60,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义公共类 Test01（类名须与文件名一致），并在类内写出标准入口方法 public static void main(String[] args)。",
+      "在 main 方法中使用 System.out.println(...) 输出题目要求的中文欢迎语。",
+      "检查所有括号成对闭合、英文双引号包裹字符串、语句末尾加英文分号 ;。"
+    ],
+    "explanation": "本题考察 Java 程序最基本的三层结构：类声明 → main 入口方法 → 控制台输出语句。System.out.println 会在输出内容后自动换行；新手最容易出错的是把中文分号或引号混入代码，或把 String[] args 漏写方括号。"
   },
   {
     "id": "lab-2-1",
@@ -189,7 +195,13 @@
       "回文"
     ],
     "xp": 80,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "先用整除 / 和取余 % 依次拆出数字的各位（或通过 while 循环将数字反转生成 rev）。",
+      "比较反转后的数字 rev 与原数字 origin 是否相等：相等则是回文数，否则不是。",
+      "注意在循环前先备份原数 origin，避免循环把原数除成 0 后无法比较。"
+    ],
+    "explanation": "回文数正读反读完全相同（如 1221）。核心算法是「取末位 → 拼新数 → 去末位」：每次用 n % 10 拿到个位，rev = rev * 10 + digit 拼接，再用 n /= 10 去掉个位。循环结束后判断 rev == origin 即可。"
   },
   {
     "id": "lab-2-2",
@@ -303,7 +315,13 @@
       "小鸡"
     ],
     "xp": 90,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "设公鸡 x 只（0~20）、母鸡 y 只（0~33），小鸡数量直接用 z = 100 - x - y 推导，减少一层循环。",
+      "在双层 for 循环内同时校验两个条件：z % 3 == 0 且 5*x + 3*y + z/3 == 100。",
+      "满足条件时格式化输出公鸡、母鸡、小鸡的只数。"
+    ],
+    "explanation": "「百钱买百鸡」是经典的枚举题。直接三层循环虽然可行，但用 z = 100 - x - y 降为两层循环更高效。切记必须校验 z % 3 == 0，因为 Java 整数除法会截断小数（如 10/3 == 3），不校验整除会产生错误解。"
   },
   {
     "id": "lab-2-3",
@@ -413,7 +431,13 @@
     "stdin": "5\n",
     "expectedContains": [],
     "xp": 85,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "使用 Scanner 读取目的地编号与货物重量，按业务规则确定首重单价与续重单价。",
+      "用 switch 或 if-else 区分区域费率，再用条件判断重量是否超过首重（如 <= 1kg 直接按首重计费）。",
+      "超出首重时向上取整或按续重公式累加总运费，并打印结果。"
+    ],
+    "explanation": "本题综合考察 Scanner 输入、switch/if-else 多分支选择以及分段计费逻辑。编写分段计费时建议先处理「未超首重」的基准情况，再处理「超出首重」的累加情况，逻辑清晰不易漏掉边界值。"
   },
   {
     "id": "lab-3-1",
@@ -548,7 +572,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 100,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "设计 BankAccount 类，用 private 封装账号与余额 balance，通过构造方法完成初始化。",
+      "编写存款 deposit(double amount) 和取款 withdraw(double amount) 方法，取款前必须判断余额是否足够。",
+      "在 BankApp 的 main 方法中创建账户对象，依次模拟存款、取款并打印最新余额。"
+    ],
+    "explanation": "面向对象封装的核心是「数据隐藏 + 行为校验」。把 balance 设为 private 后，外界不能随意改成负数，只能通过 deposit/withdraw 方法操作，从而在取款方法里统一拦截余额不足的非法请求。"
   },
   {
     "id": "lab-3-2",
@@ -683,7 +713,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 90,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义 Phone 类，封装品牌 brand、价格 price 等私有属性，提供构造方法和 getter/setter。",
+      "在类中添加打电话、发短信或展示手机信息的成员方法。",
+      "在 PhoneApp 中实例化手机对象并调用方法输出属性与行为结果。"
+    ],
+    "explanation": "本题练习标准 JavaBean 封装规范：属性私有化（private）、构造初始化（注意用 this.属性 区分同名参数）、对外暴露 public 的 getter/setter 与业务方法。掌握这套模板即可应对绝大多数类设计题。"
   },
   {
     "id": "lab-3-3",
@@ -818,7 +854,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 95,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "分别设计 Book 类（书名、作者等）和 Student 类（姓名、read(Book book) 方法）。",
+      "让 Student 的 read 方法接收一个 Book 对象作为参数，实现「人看书」的对象协作。",
+      "在 Task03App 中先创建 Book 和 Student 对象，再调用 student.read(book) 输出结果。"
+    ],
+    "explanation": "现实世界由多个对象协作完成任务。本题关键在于把 Book 对象当作参数传给 Student 的方法，体现了类与类之间的「依赖/关联关系」，而不是把所有属性硬塞进同一个类里。"
   },
   {
     "id": "lab-4-1",
@@ -969,7 +1011,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 120,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义抽象类 Camera（含私有属性 name/color、getter/setter 与抽象方法 takePhoto）。",
+      "编写子类（如 Aigo、Canon 等）使用 extends 继承 Camera，并用 @Override 实现抽象方法。",
+      "利用多态（父类引用 Camera 指向不同子类对象）统一调用拍照方法。"
+    ],
+    "explanation": "抽象类适合提取「共性属性 + 必须由子类各自实现的抽象行为」。子类继承抽象类后，必须重写全部抽象方法（除非子类本身也是抽象类）。调用时用父类 Camera 接收子类实例，运行时会自动绑定到具体子类的重写方法。"
   },
   {
     "id": "lab-4-2",
@@ -1112,7 +1160,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "先分别定义功能接口（如拍照、上网、播放等），接口中声明抽象行为方法。",
+      "编写智能手机类同时继承父类手机并使用 implements 实现多个接口（逗号分隔）。",
+      "在 Test 测试类中创建对象，分别测试各个接口能力的调用输出。"
+    ],
+    "explanation": "Java 是单继承、多实现：一个类只能 extends 一个父类，但可以 implements 多个接口。接口用来表达「具备某种能力」（如可拍照、可联网），非常适合给类按需装配扩展功能。"
   },
   {
     "id": "lab-5-1",
@@ -1246,7 +1300,13 @@
       "余额小于零"
     ],
     "xp": 100,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "创建自定义异常类（继承 Exception），提供带错误提示字符串 message 的构造方法并调用 super(message)。",
+      "在借记卡取款方法中判断：若取款额大于余额，使用 throw new 自定义异常(\"...\") 主动抛出，并在方法头用 throws 声明。",
+      "在 main 方法中用 try-catch 捕获该异常并打印 getMessage()。"
+    ],
+    "explanation": "本题考察自定义受检异常的完整闭环：定义异常类（extends Exception）→ 方法内 throw 抛出 → 方法签名 throws 声明 → 调用方 try-catch 捕获。切记区分 throw（方法体内抛异常对象）和 throws（方法声明处列异常类型）。"
   },
   {
     "id": "lab-5-2",
@@ -1382,7 +1442,13 @@
     "stdin": "admin\n123456\n",
     "expectedContains": [],
     "xp": 95,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义登录异常类继承 Exception，用于表示用户名或密码错误。",
+      "编写 login(String user, String pass) 校验方法，用 equals() 比对预设账号密码，不匹配则 throw 异常。",
+      "在 main 中读取输入并放入 try-catch 块调用 login，捕获异常后输出友好错误提示。"
+    ],
+    "explanation": "字符串内容比较必须使用 equals() 而非 ==（== 比较的是对象地址）。将业务校验失败封装成自定义异常后，正常登录流程和异常处理流程自然分离，代码更易维护。"
   },
   {
     "id": "lab-5-3",
@@ -1510,7 +1576,13 @@
     "stdin": "10\n",
     "expectedContains": [],
     "xp": 90,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "自定义非法输入异常类继承 Exception，通过 super(msg) 传递错误信息。",
+      "编写校验逻辑检查输入值是否越界或格式不合法，非法时主动 throw 抛出异常。",
+      "在测试类中使用 try-catch-finally 捕获并输出异常信息，验证程序不会崩溃。"
+    ],
+    "explanation": "异常机制的价值在于「优雅兜底」：当用户输入非法数据时，程序通过 catch 捕获并给出明确提示，而不是直接中断退出。记住 finally 块无论是否发生异常都会执行，适合做收尾提示或资源释放。"
   },
   {
     "id": "lab-6-1",
@@ -1620,7 +1692,13 @@
     "stdin": "13812345678\n",
     "expectedContains": [],
     "xp": 90,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "先检查手机号字符串是否为 null 且长度恰好等于 11（phone.length() == 11）。",
+      "遍历字符串的每个字符，使用 Character.isDigit(c) 或正则 matches(\"1\\\\d{10}\") 检查是否全为数字且以 1 开头。",
+      "根据校验结果输出合法或具体的非法原因。"
+    ],
+    "explanation": "字符串校验遵循「先判空、再判长、最后判内容」的防御式编程顺序。直接调用 phone.length() 若 phone 为 null 会触发 NullPointerException；用正则 \"^1\\\\d{10}$\" 或逐字符判断都能准确拦截含字母或位数不对的手机号。"
   },
   {
     "id": "lab-6-2",
@@ -1746,7 +1824,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 85,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "将输入数据存入数组，初始化 max、min 为数组第一个元素 arr[0]，sum 初始化为 0。",
+      "单次遍历数组：累加 sum，并动态更新最大值 max 和最小值 min。",
+      "遍历结束后用 (double) sum / arr.length 计算平均值，防止整数除法丢失小数部分。"
+    ],
+    "explanation": "数组统计最常见的两个坑：一是把 min 初始化为 0（如果数组全是正数，结果会错成 0），正确做法是初始化为 arr[0]；二是求平均值忘记把 sum 转成 double，导致小数被截断。"
   },
   {
     "id": "lab-6-3",
@@ -1872,7 +1956,13 @@
     "stdin": "1234\n",
     "expectedContains": [],
     "xp": 95,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "准备字符池字符串（包含大小写字母和数字 0-9），创建 Random 对象。",
+      "用 for 循环执行指定次数（如 4 或 6 次），每次生成 [0, pool.length()) 范围内的随机下标并取出对应字符。",
+      "使用 StringBuilder 拼接结果并在循环结束后转为 String 输出。"
+    ],
+    "explanation": "在循环内频繁拼接字符串时，使用 StringBuilder.append() 比直接用 + 效率更高、不会产生大量临时 String 对象。Random.nextInt(n) 生成的区间是左闭右开 [0, n)，刚好对应合法的字符下标范围。"
   },
   {
     "id": "lab-8-1",
@@ -1984,7 +2074,13 @@
       "复制"
     ],
     "xp": 120,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "使用 File 对象定位源目录并筛选后缀为 .java 的文件（endsWith(\".java\")）。",
+      "使用字节流或字符流（如 FileInputStream/FileOutputStream 或 BufferedReader/BufferedWriter）配合缓冲区循环读写复制。",
+      "在 finally 或 try-with-resources 中关闭流，确保缓冲区数据刷入目标文件。"
+    ],
+    "explanation": "IO 文件复制的标准范式是「开流 → 循环读写直到返回 -1 → 关闭流」。推荐使用 try-with-resources（try (var in = ...; var out = ...)）自动关闭资源，避免忘记 close() 导致文件句柄泄漏或内容未刷新。"
   },
   {
     "id": "lab-8-2",
@@ -2088,7 +2184,13 @@
       "Java"
     ],
     "xp": 100,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "使用 FileReader 打开 first.txt，使用 FileWriter 创建或覆盖 second.txt。",
+      "循环调用 read() 或 read(char[] buf) 读取字符，直到返回 -1，并将读到的实际长度写入 FileWriter。",
+      "确保流正常关闭（或使用 try-with-resources），再验证目标文件写入完成。"
+    ],
+    "explanation": "文本文件读写优先使用字符流（FileReader / FileWriter），它会自动按字符编码处理中文，不会像字节流单字节读写那样把汉字拆成乱码。用字符数组缓冲读取时，写出必须使用 writer.write(buf, 0, len) 避免把上次残留数据写进去。"
   },
   {
     "id": "lab-11-1",
@@ -2212,7 +2314,13 @@
       "Java核心技术"
     ],
     "xp": 140,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "通过 DriverManager.getConnection(...) 获取数据库连接，并准备 SQL 语句。",
+      "增删改（INSERT/UPDATE/DELETE）使用 PreparedStatement + executeUpdate()，查询（SELECT）使用 executeQuery() 并用 while (rs.next()) 遍历结果集。",
+      "按 ResultSet → Statement → Connection 的逆序关闭资源（或使用 try-with-resources）。"
+    ],
+    "explanation": "JDBC 编程核心五步：加载驱动/获取连接 → 预编译 SQL（PreparedStatement 可防 SQL 注入）→ 设置参数并执行 → 处理 ResultSet → 释放资源。记住查用 executeQuery，改用 executeUpdate。"
   },
   {
     "id": "lab-12-1",
@@ -2338,7 +2446,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 120,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "创建 JFrame 窗口，设置标题、尺寸、关闭行为（EXIT_ON_CLOSE）和合适的布局管理器（如 BorderLayout/GridLayout）。",
+      "添加输入文本框 JTextField、结果标签和运算符按钮 JButton。",
+      "为按钮注册 ActionListener，在 actionPerformed 中解析数字、完成运算并把结果写回界面。"
+    ],
+    "explanation": "Swing 界面开发遵循「容器 + 布局 + 组件 + 事件监听」四步法。点击按钮后将文本框字符串用 Double.parseDouble() 转为数值计算，并注意处理除数为 0 或非数字输入的异常情况，最后调用 setVisible(true) 显示窗口。"
   },
   {
     "id": "lab-12-2",
@@ -2456,7 +2570,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 120,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "创建 JFrame 窗口，使用 GridLayout 或分组 JPanel 排列书名、作者、价格等 JLabel 与 JTextField。",
+      "添加「提交/录入」和「重置」按钮并绑定 ActionListener。",
+      "点击提交时读取各文本框 getText() 内容并展示录入结果，点击重置时将文本框清空。"
+    ],
+    "explanation": "表单类 Swing 界面最清晰的做法是把表单行放入 GridLayout 面板放中央（BorderLayout.CENTER），把按钮栏放入 FlowLayout 面板放底部（BorderLayout.SOUTH）。通过 getText().trim() 获取用户输入并做非空校验。"
   },
   {
     "id": "lab-12-3",
@@ -2566,7 +2686,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "创建 JFrame 登录窗口，添加用户名输入框 JTextField、密码框 JPasswordField 和登录按钮。",
+      "为登录按钮绑定 ActionListener，读取用户名和 new String(pwdField.getPassword())。",
+      "比对正确账号密码后，用 JOptionPane.showMessageDialog 弹出登录成功或失败提示。"
+    ],
+    "explanation": "密码输入应使用 JPasswordField 以掩码隐藏字符，获取密码推荐用 new String(pwd.getPassword())。弹窗反馈直接调用 JOptionPane.showMessageDialog，是期末 Swing 编程题的高频考点。"
   },
   {
     "id": "exam-lab-p1_q41",
@@ -2686,7 +2812,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "先编写父类 Animal，声明受保护或私有的名字属性、构造方法和待重写的叫声/展示方法。",
+      "编写子类（如 Dog/Cat）继承 Animal，使用 super 调用父类构造并重写行为方法。",
+      "在 AnimalTest 的 main 方法中实例化对象并测试继承与多态输出。"
+    ],
+    "explanation": "真题高频考察继承与方法重写（@Override）：子类通过 extends 复用父类属性与构造（super(...) 必须在子类构造第一行），并按自身特性重写行为方法；测试类用父类引用接收子类对象即可体现多态。"
   },
   {
     "id": "exam-lab-p1_q42",
@@ -2697,54 +2829,78 @@
     "mode": "io_sandbox",
     "prompt": "给定一个文件夹d:\\\\abc, 编写程序能够遍历该文件夹的所有文件，并且输出。",
     "images": [],
-    "mainClass": "ExamPractice",
+    "mainClass": "TraverseFolder",
     "referenceFiles": [
       {
         "filename": "ExamPractice.java",
         "content": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}"
       }
     ],
-    "solutionCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}",
-    "skeletonCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "import java.io.File;\n\npublic class TraverseFolder {\n    public static void listAllFiles(File dir) {\n        if (dir == null || !dir.exists()) {\n            System.out.println(\"目录不存在：\" + dir);\n            return;\n        }\n        File[] files = dir.listFiles();\n        if (files == null) {\n            return;\n        }\n        for (File f : files) {\n            if (f.isDirectory()) {\n                System.out.println(\"[目录] \" + f.getAbsolutePath());\n                listAllFiles(f);\n            } else {\n                System.out.println(\"[文件] \" + f.getAbsolutePath());\n            }\n        }\n    }\n\n    public static void main(String[] args) {\n        File folder = new File(\"d:\\\\abc\");\n        listAllFiles(folder);\n    }\n}\n",
+    "skeletonCode": "import java.io.File;\n\npublic class TraverseFolder {\n    public static void listAllFiles(File dir) {\n        // TODO: 判断 dir 是否存在，遍历 dir.listFiles()，目录递归，文件输出路径\n    }\n\n    public static void main(String[] args) {\n        File folder = new File(\"d:\\\\abc\");\n        listAllFiles(folder);\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "public class ExamPractice {",
-          "display": "public class ExamPractice {",
+          "code": "import java.io.File;\n\npublic class TraverseFolder {\n    public static void listAllFiles(File dir) {",
+          "display": "import java.io.File;\n\npublic class TraverseFolder {\n    public static void listAllFiles(File dir) {",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "    public static void main(String[] args) {",
-          "display": "    public static void main(String[] args) {",
-          "indent": 1,
+          "code": "        if (dir == null || !dir.exists()) {\n            System.out.println(\"目录不存在：\" + dir);\n            return;\n        }",
+          "display": "        if (dir == null || !dir.exists()) {\n            System.out.println(\"目录不存在：\" + dir);\n            return;\n        }",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "        System.out.println(\"请根据题干要求实现完整类和主方法\");",
-          "display": "        System.out.println(\"____\");",
+          "code": "        File[] files = dir.listFiles();\n        if (files == null) {\n            return;\n        }",
+          "display": "        File[] files = dir.listFiles();\n        if (files == null) {\n            return;\n        }",
           "indent": 2,
-          "blankAnswer": "请根据题干要求实现完整类和主方法",
+          "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b4",
-          "code": "    }",
-          "display": "    }",
-          "indent": 1,
+          "code": "        for (File f : files) {\n            if (f.isDirectory()) {\n                System.out.println(\"[目录] \" + f.getAbsolutePath());",
+          "display": "        for (File f : files) {\n            if (f.isDirectory()) {\n                System.out.println(\"[目录] \" + f.getAbsolutePath());",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b5",
-          "code": "}",
-          "display": "}",
+          "code": "                listAllFiles(f);\n            } else {\n                System.out.println(\"[文件] \" + f.getAbsolutePath());",
+          "display": "                listAllFiles(f);\n            } else {\n                System.out.println(\"[文件] \" + f.getAbsolutePath());",
+          "indent": 3,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b6",
+          "code": "            }\n        }\n    }",
+          "display": "            }\n        }\n    }",
+          "indent": 3,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b7",
+          "code": "\n    public static void main(String[] args) {\n        File folder = new File(\"d:\\\\abc\");",
+          "display": "\n    public static void main(String[] args) {\n        File folder = new File(\"d:\\\\abc\");",
           "indent": 0,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "        listAllFiles(folder);\n    }\n}",
+          "display": "        listAllFiles(folder);\n    }\n}",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         }
@@ -2752,21 +2908,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "File[] files = file.listFile();",
+          "display": "File[] files = file.listFile();",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "File 类获取子文件数组的方法名是 listFiles()（复数），不是 listFile()"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "if (file.isDir()) {",
+          "display": "if (file.isDir()) {",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "判断目录的方法是 isDirectory()，File 类没有 isDir() 方法"
         }
       ]
     },
@@ -2774,7 +2930,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "编写静态递归方法 listAllFiles(File dir)，先判断 dir.exists()，再调用 dir.listFiles() 获取子项数组。",
+      "遍历子项数组：若 f.isDirectory() 为真则递归调用 listAllFiles(f)，否则输出文件路径 f.getAbsolutePath()。",
+      "在 main 中创建 new File(\"d:\\\\abc\")（注意双反斜杠转义）并调用递归方法。"
+    ],
+    "explanation": "递归遍历文件夹是 IO 章节经典真题。核心就三步：判空防空指针（listFiles() 在无权限或非目录时可能返回 null）→ 目录递归深入 → 文件直接输出。Java 字符串中反斜杠必须写成 \\\\。"
   },
   {
     "id": "exam-lab-p3_q43",
@@ -2894,7 +3056,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义矩形/盒子类，声明长 length、宽 width（及高）等属性与构造方法。",
+      "编写计算面积 area() 或体积的方法并返回计算结果。",
+      "在 BoxTest 的 main 中实例化对象，调用方法打印结果。"
+    ],
+    "explanation": "本题考察基础类的封装与成员方法返回值设计。构造方法参数与成员变量同名时必须使用 this.length = length 区分，避免发生自赋值导致属性保持默认值 0。"
   },
   {
     "id": "exam-lab-p3_q44",
@@ -2905,54 +3073,78 @@
     "mode": "console_oop",
     "prompt": "按要求编写一个Java应用程序：\n(1)定义一个接口CanCry，描述会吼叫的方法public void cry()。\n(2)分别定义狗类（Dog）和猫类（Cat），实现CanCry接口。实现方法的功能分别为：打印输出“我是狗，我的叫声是汪汪汪”、“我是猫，我的叫声是喵喵喵”。\n(3)定义一个主类G，\n①定义一个void makeCry(CanCry c)方法，其中让会吼叫的事物吼叫。\n②在main方法中创建狗类对象（dog）、猫类对象（cat）、G类对象（g），用g调用makecry方法，让狗和猫吼叫。\n【输出形式】我是XXX，我的叫声是XXX\n【样例输出】我是狗，我的叫声是汪汪汪\n我是猫，我的叫声是喵喵喵",
     "images": [],
-    "mainClass": "ExamPractice",
+    "mainClass": "G",
     "referenceFiles": [
       {
         "filename": "ExamPractice.java",
         "content": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}"
       }
     ],
-    "solutionCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}",
-    "skeletonCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "interface CanCry {\n    public void cry();\n}\n\nclass Dog implements CanCry {\n    @Override\n    public void cry() {\n        System.out.println(\"我是狗，我的叫声是汪汪汪\");\n    }\n}\n\nclass Cat implements CanCry {\n    @Override\n    public void cry() {\n        System.out.println(\"我是猫，我的叫声是喵喵喵\");\n    }\n}\n\npublic class G {\n    void makeCry(CanCry c) {\n        c.cry();\n    }\n\n    public static void main(String[] args) {\n        Dog dog = new Dog();\n        Cat cat = new Cat();\n        G g = new G();\n        g.makeCry(dog);\n        g.makeCry(cat);\n    }\n}\n",
+    "skeletonCode": "interface CanCry {\n    void cry();\n}\n\n// TODO: 编写 Dog 和 Cat 类实现 CanCry 接口\n\npublic class G {\n    public static void makeCry(CanCry c) {\n        // TODO: 利用多态调用 cry()\n    }\n\n    public static void main(String[] args) {\n        // TODO: 创建 Dog、Cat 对象并调用 makeCry\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "public class ExamPractice {",
-          "display": "public class ExamPractice {",
+          "code": "interface CanCry {\n    public void cry();\n}\n",
+          "display": "interface CanCry {\n    public void cry();\n}\n",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "    public static void main(String[] args) {",
-          "display": "    public static void main(String[] args) {",
+          "code": "class Dog implements CanCry {\n    @Override\n    public void cry() {\n        System.out.println(\"我是狗，我的叫声是汪汪汪\");",
+          "display": "class Dog implements ____ {\n    @Override\n    public void cry() {\n        System.out.println(\"我是狗，我的叫声是汪汪汪\");",
+          "indent": 0,
+          "blankAnswer": "CanCry",
+          "distractor": false
+        },
+        {
+          "id": "b3",
+          "code": "    }\n}\n\nclass Cat implements CanCry {",
+          "display": "    }\n}\n\nclass Cat implements CanCry {",
           "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b3",
-          "code": "        System.out.println(\"请根据题干要求实现完整类和主方法\");",
-          "display": "        System.out.println(\"____\");",
-          "indent": 2,
-          "blankAnswer": "请根据题干要求实现完整类和主方法",
-          "distractor": false
-        },
-        {
           "id": "b4",
-          "code": "    }",
-          "display": "    }",
+          "code": "    @Override\n    public void cry() {\n        System.out.println(\"我是猫，我的叫声是喵喵喵\");\n    }",
+          "display": "    @Override\n    public void cry() {\n        System.out.println(\"我是猫，我的叫声是喵喵喵\");\n    }",
           "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b5",
-          "code": "}",
-          "display": "}",
+          "code": "}\n\npublic class G {\n    void makeCry(CanCry c) {",
+          "display": "}\n\npublic class G {\n    void makeCry(____ c) {",
           "indent": 0,
+          "blankAnswer": "CanCry",
+          "distractor": false
+        },
+        {
+          "id": "b6",
+          "code": "        c.cry();\n    }\n\n    public static void main(String[] args) {",
+          "display": "        c.cry();\n    }\n\n    public static void main(String[] args) {",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b7",
+          "code": "        Dog dog = new Dog();\n        Cat cat = new Cat();\n        G g = new G();\n        g.makeCry(dog);",
+          "display": "        Dog dog = new Dog();\n        Cat cat = new Cat();\n        G g = new G();\n        g.makeCry(dog);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "        g.makeCry(cat);\n    }\n}",
+          "display": "        g.makeCry(cat);\n    }\n}",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         }
@@ -2960,21 +3152,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "class Dog extends CanCry {",
+          "display": "class Dog extends CanCry {",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "类实现接口必须使用 implements 关键字，extends 只能用于类继承类"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "CanCry c = new CanCry();",
+          "display": "CanCry c = new CanCry();",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "接口不能直接 new 实例化，必须通过实现类对象向上转型"
         }
       ]
     },
@@ -2982,7 +3174,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义接口 CanCry，内含抽象方法 void cry()。",
+      "分别编写 Dog 和 Cat 类 implements CanCry，重写 public void cry() 输出各自叫声。",
+      "在主类 G 中编写 makeCry(CanCry c) 方法调用 c.cry()，在 main 中传入 Dog 和 Cat 对象验证多态。"
+    ],
+    "explanation": "接口回调与多态传参是期末必考题型：方法参数声明为接口类型 CanCry，调用时可以传入任何实现类（Dog、Cat），方法内部统一执行 c.cry() 就能在运行时触发不同实现，彻底解耦调用方与具体类。"
   },
   {
     "id": "exam-lab-p4_q44",
@@ -3078,7 +3276,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "导入 java.io.*，在 main 中使用 try-with-resources 打开 FileReader(\"first.txt\")。",
+      "用 int ch 循环读取 while ((ch = fr.read()) != -1) 并转为 (char) ch 输出或拼接。",
+      "捕获 IOException 并在控制台打印异常信息。"
+    ],
+    "explanation": "FileReader.read() 每次读取一个字符并返回其 Unicode 整数编码，读到文件末尾时返回 -1。用 int 接收返回值判断 != -1，输出时再强转为 char 即可完整还原文本内容。"
   },
   {
     "id": "exam-lab-p4_q45",
@@ -3089,54 +3293,78 @@
     "mode": "console_oop",
     "prompt": "编程题。利用多态性,编码创建一个手机类Phones,定义打电话抽象方法call()。创建两个子类:苹果手机类IPhone和安卓手机类APhone,并在各自类中重写方法call()(简单输出“IPhone通话中”,或者“APhone通话中”),编写程序入口main()方法,实现两种手机打电话。",
     "images": [],
-    "mainClass": "ExamPractice",
+    "mainClass": "PhoneTest",
     "referenceFiles": [
       {
         "filename": "ExamPractice.java",
         "content": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}"
       }
     ],
-    "solutionCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}",
-    "skeletonCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "abstract class Phones {\n    public abstract void call();\n}\n\nclass IPhone extends Phones {\n    @Override\n    public void call() {\n        System.out.println(\"IPhone通话中\");\n    }\n}\n\nclass APhone extends Phones {\n    @Override\n    public void call() {\n        System.out.println(\"APhone通话中\");\n    }\n}\n\npublic class PhoneTest {\n    public static void main(String[] args) {\n        Phones p1 = new IPhone();\n        Phones p2 = new APhone();\n        p1.call();\n        p2.call();\n    }\n}\n",
+    "skeletonCode": "abstract class Phones {\n    public abstract void call();\n}\n\n// TODO: 编写 IPhone 和 APhone 子类重写 call() 方法\n\npublic class PhoneTest {\n    public static void main(String[] args) {\n        // TODO: 用父类 Phones 引用分别指向 IPhone 和 APhone 并调用 call()\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "public class ExamPractice {",
-          "display": "public class ExamPractice {",
+          "code": "abstract class Phones {\n    public abstract void call();\n}\n",
+          "display": "____ class Phones {\n    public abstract void call();\n}\n",
           "indent": 0,
-          "blankAnswer": null,
+          "blankAnswer": "abstract",
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "    public static void main(String[] args) {",
-          "display": "    public static void main(String[] args) {",
-          "indent": 1,
+          "code": "class IPhone extends Phones {\n    @Override\n    public void call() {\n        System.out.println(\"IPhone通话中\");",
+          "display": "class IPhone extends Phones {\n    @Override\n    public void call() {\n        System.out.println(\"IPhone通话中\");",
+          "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "        System.out.println(\"请根据题干要求实现完整类和主方法\");",
-          "display": "        System.out.println(\"____\");",
-          "indent": 2,
-          "blankAnswer": "请根据题干要求实现完整类和主方法",
-          "distractor": false
-        },
-        {
-          "id": "b4",
-          "code": "    }",
-          "display": "    }",
+          "code": "    }\n}\n",
+          "display": "    }\n}\n",
           "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b5",
-          "code": "}",
-          "display": "}",
+          "id": "b4",
+          "code": "class APhone extends Phones {\n    @Override\n    public void call() {",
+          "display": "class APhone extends Phones {\n    @Override\n    public void call() {",
           "indent": 0,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b5",
+          "code": "        System.out.println(\"APhone通话中\");\n    }\n}",
+          "display": "        System.out.println(\"APhone通话中\");\n    }\n}",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b6",
+          "code": "\npublic class PhoneTest {\n    public static void main(String[] args) {",
+          "display": "\npublic class PhoneTest {\n    public static void main(String[] args) {",
+          "indent": 0,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b7",
+          "code": "        Phones p1 = new IPhone();\n        Phones p2 = new APhone();\n        p1.call();",
+          "display": "        Phones p1 = new ____();\n        Phones p2 = new APhone();\n        p1.call();",
+          "indent": 2,
+          "blankAnswer": "IPhone",
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "        p2.call();\n    }\n}",
+          "display": "        p2.call();\n    }\n}",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         }
@@ -3144,21 +3372,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "Phones p = new Phones();",
+          "display": "Phones p = new Phones();",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "抽象类不能直接实例化，必须用子类对象接收（父类引用指向子类对象）"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "public abstract void call() {}",
+          "display": "public abstract void call() {}",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "抽象方法不能有方法体 {}，应直接以分号 ; 结尾"
         }
       ]
     },
@@ -3166,7 +3394,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义抽象类 Phones，声明抽象方法 public abstract void call()。",
+      "编写 IPhone 和 APhone 两个子类继承 Phones，分别重写 call() 输出不同手机拨号信息。",
+      "在 PhoneTest 中使用 Phones p1 = new IPhone(); Phones p2 = new APhone(); 验证多态调用。"
+    ],
+    "explanation": "抽象类本身不能 new，但可以作为声明类型引用任意子类对象。编译期检查 Phones 中是否存在 call()，运行期动态绑定到 IPhone/APhone 各自的 call() 实现，这就是多态的动态绑定机制。"
   },
   {
     "id": "exam-lab-p5_q44",
@@ -3177,62 +3411,78 @@
     "mode": "io_sandbox",
     "prompt": "编程题。使用文件字符输入输出流，读取first.txt文件中的数据，并写入second.txt文件中。",
     "images": [],
-    "mainClass": "FirstTxtTest",
+    "mainClass": "FirstToSecondCopy",
     "referenceFiles": [
       {
         "filename": "FirstTxtTest.java",
         "content": "import java.io.*;\npublic class FirstTxtTest {\n    public static void main(String[] args) throws IOException {\n        try (BufferedReader br = new BufferedReader(new FileReader(\"first.txt\"))) {\n            String line;\n            while ((line = br.readLine()) != null) {\n                System.out.println(line);\n            }\n        }\n    }\n}"
       }
     ],
-    "solutionCode": "import java.io.*;\npublic class FirstTxtTest {\n    public static void main(String[] args) throws IOException {\n        try (BufferedReader br = new BufferedReader(new FileReader(\"first.txt\"))) {\n            String line;\n            while ((line = br.readLine()) != null) {\n                System.out.println(line);\n            }\n        }\n    }\n}",
-    "skeletonCode": "import java.io.*;\npublic class FirstTxtTest {\n    public static void main(String[] args) throws IOException {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "import java.io.BufferedReader;\nimport java.io.BufferedWriter;\nimport java.io.FileReader;\nimport java.io.FileWriter;\nimport java.io.IOException;\n\npublic class FirstToSecondCopy {\n    public static void main(String[] args) throws IOException {\n        try (BufferedReader br = new BufferedReader(new FileReader(\"first.txt\"));\n             BufferedWriter bw = new BufferedWriter(new FileWriter(\"second.txt\"))) {\n            String line;\n            while ((line = br.readLine()) != null) {\n                bw.write(line);\n                bw.newLine();\n            }\n        }\n        System.out.println(\"已将 first.txt 的内容写入 second.txt\");\n    }\n}\n",
+    "skeletonCode": "import java.io.FileReader;\nimport java.io.FileWriter;\nimport java.io.IOException;\n\npublic class FirstToSecondCopy {\n    public static void main(String[] args) {\n        // TODO: 使用 FileReader 读取 first.txt，并用 FileWriter 写入 second.txt\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "import java.io.*;\npublic class FirstTxtTest {",
-          "display": "import java.io.*;\npublic class FirstTxtTest {",
+          "code": "import java.io.BufferedReader;\nimport java.io.BufferedWriter;\nimport java.io.FileReader;",
+          "display": "import java.io.BufferedReader;\nimport java.io.BufferedWriter;\nimport java.io.FileReader;",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "    public static void main(String[] args) throws IOException {\n        try (BufferedReader br = new BufferedReader(new FileReader(\"first.txt\"))) {",
-          "display": "    public static void main(String[] args) throws IOException {\n        try (BufferedReader br = new BufferedReader(new FileReader(\"____\"))) {",
-          "indent": 1,
-          "blankAnswer": "first.txt",
+          "code": "import java.io.FileWriter;\nimport java.io.IOException;\n",
+          "display": "import java.io.FileWriter;\nimport java.io.IOException;\n",
+          "indent": 0,
+          "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "            String line;\n            while ((line = br.readLine()) != null) {",
-          "display": "            String line;\n            while ((line = br.readLine()) != null) {",
+          "code": "public class FirstToSecondCopy {\n    public static void main(String[] args) throws IOException {\n        try (BufferedReader br = new BufferedReader(new FileReader(\"first.txt\"));",
+          "display": "public class FirstToSecondCopy {\n    public static void main(String[] args) throws IOException {\n        try (BufferedReader br = new BufferedReader(new ____(\"first.txt\"));",
+          "indent": 0,
+          "blankAnswer": "FileReader",
+          "distractor": false
+        },
+        {
+          "id": "b4",
+          "code": "             BufferedWriter bw = new BufferedWriter(new FileWriter(\"second.txt\"))) {\n            String line;",
+          "display": "             BufferedWriter bw = new BufferedWriter(new ____(\"second.txt\"))) {\n            String line;",
+          "indent": 3,
+          "blankAnswer": "FileWriter",
+          "distractor": false
+        },
+        {
+          "id": "b5",
+          "code": "            while ((line = br.readLine()) != null) {\n                bw.write(line);",
+          "display": "            while ((line = br.readLine()) != null) {\n                bw.write(line);",
           "indent": 3,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b4",
-          "code": "                System.out.println(line);\n            }",
-          "display": "                System.out.println(line);\n            }",
-          "indent": 4,
+          "id": "b6",
+          "code": "                bw.newLine();\n            }",
+          "display": "                bw.newLine();\n            }",
+          "indent": 3,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b5",
-          "code": "        }\n    }",
-          "display": "        }\n    }",
+          "id": "b7",
+          "code": "        }\n        System.out.println(\"已将 first.txt 的内容写入 second.txt\");",
+          "display": "        }\n        System.out.println(\"已将 first.txt 的内容写入 second.txt\");",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b6",
-          "code": "}",
-          "display": "}",
-          "indent": 0,
+          "id": "b8",
+          "code": "    }\n}",
+          "display": "    }\n}",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         }
@@ -3240,21 +3490,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "FileReader fr = new FileReader(first.txt);",
+          "display": "FileReader fr = new FileReader(first.txt);",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "文件名是字符串常量，必须用英文双引号括起来"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "while ((ch = fr.read()) != 0)",
+          "display": "while ((ch = fr.read()) != 0)",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "字符流读到文件末尾返回 -1，而不是 0"
         }
       ]
     },
@@ -3262,7 +3512,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "同时创建 FileReader(\"first.txt\") 和 FileWriter(\"second.txt\")（推荐放进 try-with-resources 自动关流）。",
+      "准备字符缓冲数组 char[] buf = new char[1024]，循环 while ((len = fr.read(buf)) != -1) 并执行 fw.write(buf, 0, len)。",
+      "捕获 IOException 并输出复制完成提示。"
+    ],
+    "explanation": "文件字符流复制的关键是「读多少、写多少」：fw.write(buf, 0, len) 只写出本次实际读到的 len 个字符，避免文件最后一次不足 1024 字符时把上一次的脏数据一并写入 second.txt。"
   },
   {
     "id": "exam-lab-p5_q45",
@@ -3273,86 +3529,78 @@
     "mode": "console_oop",
     "prompt": "编程题。模拟电脑启动，加载USB设备过程。（1）定义USB接口，包含抽象方法service（）；（2）定义UDisk类实现USB接口，实现方法仅输出以下信息即可：连接USB口，开始传输数据；（3）定义Computer类，定义Start方法，实现通过USB接口启动USB设备。（4）定义测试类Test进行启动测试(创建Computer对象，调用start方法启动U盘)。",
     "images": [],
-    "mainClass": "ComputerTest",
+    "mainClass": "Test",
     "referenceFiles": [
       {
         "filename": "ComputerTest.java",
         "content": "interface USB {\n    void service();\n}\nclass UDisk implements USB {\n    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}\nclass Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }\n}\npublic class ComputerTest {\n    public static void main(String[] args) {\n        USB u = new UDisk();\n        USB m = new Mouse();\n        u.service();\n        m.service();\n    }\n}"
       }
     ],
-    "solutionCode": "interface USB {\n    void service();\n}\nclass UDisk implements USB {\n    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}\nclass Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }\n}\npublic class ComputerTest {\n    public static void main(String[] args) {\n        USB u = new UDisk();\n        USB m = new Mouse();\n        u.service();\n        m.service();\n    }\n}",
-    "skeletonCode": "interface USB {\n    void service();\n}\nclass UDisk implements USB {\n    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}\nclass Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }\n}\npublic class ComputerTest {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "interface USB {\n    void service();\n}\n\nclass UDisk implements USB {\n    @Override\n    public void service() {\n        System.out.println(\"连接USB口，开始传输数据\");\n    }\n}\n\nclass Computer {\n    public void start(USB usb) {\n        usb.service();\n    }\n}\n\npublic class Test {\n    public static void main(String[] args) {\n        Computer computer = new Computer();\n        USB uDisk = new UDisk();\n        computer.start(uDisk);\n    }\n}\n",
+    "skeletonCode": "interface USB {\n    void service();\n}\n\n// TODO: 编写 UDisk 实现 USB，编写 Computer 提供 start(USB usb)\n\npublic class Test {\n    public static void main(String[] args) {\n        // TODO: 创建 Computer 与 UDisk，模拟电脑加载 USB 设备\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "interface USB {\n    void service();",
-          "display": "interface USB {\n    void service();",
+          "code": "interface USB {\n    void service();\n}",
+          "display": "interface USB {\n    void service();\n}",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "}\nclass UDisk implements USB {",
-          "display": "}\nclass UDisk implements USB {",
+          "code": "\nclass UDisk implements USB {\n    @Override",
+          "display": "\nclass UDisk implements ____ {\n    @Override",
           "indent": 0,
-          "blankAnswer": null,
+          "blankAnswer": "USB",
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}",
-          "display": "    public void service() { System.out.println(\"____\"); }\n}",
+          "code": "    public void service() {\n        System.out.println(\"连接USB口，开始传输数据\");\n    }",
+          "display": "    public void service() {\n        System.out.println(\"连接USB口，开始传输数据\");\n    }",
           "indent": 1,
-          "blankAnswer": "U盘正在传输数据...",
+          "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b4",
-          "code": "class Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }",
-          "display": "class Mouse implements USB {\n    public void service() { System.out.println(\"____\"); }",
-          "indent": 0,
-          "blankAnswer": "鼠标已就绪...",
-          "distractor": false
-        },
-        {
-          "id": "b5",
-          "code": "}\npublic class ComputerTest {",
-          "display": "}\npublic class ComputerTest {",
+          "code": "}\n\nclass Computer {",
+          "display": "}\n\nclass Computer {",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b6",
-          "code": "    public static void main(String[] args) {\n        USB u = new UDisk();",
-          "display": "    public static void main(String[] args) {\n        USB u = new UDisk();",
+          "id": "b5",
+          "code": "    public void start(USB usb) {\n        usb.service();\n    }",
+          "display": "    public void start(USB usb) {\n        usb.____();\n    }",
           "indent": 1,
+          "blankAnswer": "service",
+          "distractor": false
+        },
+        {
+          "id": "b6",
+          "code": "}\n\npublic class Test {",
+          "display": "}\n\npublic class Test {",
+          "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b7",
-          "code": "        USB m = new Mouse();\n        u.service();",
-          "display": "        USB m = new Mouse();\n        u.service();",
-          "indent": 2,
+          "code": "    public static void main(String[] args) {\n        Computer computer = new Computer();\n        USB uDisk = new UDisk();",
+          "display": "    public static void main(String[] args) {\n        Computer computer = new Computer();\n        USB uDisk = new UDisk();",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b8",
-          "code": "        m.service();\n    }",
-          "display": "        m.service();\n    }",
+          "code": "        computer.start(uDisk);\n    }\n}",
+          "display": "        computer.start(uDisk);\n    }\n}",
           "indent": 2,
-          "blankAnswer": null,
-          "distractor": false
-        },
-        {
-          "id": "b9",
-          "code": "}",
-          "display": "}",
-          "indent": 0,
           "blankAnswer": null,
           "distractor": false
         }
@@ -3360,21 +3608,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "interface USB { public void service() {} }",
+          "display": "interface USB { public void service() {} }",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "接口中的普通抽象方法不能写空方法体 {}，必须用分号 ; 结尾"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "class UDisk extends USB {",
+          "display": "class UDisk extends USB {",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "实现接口应使用 implements，而不是 extends"
         }
       ]
     },
@@ -3382,7 +3630,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义 USB 接口并声明 void service()，编写 UDisk 类实现 USB 并输出「连接USB口，开始传输数据」。",
+      "编写 Computer 类，提供 start(USB usb) 方法模拟启动并调用 usb.service()。",
+      "在 Test 类的 main 中创建 Computer 与 UDisk 对象，调用 computer.start(uDisk)。"
+    ],
+    "explanation": "本题用「电脑加载 USB 设备」演示面向接口编程：Computer 只依赖 USB 标准接口，不关心具体插进来的是 U 盘还是鼠标，只要实现 USB 接口就能即插即用。"
   },
   {
     "id": "exam-lab-p6_q46",
@@ -3393,86 +3647,86 @@
     "mode": "console_oop",
     "prompt": "编程题。任务描述：通常人们使用的计算机上都有USB接口，鼠标，键盘等设备都可以通过USB接口连接到计算机中使用。计算机启动时，这些设备也随之启动；计算机关闭时，这些设备也会随之关闭。编写一个程序，模拟描述中的计算机的开机关机过程。\n思路提示：先定义一个USB接口，在接口中定义好规范（启动，关闭）；编写接口的实现类，比如键盘，鼠标类，实现接口的方法；编写计算机类，该类中允许添加USB设备，有开机功能和关机功能，开机时所有的USB设备都启动，关机时所有的USB设备都关闭；编写测试类: 实例化计算机类，添加USB设备鼠标、键盘，然后测试开机和关机功能。将程序运行结果截图展示。",
     "images": [],
-    "mainClass": "ComputerTest",
+    "mainClass": "ComputerUsbTest",
     "referenceFiles": [
       {
         "filename": "ComputerTest.java",
         "content": "interface USB {\n    void service();\n}\nclass UDisk implements USB {\n    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}\nclass Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }\n}\npublic class ComputerTest {\n    public static void main(String[] args) {\n        USB u = new UDisk();\n        USB m = new Mouse();\n        u.service();\n        m.service();\n    }\n}"
       }
     ],
-    "solutionCode": "interface USB {\n    void service();\n}\nclass UDisk implements USB {\n    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}\nclass Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }\n}\npublic class ComputerTest {\n    public static void main(String[] args) {\n        USB u = new UDisk();\n        USB m = new Mouse();\n        u.service();\n        m.service();\n    }\n}",
-    "skeletonCode": "interface USB {\n    void service();\n}\nclass UDisk implements USB {\n    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}\nclass Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }\n}\npublic class ComputerTest {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "import java.util.ArrayList;\nimport java.util.List;\n\ninterface USB {\n    void turnOn();\n    void turnOff();\n}\n\nclass Mouse implements USB {\n    @Override\n    public void turnOn() {\n        System.out.println(\"鼠标启动了\");\n    }\n\n    @Override\n    public void turnOff() {\n        System.out.println(\"鼠标关闭了\");\n    }\n}\n\nclass Keyboard implements USB {\n    @Override\n    public void turnOn() {\n        System.out.println(\"键盘启动了\");\n    }\n\n    @Override\n    public void turnOff() {\n        System.out.println(\"键盘关闭了\");\n    }\n}\n\nclass Computer {\n    private final List<USB> usbDevices = new ArrayList<>();\n\n    public void add(USB usb) {\n        usbDevices.add(usb);\n    }\n\n    public void powerOn() {\n        System.out.println(\"计算机开机...\");\n        for (USB usb : usbDevices) {\n            usb.turnOn();\n        }\n        System.out.println(\"计算机开机成功！\");\n    }\n\n    public void powerOff() {\n        System.out.println(\"计算机关机...\");\n        for (USB usb : usbDevices) {\n            usb.turnOff();\n        }\n        System.out.println(\"计算机关机成功！\");\n    }\n}\n\npublic class ComputerUsbTest {\n    public static void main(String[] args) {\n        Computer computer = new Computer();\n        computer.add(new Mouse());\n        computer.add(new Keyboard());\n        computer.powerOn();\n        computer.powerOff();\n    }\n}\n",
+    "skeletonCode": "interface USB {\n    void turnOn();\n    void turnOff();\n}\n\n// TODO: 编写 Mouse、Keyboard、Mic 实现 USB 接口，以及 Computer 类管理多个 USB 插槽\n\npublic class ComputerUsbTest {\n    public static void main(String[] args) {\n        // TODO: 组装电脑并依次开机、关机\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "interface USB {\n    void service();",
-          "display": "interface USB {\n    void service();",
+          "code": "import java.util.ArrayList;\nimport java.util.List;\n\ninterface USB {\n    void turnOn();\n    void turnOff();\n}\n",
+          "display": "import java.util.ArrayList;\nimport java.util.List;\n\ninterface USB {\n    void turnOn();\n    void ____();\n}\n",
           "indent": 0,
-          "blankAnswer": null,
+          "blankAnswer": "turnOff",
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "}\nclass UDisk implements USB {",
-          "display": "}\nclass UDisk implements USB {",
+          "code": "class Mouse implements USB {\n    @Override\n    public void turnOn() {\n        System.out.println(\"鼠标启动了\");\n    }\n\n    @Override\n    public void turnOff() {",
+          "display": "class Mouse implements ____ {\n    @Override\n    public void turnOn() {\n        System.out.println(\"鼠标启动了\");\n    }\n\n    @Override\n    public void turnOff() {",
           "indent": 0,
-          "blankAnswer": null,
+          "blankAnswer": "USB",
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "    public void service() { System.out.println(\"U盘正在传输数据...\"); }\n}",
-          "display": "    public void service() { System.out.println(\"____\"); }\n}",
-          "indent": 1,
-          "blankAnswer": "U盘正在传输数据...",
+          "code": "        System.out.println(\"鼠标关闭了\");\n    }\n}\n\nclass Keyboard implements USB {\n    @Override\n    public void turnOn() {",
+          "display": "        System.out.println(\"鼠标关闭了\");\n    }\n}\n\nclass Keyboard implements USB {\n    @Override\n    public void turnOn() {",
+          "indent": 2,
+          "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b4",
-          "code": "class Mouse implements USB {\n    public void service() { System.out.println(\"鼠标已就绪...\"); }",
-          "display": "class Mouse implements USB {\n    public void service() { System.out.println(\"____\"); }",
-          "indent": 0,
-          "blankAnswer": "鼠标已就绪...",
+          "code": "        System.out.println(\"键盘启动了\");\n    }\n\n    @Override\n    public void turnOff() {\n        System.out.println(\"键盘关闭了\");\n    }",
+          "display": "        System.out.println(\"键盘启动了\");\n    }\n\n    @Override\n    public void turnOff() {\n        System.out.println(\"键盘关闭了\");\n    }",
+          "indent": 2,
+          "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b5",
-          "code": "}\npublic class ComputerTest {",
-          "display": "}\npublic class ComputerTest {",
+          "code": "}\n\nclass Computer {\n    private final List<USB> usbDevices = new ArrayList<>();\n\n    public void add(USB usb) {\n        usbDevices.add(usb);",
+          "display": "}\n\nclass Computer {\n    private final List<USB> usbDevices = new ArrayList<>();\n\n    public void add(USB usb) {\n        usbDevices.add(usb);",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b6",
-          "code": "    public static void main(String[] args) {\n        USB u = new UDisk();",
-          "display": "    public static void main(String[] args) {\n        USB u = new UDisk();",
+          "code": "    }\n\n    public void powerOn() {\n        System.out.println(\"计算机开机...\");\n        for (USB usb : usbDevices) {\n            usb.turnOn();\n        }",
+          "display": "    }\n\n    public void powerOn() {\n        System.out.println(\"计算机开机...\");\n        for (USB usb : usbDevices) {\n            usb.turnOn();\n        }",
           "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b7",
-          "code": "        USB m = new Mouse();\n        u.service();",
-          "display": "        USB m = new Mouse();\n        u.service();",
+          "code": "        System.out.println(\"计算机开机成功！\");\n    }\n\n    public void powerOff() {\n        System.out.println(\"计算机关机...\");\n        for (USB usb : usbDevices) {\n            usb.turnOff();",
+          "display": "        System.out.println(\"计算机开机成功！\");\n    }\n\n    public void powerOff() {\n        System.out.println(\"计算机关机...\");\n        for (USB usb : usbDevices) {\n            usb.turnOff();",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b8",
-          "code": "        m.service();\n    }",
-          "display": "        m.service();\n    }",
+          "code": "        }\n        System.out.println(\"计算机关机成功！\");\n    }\n}\n\npublic class ComputerUsbTest {\n    public static void main(String[] args) {",
+          "display": "        }\n        System.out.println(\"计算机关机成功！\");\n    }\n}\n\npublic class ComputerUsbTest {\n    public static void main(String[] args) {",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b9",
-          "code": "}",
-          "display": "}",
-          "indent": 0,
+          "code": "        Computer computer = new Computer();\n        computer.add(new Mouse());\n        computer.add(new Keyboard());\n        computer.powerOn();\n        computer.powerOff();\n    }\n}",
+          "display": "        Computer computer = new Computer();\n        computer.add(new Mouse());\n        computer.add(new Keyboard());\n        computer.powerOn();\n        computer.powerOff();\n    }\n}",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         }
@@ -3480,21 +3734,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "for (int i = 0; i <= usbArr.length; i++)",
+          "display": "for (int i = 0; i <= usbArr.length; i++)",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "数组下标最大为 length - 1，使用 <= 会抛出 ArrayIndexOutOfBoundsException"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "class Mouse extends USB {",
+          "display": "class Mouse extends USB {",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "类实现接口必须用 implements 关键字"
         }
       ]
     },
@@ -3502,7 +3756,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义 USB 接口含 turnOn() 和 turnOff()，编写 Mouse、Keyboard、Mic 三个实现类。",
+      "在 Computer 类中用 USB[] 数组保存已接入设备，提供 add(USB usb)、powerOn() 和 powerOff() 方法。",
+      "在 powerOn()/powerOff() 中遍历数组并判空（if (u != null)），依次启动与关闭全部已接设备。"
+    ],
+    "explanation": "这道综合真题把接口多态与对象数组管理结合在一起。数组槽位可能没有全部插满，因此遍历 USB[] 时必须加 if (u != null) 判空，否则一旦遇到空插槽就会抛出 NullPointerException。"
   },
   {
     "id": "exam-lab-p7_q46",
@@ -3513,54 +3773,86 @@
     "mode": "console_oop",
     "prompt": "编程题。编写一个超市购物程序，实现超市购物功能。购物时，如果购物者所要购买的商品在超市中有，则提示购物者买到了某商品；如果没有购物者所需要的商品，则提示购物者白跑了一趟。\n思路提示：需要有商品类、超市类、购物者类、购物类。其中购物者类可以指定去哪家超市，购买何种物品；超市类中包含若干个商品，可以查询自己是否有某种商品。购物类为测试类，创建超市对象，创建超市内的商品对象，创建购物者对象，购物者指定超市和所购买的物品后，给出提示结果。",
     "images": [],
-    "mainClass": "ExamPractice",
+    "mainClass": "Shopping",
     "referenceFiles": [
       {
         "filename": "ExamPractice.java",
         "content": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}"
       }
     ],
-    "solutionCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}",
-    "skeletonCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "class Product {\n    private String name;\n\n    public Product(String name) {\n        this.name = name;\n    }\n\n    public String getName() {\n        return name;\n    }\n}\n\nclass Market {\n    private String name;\n    private Product[] products;\n\n    public Market(String name, Product[] products) {\n        this.name = name;\n        this.products = products;\n    }\n\n    public String getName() {\n        return name;\n    }\n\n    public Product sell(String productName) {\n        for (Product p : products) {\n            if (p != null && p.getName().equals(productName)) {\n                return p;\n            }\n        }\n        return null;\n    }\n}\n\nclass Person {\n    private String name;\n\n    public Person(String name) {\n        this.name = name;\n    }\n\n    public Product shopping(Market market, String productName) {\n        return market.sell(productName);\n    }\n\n    public String getName() {\n        return name;\n    }\n}\n\npublic class Shopping {\n    public static void main(String[] args) {\n        Product p1 = new Product(\"电视机\");\n        Product p2 = new Product(\"洗衣机\");\n        Product p3 = new Product(\"豆浆机\");\n        Product[] goods = {p1, p2, p3};\n        Market market = new Market(\"家乐福\", goods);\n        Person person = new Person(\"小韩\");\n        String target = \"豆浆机\";\n        Product result = person.shopping(market, target);\n        if (result != null) {\n            System.out.println(person.getName() + \"在\" + market.getName() + \"买到了\" + result.getName());\n        } else {\n            System.out.println(person.getName() + \"白跑了一趟，在\" + market.getName() + \"什么也没买到\");\n        }\n    }\n}\n",
+    "skeletonCode": "class Product {\n    private String name;\n    // TODO: 构造方法与 getName()\n}\n\nclass Market {\n    private String name;\n    private Product[] products;\n    // TODO: 构造方法、getName() 与 sell(String productName)\n}\n\nclass Person {\n    private String name;\n    // TODO: 构造方法、getName() 与 shopping(Market market, String productName)\n}\n\npublic class Shopping {\n    public static void main(String[] args) {\n        // TODO: 创建商品、超市和顾客，完成购物并输出结果\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "public class ExamPractice {",
-          "display": "public class ExamPractice {",
+          "code": "class Product {\n    private String name;\n\n    public Product(String name) {\n        this.name = name;\n    }\n\n    public String getName() {",
+          "display": "class Product {\n    private String name;\n\n    public Product(String name) {\n        this.name = name;\n    }\n\n    public String getName() {",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "    public static void main(String[] args) {",
-          "display": "    public static void main(String[] args) {",
-          "indent": 1,
+          "code": "        return name;\n    }\n}\n\nclass Market {\n    private String name;\n    private Product[] products;\n",
+          "display": "        return name;\n    }\n}\n\nclass Market {\n    private String name;\n    private Product[] products;\n",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "        System.out.println(\"请根据题干要求实现完整类和主方法\");",
-          "display": "        System.out.println(\"____\");",
-          "indent": 2,
-          "blankAnswer": "请根据题干要求实现完整类和主方法",
-          "distractor": false
-        },
-        {
-          "id": "b4",
-          "code": "    }",
-          "display": "    }",
+          "code": "    public Market(String name, Product[] products) {\n        this.name = name;\n        this.products = products;\n    }\n\n    public String getName() {\n        return name;\n    }",
+          "display": "    public Market(String name, Product[] products) {\n        this.name = name;\n        this.products = products;\n    }\n\n    public String getName() {\n        return name;\n    }",
           "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b5",
-          "code": "}",
-          "display": "}",
+          "id": "b4",
+          "code": "\n    public Product sell(String productName) {\n        for (Product p : products) {\n            if (p != null && p.getName().equals(productName)) {\n                return p;\n            }\n        }\n        return null;",
+          "display": "\n    public Product sell(String productName) {\n        for (Product p : products) {\n            if (p != null && p.getName().____(productName)) {\n                return p;\n            }\n        }\n        return null;",
           "indent": 0,
+          "blankAnswer": "equals",
+          "distractor": false
+        },
+        {
+          "id": "b5",
+          "code": "    }\n}\n\nclass Person {\n    private String name;\n\n    public Person(String name) {\n        this.name = name;",
+          "display": "    }\n}\n\nclass Person {\n    private String name;\n\n    public Person(String name) {\n        this.name = name;",
+          "indent": 1,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b6",
+          "code": "    }\n\n    public Product shopping(Market market, String productName) {\n        return market.sell(productName);\n    }\n\n    public String getName() {",
+          "display": "    }\n\n    public Product shopping(Market market, String productName) {\n        return market.____(productName);\n    }\n\n    public String getName() {",
+          "indent": 1,
+          "blankAnswer": "sell",
+          "distractor": false
+        },
+        {
+          "id": "b7",
+          "code": "        return name;\n    }\n}\n\npublic class Shopping {\n    public static void main(String[] args) {\n        Product p1 = new Product(\"电视机\");",
+          "display": "        return name;\n    }\n}\n\npublic class Shopping {\n    public static void main(String[] args) {\n        Product p1 = new Product(\"电视机\");",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "        Product p2 = new Product(\"洗衣机\");\n        Product p3 = new Product(\"豆浆机\");\n        Product[] goods = {p1, p2, p3};\n        Market market = new Market(\"家乐福\", goods);\n        Person person = new Person(\"小韩\");\n        String target = \"豆浆机\";\n        Product result = person.shopping(market, target);",
+          "display": "        Product p2 = new Product(\"洗衣机\");\n        Product p3 = new Product(\"豆浆机\");\n        Product[] goods = {p1, p2, p3};\n        Market market = new Market(\"家乐福\", goods);\n        Person person = new Person(\"小韩\");\n        String target = \"豆浆机\";\n        Product result = person.shopping(market, target);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b9",
+          "code": "        if (result != null) {\n            System.out.println(person.getName() + \"在\" + market.getName() + \"买到了\" + result.getName());\n        } else {\n            System.out.println(person.getName() + \"白跑了一趟，在\" + market.getName() + \"什么也没买到\");\n        }\n    }\n}",
+          "display": "        if (result != null) {\n            System.out.println(person.getName() + \"在\" + market.getName() + \"买到了\" + result.getName());\n        } else {\n            System.out.println(person.getName() + \"白跑了一趟，在\" + market.getName() + \"什么也没买到\");\n        }\n    }\n}",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         }
@@ -3568,21 +3860,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "if (p.getName() == productName)",
+          "display": "if (p.getName() == productName)",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "比较两个 String 内容是否相等必须用 equals()，用 == 比较的是引用地址"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "return market.sell();",
+          "display": "return market.sell();",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "sell 方法需要传入商品名参数 productName，不能无参调用"
         }
       ]
     },
@@ -3590,7 +3882,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "按题意拆出三个类：Product（商品名）、Market（超市名 + Product[] 货架 + sell 方法）、Person（姓名 + shopping 方法）。",
+      "在 Market.sell(String productName) 中遍历商品数组，用 equals() 匹配商品名，找到返回该 Product，找不到返回 null。",
+      "在 Shopping.main 中组装商品、超市和顾客，调用 person.shopping(market, target) 并根据返回值是否为空输出购买结果。"
+    ],
+    "explanation": "超市购物模型是经典的面向对象多类协作题：Person 把购物请求委托给 Market.sell()，Market 遍历货架比对商品名（务必用 equals 而非 ==）返回商品对象或 null。调用方通过判空区分买到与白跑一趟。"
   },
   {
     "id": "exam-lab-p8_q46",
@@ -3603,76 +3901,108 @@
     "images": [
       "/media/p8_image36.png"
     ],
-    "mainClass": "ExamPractice",
+    "mainClass": "ResumeTest",
     "referenceFiles": [
       {
         "filename": "ExamPractice.java",
         "content": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}"
       }
     ],
-    "solutionCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}",
-    "skeletonCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "class Resume {\n    private String xm;   // 姓名\n    private String xb;   // 性别\n    private int nl;      // 年龄\n    private String jtzz; // 家庭住址\n    private String xl;   // 学历\n\n    public String getXm() { return this.xm; }\n    public void setXm(String xm) { this.xm = xm; }\n\n    public String getXb() { return this.xb; }\n    public void setXb(String xb) { this.xb = xb; }\n\n    public int getNl() { return this.nl; }\n    public void setNl(int nl) { this.nl = nl; }\n\n    public String getJtzz() { return this.jtzz; }\n    public void setJtzz(String jtzz) { this.jtzz = jtzz; }\n\n    public String getXl() { return this.xl; }\n    public void setXl(String xl) { this.xl = xl; }\n\n    public void show() {\n        System.out.println(\"姓名：\" + xm + \"，性别：\" + xb + \"，年龄：\" + nl + \"，家庭住址：\" + jtzz + \"，学历：\" + xl);\n    }\n}\n\npublic class ResumeTest {\n    public static void main(String[] args) {\n        Resume r = new Resume();\n        r.setXm(\"张三\");\n        r.setXb(\"男\");\n        r.setNl(22);\n        r.setJtzz(\"北京市海淀区\");\n        r.setXl(\"本科\");\n        r.show();\n    }\n}\n",
+    "skeletonCode": "class Resume {\n    private String xm;\n    private String xb;\n    private int nl;\n    private String jtzz;\n    private String xl;\n    // TODO: 编写构造方法、getter/setter 与 show() 方法\n}\n\npublic class ResumeTest {\n    public static void main(String[] args) {\n        // TODO: 实例化 Resume 并调用 show() 输出简历信息\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "public class ExamPractice {",
-          "display": "public class ExamPractice {",
+          "code": "class Resume {\n    private String xm;   // 姓名\n    private String xb;   // 性别\n    private int nl;      // 年龄\n    private String jtzz; // 家庭住址",
+          "display": "class Resume {\n    private String xm;   // 姓名\n    private String xb;   // 性别\n    private int nl;      // 年龄\n    private String jtzz; // 家庭住址",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "    public static void main(String[] args) {",
-          "display": "    public static void main(String[] args) {",
+          "code": "    private String xl;   // 学历\n\n    public String getXm() { return this.xm; }\n    public void setXm(String xm) { this.xm = xm; }\n",
+          "display": "    private String xl;   // 学历\n\n    public String getXm() { return this.xm; }\n    public void setXm(String xm) { this.____ = xm; }\n",
+          "indent": 1,
+          "blankAnswer": "xm",
+          "distractor": false
+        },
+        {
+          "id": "b3",
+          "code": "    public String getXb() { return this.xb; }\n    public void setXb(String xb) { this.xb = xb; }\n\n    public int getNl() { return this.nl; }",
+          "display": "    public String getXb() { return this.xb; }\n    public void setXb(String xb) { this.xb = xb; }\n\n    public int getNl() { return this.nl; }",
           "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
-          "id": "b3",
-          "code": "        System.out.println(\"请根据题干要求实现完整类和主方法\");",
-          "display": "        System.out.println(\"____\");",
-          "indent": 2,
-          "blankAnswer": "请根据题干要求实现完整类和主方法",
-          "distractor": false
-        },
-        {
           "id": "b4",
-          "code": "    }",
-          "display": "    }",
+          "code": "    public void setNl(int nl) { this.nl = nl; }\n\n    public String getJtzz() { return this.jtzz; }\n    public void setJtzz(String jtzz) { this.jtzz = jtzz; }",
+          "display": "    public void setNl(int nl) { this.nl = nl; }\n\n    public String getJtzz() { return this.jtzz; }\n    public void setJtzz(String jtzz) { this.jtzz = jtzz; }",
           "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b5",
-          "code": "}",
-          "display": "}",
+          "code": "\n    public String getXl() { return this.xl; }\n    public void setXl(String xl) { this.xl = xl; }\n",
+          "display": "\n    public String getXl() { return this.xl; }\n    public void setXl(String xl) { this.xl = xl; }\n",
           "indent": 0,
           "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b6",
+          "code": "    public void show() {\n        System.out.println(\"姓名：\" + xm + \"，性别：\" + xb + \"，年龄：\" + nl + \"，家庭住址：\" + jtzz + \"，学历：\" + xl);\n    }\n}",
+          "display": "    public void show() {\n        System.out.println(\"姓名：\" + xm + \"，性别：\" + xb + \"，年龄：\" + nl + \"，家庭住址：\" + jtzz + \"，学历：\" + xl);\n    }\n}",
+          "indent": 1,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b7",
+          "code": "\npublic class ResumeTest {\n    public static void main(String[] args) {\n        Resume r = new Resume();",
+          "display": "\npublic class ResumeTest {\n    public static void main(String[] args) {\n        Resume r = new Resume();",
+          "indent": 0,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "        r.setXm(\"张三\");\n        r.setXb(\"男\");\n        r.setNl(22);\n        r.setJtzz(\"北京市海淀区\");",
+          "display": "        r.setXm(\"张三\");\n        r.setXb(\"男\");\n        r.setNl(22);\n        r.setJtzz(\"北京市海淀区\");",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b9",
+          "code": "        r.setXl(\"本科\");\n        r.show();\n    }\n}",
+          "display": "        r.setXl(\"本科\");\n        r.____();\n    }\n}",
+          "indent": 2,
+          "blankAnswer": "show",
           "distractor": false
         }
       ],
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "public void Resume(String xm, String xb, int nl, String jtzz, String xl)",
+          "display": "public void Resume(String xm, String xb, int nl, String jtzz, String xl)",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "构造方法不能写 void 返回类型，写了 void 就变成普通方法了"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "System.out.println(r.xm);",
+          "display": "System.out.println(r.xm);",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "xm 是 private 私有属性，类外不能直接访问，需通过 getter 或 show()"
         }
       ]
     },
@@ -3680,7 +4010,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义 Resume 类，按题意命名私有属性 xm、xb、nl、jtzz、xl，并编写全参构造方法。",
+      "为五个属性提供标准 getter/setter，并编写 show() 方法规范打印个人简历信息。",
+      "在 ResumeTest 的 main 中实例化 Resume 对象并调用 show() 验证输出。"
+    ],
+    "explanation": "本题重点考察类属性命名与封装规范：严格按题目要求的字段名（xm/xb/nl/jtzz/xl）声明为 private，通过构造方法初始化并由 show() 统一格式化输出，既保证数据安全又满足阅卷要求。"
   },
   {
     "id": "exam-lab-p8_q47",
@@ -3700,62 +4036,78 @@
         "content": "interface IShape {\n    double area();\n}\nclass Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }\n    public double area() { return side * side; }\n}\nclass Circle implements IShape {\n    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }\n}\npublic class ShapeTest {\n    public static void main(String[] args) {\n        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());\n        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}"
       }
     ],
-    "solutionCode": "interface IShape {\n    double area();\n}\nclass Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }\n    public double area() { return side * side; }\n}\nclass Circle implements IShape {\n    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }\n}\npublic class ShapeTest {\n    public static void main(String[] args) {\n        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());\n        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}",
-    "skeletonCode": "interface IShape {\n    double area();\n}\nclass Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }\n    public double area() { return side * side; }\n}\nclass Circle implements IShape {\n    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }\n}\npublic class ShapeTest {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "interface Shape {\n    double area();\n}\n\nclass Circle implements Shape {\n    private double r;\n\n    public Circle(double r) {\n        this.r = r;\n    }\n\n    @Override\n    public double area() {\n        return Math.PI * r * r;\n    }\n}\n\nclass Rectangle implements Shape {\n    private double width;\n    private double height;\n\n    public Rectangle(double width, double height) {\n        this.width = width;\n        this.height = height;\n    }\n\n    @Override\n    public double area() {\n        return width * height;\n    }\n}\n\npublic class ShapeTest {\n    public static void main(String[] args) {\n        Shape c = new Circle(2.0);\n        Shape rect = new Rectangle(3.0, 4.0);\n        System.out.printf(\"圆形面积：%.2f%n\", c.area());\n        System.out.printf(\"矩形面积：%.2f%n\", rect.area());\n    }\n}\n",
+    "skeletonCode": "interface Shape {\n    double area();\n}\n\n// TODO: 编写 Circle 与 Rectangle 实现 Shape 接口\n\npublic class ShapeTest {\n    public static void main(String[] args) {\n        // TODO: 计算并输出圆形与矩形的面积\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "interface IShape {\n    double area();\n}",
-          "display": "interface IShape {\n    double area();\n}",
+          "code": "interface Shape {\n    double area();\n}\n\nclass Circle implements Shape {",
+          "display": "interface Shape {\n    double ____();\n}\n\nclass Circle implements Shape {",
           "indent": 0,
-          "blankAnswer": null,
+          "blankAnswer": "area",
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "class Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }",
-          "display": "class Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }",
-          "indent": 0,
+          "code": "    private double r;\n\n    public Circle(double r) {\n        this.r = r;\n    }",
+          "display": "    private double r;\n\n    public Circle(double r) {\n        this.r = r;\n    }",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "    public double area() { return side * side; }\n}\nclass Circle implements IShape {",
-          "display": "    public double area() { return ____; }\n}\nclass Circle implements IShape {",
-          "indent": 1,
-          "blankAnswer": "side * side",
+          "code": "\n    @Override\n    public double area() {\n        return Math.PI * r * r;\n    }",
+          "display": "\n    @Override\n    public double area() {\n        return ____ * r * r;\n    }",
+          "indent": 0,
+          "blankAnswer": "Math.PI",
           "distractor": false
         },
         {
           "id": "b4",
-          "code": "    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }",
-          "display": "    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return ____; }",
-          "indent": 1,
-          "blankAnswer": "Math.PI * r * r",
+          "code": "}\n\nclass Rectangle implements Shape {\n    private double width;\n    private double height;",
+          "display": "}\n\nclass Rectangle implements Shape {\n    private double width;\n    private double height;",
+          "indent": 0,
+          "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b5",
-          "code": "}\npublic class ShapeTest {\n    public static void main(String[] args) {",
-          "display": "}\npublic class ShapeTest {\n    public static void main(String[] args) {",
+          "code": "\n    public Rectangle(double width, double height) {\n        this.width = width;\n        this.height = height;",
+          "display": "\n    public Rectangle(double width, double height) {\n        this.width = width;\n        this.height = height;",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b6",
-          "code": "        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());",
-          "display": "        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());",
-          "indent": 2,
+          "code": "    }\n\n    @Override\n    public double area() {",
+          "display": "    }\n\n    @Override\n    public double area() {",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b7",
-          "code": "        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}",
-          "display": "        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}",
+          "code": "        return width * height;\n    }\n}\n",
+          "display": "        return width * height;\n    }\n}\n",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "public class ShapeTest {\n    public static void main(String[] args) {\n        Shape c = new Circle(2.0);\n        Shape rect = new Rectangle(3.0, 4.0);",
+          "display": "public class ShapeTest {\n    public static void main(String[] args) {\n        Shape c = new Circle(2.0);\n        Shape rect = new Rectangle(3.0, 4.0);",
+          "indent": 0,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b9",
+          "code": "        System.out.printf(\"圆形面积：%.2f%n\", c.area());\n        System.out.printf(\"矩形面积：%.2f%n\", rect.area());\n    }\n}",
+          "display": "        System.out.printf(\"圆形面积：%.2f%n\", c.area());\n        System.out.printf(\"矩形面积：%.2f%n\", rect.area());\n    }\n}",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
@@ -3764,21 +4116,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "class Circle extends Shape {",
+          "display": "class Circle extends Shape {",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "Shape 是接口，类实现接口必须用 implements"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "double area() { return Math.PI * r * r; }",
+          "display": "double area() { return Math.PI * r * r; }",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "实现接口方法时访问修饰符必须是 public，不能缩小访问权限"
         }
       ]
     },
@@ -3786,7 +4138,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义接口 Shape，声明 double area()。",
+      "编写 Circle（半径 r，面积 Math.PI * r * r）和 Rectangle（长 w、宽 h，面积 w * h）实现 Shape 接口。",
+      "在 ShapeTest 的 main 中用 Shape 引用分别指向 Circle 与 Rectangle 对象，打印各自面积。"
+    ],
+    "explanation": "注意审清题干接口名是 Shape、图形是圆形和矩形（不是正方形）。实现接口方法时必须显式加上 public，因为接口中的抽象方法默认就是 public，重写时访问权限不能更严格。"
   },
   {
     "id": "exam-lab-p9_q46",
@@ -3799,54 +4157,86 @@
     "images": [
       "/media/p9_image36.png"
     ],
-    "mainClass": "ExamPractice",
+    "mainClass": "StudentTest",
     "referenceFiles": [
       {
         "filename": "ExamPractice.java",
         "content": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}"
       }
     ],
-    "solutionCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        System.out.println(\"请根据题干要求实现完整类和主方法\");\n    }\n}",
-    "skeletonCode": "public class ExamPractice {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "class Student {\n    protected String name;\n    protected int age;\n    protected String degree;\n\n    public Student(String name, int age, String degree) {\n        this.name = name;\n        this.age = age;\n        this.degree = degree;\n    }\n\n    public void show() {\n        System.out.println(\"姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree);\n    }\n}\n\nclass Undergraduate extends Student {\n    private String specialty;\n\n    public Undergraduate(String name, int age, String degree, String specialty) {\n        super(name, age, degree);\n        this.specialty = specialty;\n    }\n\n    @Override\n    public void show() {\n        System.out.println(\"本科生 -> 姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree + \"，专业：\" + specialty);\n    }\n}\n\nclass Graduate extends Student {\n    private String studydirection;\n\n    public Graduate(String name, int age, String degree, String studydirection) {\n        super(name, age, degree);\n        this.studydirection = studydirection;\n    }\n\n    @Override\n    public void show() {\n        System.out.println(\"研究生 -> 姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree + \"，研究方向：\" + studydirection);\n    }\n}\n\npublic class StudentTest {\n    public static void main(String[] args) {\n        Undergraduate ug = new Undergraduate(\"张三\", 20, \"学士\", \"通信工程\");\n        Graduate g = new Graduate(\"李四\", 24, \"硕士\", \"人工智能\");\n        ug.show();\n        g.show();\n    }\n}\n",
+    "skeletonCode": "class Student {\n    protected String name;\n    protected int age;\n    // TODO: 构造方法与 show()\n}\n\n// TODO: 编写 Undergraduate 与 Graduate 继承 Student\n\npublic class StudentTest {\n    public static void main(String[] args) {\n        // TODO: 创建 Student、Undergraduate、Graduate 对象并调用 show()\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "public class ExamPractice {",
-          "display": "public class ExamPractice {",
+          "code": "class Student {\n    protected String name;\n    protected int age;\n    protected String degree;\n\n    public Student(String name, int age, String degree) {",
+          "display": "class Student {\n    protected String name;\n    protected int age;\n    protected String degree;\n\n    public Student(String name, int age, String degree) {",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "    public static void main(String[] args) {",
-          "display": "    public static void main(String[] args) {",
-          "indent": 1,
+          "code": "        this.name = name;\n        this.age = age;\n        this.degree = degree;\n    }\n\n    public void show() {",
+          "display": "        this.name = name;\n        this.age = age;\n        this.degree = degree;\n    }\n\n    public void show() {",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "        System.out.println(\"请根据题干要求实现完整类和主方法\");",
-          "display": "        System.out.println(\"____\");",
+          "code": "        System.out.println(\"姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree);\n    }\n}\n\nclass Undergraduate extends Student {\n    private String specialty;",
+          "display": "        System.out.println(\"姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree);\n    }\n}\n\nclass Undergraduate extends ____ {\n    private String specialty;",
           "indent": 2,
-          "blankAnswer": "请根据题干要求实现完整类和主方法",
+          "blankAnswer": "Student",
           "distractor": false
         },
         {
           "id": "b4",
-          "code": "    }",
-          "display": "    }",
-          "indent": 1,
+          "code": "\n    public Undergraduate(String name, int age, String degree, String specialty) {\n        super(name, age, degree);\n        this.specialty = specialty;\n    }\n",
+          "display": "\n    public Undergraduate(String name, int age, String degree, String specialty) {\n        super(name, age, degree);\n        this.specialty = specialty;\n    }\n",
+          "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b5",
-          "code": "}",
-          "display": "}",
+          "code": "    @Override\n    public void show() {\n        System.out.println(\"本科生 -> 姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree + \"，专业：\" + specialty);\n    }\n}\n",
+          "display": "    @Override\n    public void show() {\n        System.out.println(\"本科生 -> 姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree + \"，专业：\" + specialty);\n    }\n}\n",
+          "indent": 1,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b6",
+          "code": "class Graduate extends Student {\n    private String studydirection;\n\n    public Graduate(String name, int age, String degree, String studydirection) {\n        super(name, age, degree);\n        this.studydirection = studydirection;",
+          "display": "class Graduate extends Student {\n    private String studydirection;\n\n    public Graduate(String name, int age, String degree, String studydirection) {\n        super(name, age, degree);\n        this.studydirection = studydirection;",
           "indent": 0,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b7",
+          "code": "    }\n\n    @Override\n    public void show() {\n        System.out.println(\"研究生 -> 姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree + \"，研究方向：\" + studydirection);\n    }",
+          "display": "    }\n\n    @Override\n    public void show() {\n        System.out.println(\"研究生 -> 姓名：\" + name + \"，年龄：\" + age + \"，学位：\" + degree + \"，研究方向：\" + studydirection);\n    }",
+          "indent": 1,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "}\n\npublic class StudentTest {\n    public static void main(String[] args) {\n        Undergraduate ug = new Undergraduate(\"张三\", 20, \"学士\", \"通信工程\");",
+          "display": "}\n\npublic class StudentTest {\n    public static void main(String[] args) {\n        Undergraduate ug = new Undergraduate(\"张三\", 20, \"学士\", \"通信工程\");",
+          "indent": 0,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b9",
+          "code": "        Graduate g = new Graduate(\"李四\", 24, \"硕士\", \"人工智能\");\n        ug.show();\n        g.show();\n    }\n}",
+          "display": "        Graduate g = new Graduate(\"李四\", 24, \"硕士\", \"人工智能\");\n        ug.show();\n        g.show();\n    }\n}",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         }
@@ -3854,21 +4244,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "this(name, age);",
+          "display": "this(name, age);",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "调用父类构造方法必须使用 super(...)，this(...) 调用的是本类构造"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "super.show();",
+          "display": "super.show();",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "调用父类同名方法可以复用逻辑，但若放在构造方法首行前会导致编译错误"
         }
       ]
     },
@@ -3876,7 +4266,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义父类 Student（name、age、构造方法与 show()）。",
+      "编写 Undergraduate（新增 degree 学位）和 Graduate（新增 direction 研究方向）继承 Student，构造方法首行用 super(name, age)。",
+      "子类各自重写 show() 输出完整信息，在 StudentTest 中实例化三个类的对象并分别调用 show()。"
+    ],
+    "explanation": "单父类多子类的层次继承结构非常适合表达「共性放父类、个性放子类」。子类构造方法第一条语句必须调用 super(name, age) 完成父类字段初始化，再初始化自身特有字段。"
   },
   {
     "id": "exam-lab-p9_q47",
@@ -3889,70 +4285,78 @@
     "images": [
       "/media/p9_image37.png"
     ],
-    "mainClass": "ShapeTest",
+    "mainClass": "SquareTest",
     "referenceFiles": [
       {
         "filename": "ShapeTest.java",
         "content": "interface IShape {\n    double area();\n}\nclass Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }\n    public double area() { return side * side; }\n}\nclass Circle implements IShape {\n    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }\n}\npublic class ShapeTest {\n    public static void main(String[] args) {\n        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());\n        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}"
       }
     ],
-    "solutionCode": "interface IShape {\n    double area();\n}\nclass Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }\n    public double area() { return side * side; }\n}\nclass Circle implements IShape {\n    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }\n}\npublic class ShapeTest {\n    public static void main(String[] args) {\n        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());\n        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}",
-    "skeletonCode": "interface IShape {\n    double area();\n}\nclass Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }\n    public double area() { return side * side; }\n}\nclass Circle implements IShape {\n    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }\n}\npublic class ShapeTest {\n    public static void main(String[] args) {\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "interface IShape {\n    public double area();\n}\n\nclass Square implements IShape {\n    private double a;\n\n    public Square(double a) {\n        this.a = a;\n    }\n\n    @Override\n    public double area() {\n        return a * a;\n    }\n}\n\npublic class SquareTest {\n    public static void main(String[] args) {\n        Square s = new Square(5.0);\n        System.out.println(\"正方形面积：\" + s.area());\n    }\n}\n",
+    "skeletonCode": "interface IShape {\n    double area();\n}\n\n// TODO: 编写 Square 类（属性 a）实现 IShape 接口\n\npublic class SquareTest {\n    public static void main(String[] args) {\n        // TODO: 创建边长为 5 的正方形并输出面积\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "interface IShape {\n    double area();\n}",
-          "display": "interface IShape {\n    double area();\n}",
+          "code": "interface IShape {\n    public double area();\n}",
+          "display": "interface IShape {\n    public double area();\n}",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "class Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }",
-          "display": "class Square implements IShape {\n    double side;\n    Square(double s) { this.side = s; }",
+          "code": "\nclass Square implements IShape {\n    private double a;",
+          "display": "\nclass Square implements ____ {\n    private double a;",
           "indent": 0,
-          "blankAnswer": null,
+          "blankAnswer": "IShape",
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "    public double area() { return side * side; }\n}\nclass Circle implements IShape {",
-          "display": "    public double area() { return ____; }\n}\nclass Circle implements IShape {",
-          "indent": 1,
-          "blankAnswer": "side * side",
-          "distractor": false
-        },
-        {
-          "id": "b4",
-          "code": "    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }",
-          "display": "    double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return ____; }",
-          "indent": 1,
-          "blankAnswer": "Math.PI * r * r",
-          "distractor": false
-        },
-        {
-          "id": "b5",
-          "code": "}\npublic class ShapeTest {\n    public static void main(String[] args) {",
-          "display": "}\npublic class ShapeTest {\n    public static void main(String[] args) {",
+          "code": "\n    public Square(double a) {\n        this.a = a;",
+          "display": "\n    public Square(double a) {\n        this.a = a;",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
+          "id": "b4",
+          "code": "    }\n\n    @Override",
+          "display": "    }\n\n    @Override",
+          "indent": 1,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b5",
+          "code": "    public double area() {\n        return a * a;\n    }",
+          "display": "    public double area() {\n        return ____;\n    }",
+          "indent": 1,
+          "blankAnswer": "a * a",
+          "distractor": false
+        },
+        {
           "id": "b6",
-          "code": "        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());",
-          "display": "        IShape s1 = new Square(4);\n        IShape s2 = new Circle(2);\n        System.out.printf(\"正方形面积: %.2f%n\", s1.area());",
-          "indent": 2,
+          "code": "}\n\npublic class SquareTest {",
+          "display": "}\n\npublic class SquareTest {",
+          "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b7",
-          "code": "        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}",
-          "display": "        System.out.printf(\"圆形面积: %.2f%n\", s2.area());\n    }\n}",
-          "indent": 2,
+          "code": "    public static void main(String[] args) {\n        Square s = new Square(5.0);\n        System.out.println(\"正方形面积：\" + s.area());",
+          "display": "    public static void main(String[] args) {\n        Square s = new Square(5.0);\n        System.out.println(\"正方形面积：\" + s.area());",
+          "indent": 1,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b8",
+          "code": "    }\n}",
+          "display": "    }\n}",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         }
@@ -3960,21 +4364,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "IShape s = new IShape();",
+          "display": "IShape s = new IShape();",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "接口不能直接实例化，需要 new Square(5)"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "double area() { return a * a; }",
+          "display": "double area() { return a * a; }",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "接口方法默认 public abstract，实现类重写时必须显式写 public"
         }
       ]
     },
@@ -3982,7 +4386,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义接口 IShape，声明抽象方法 double area()。",
+      "编写 Square 类实现 IShape，定义边长属性 double a 和构造方法，重写 public double area() 返回 a * a。",
+      "在 SquareTest 中创建边长为 5 的 Square 对象并打印面积。"
+    ],
+    "explanation": "本题直接考察接口定义与单实现类编写。注意审题细节：接口名为 IShape、边长字段名为 a，重写 area() 时不要漏写 public 修饰符。"
   },
   {
     "id": "exam-lab-p10_q32",
@@ -4000,87 +4410,79 @@
         "content": "class Student {\nString name;\nint age;\ndouble[] score;\npublic Student(String name, int age, double[] score) {\nthis.name = name;\nthis.age = age;\nthis.score = score;\n}\npublic double calculateAverageScore() {\ndouble sum = 0;\nfor (double s : score) {\nsum += s;\n}\nreturn sum / score.length;\n}\n@Override\npublic String toString() {\nreturn \"Student{\" +\n\"name='\" + name + '\\'' +\n\", age=\" + age +\n\", average score=\" + calculateAverageScore() +\n'}';\n}\n}\nclass UniversityStudent extends Student {\nString major;\npublic UniversityStudent(String name, int age, double[] score, String major) {\nsuper(name, age, score);\nthis.major = major;\n}\n@Override\npublic String toString() {\nreturn \"UniversityStudent{\" +\n\"major='\" + major + '\\'' +\n\", super=\" + super.toString() +\n'}';\n}\n}\npublic class Main {\npublic static void main(String[] args) {\n        double[] sc = {85, 90, 95};\n        UniversityStudent u = new UniversityStudent(\"张三\", 20, sc, \"计算机\");\n        System.out.println(u);\n    }\n}"
       }
     ],
-    "solutionCode": "class Student {\nString name;\nint age;\ndouble[] score;\npublic Student(String name, int age, double[] score) {\nthis.name = name;\nthis.age = age;\nthis.score = score;\n}\npublic double calculateAverageScore() {\ndouble sum = 0;\nfor (double s : score) {\nsum += s;\n}\nreturn sum / score.length;\n}\n@Override\npublic String toString() {\nreturn \"Student{\" +\n\"name='\" + name + '\\'' +\n\", age=\" + age +\n\", average score=\" + calculateAverageScore() +\n'}';\n}\n}\nclass UniversityStudent extends Student {\nString major;\npublic UniversityStudent(String name, int age, double[] score, String major) {\nsuper(name, age, score);\nthis.major = major;\n}\n@Override\npublic String toString() {\nreturn \"UniversityStudent{\" +\n\"major='\" + major + '\\'' +\n\", super=\" + super.toString() +\n'}';\n}\n}\npublic class Main {\npublic static void main(String[] args) {\n        double[] sc = {85, 90, 95};\n        UniversityStudent u = new UniversityStudent(\"张三\", 20, sc, \"计算机\");\n        System.out.println(u);\n    }\n}",
-    "skeletonCode": "class Student {\nString name;\nint age;\ndouble[] score;\npublic Student(String name, int age, double[] score) {\n        // TODO: 在此处补充核心实现逻辑\n}\npublic double calculateAverageScore() {\n        // TODO: 在此处补充核心实现逻辑\n}\n@Override\npublic String toString() {\n        // TODO: 在此处补充核心实现逻辑\n}\n}\nclass UniversityStudent extends Student {\nString major;\npublic UniversityStudent(String name, int age, double[] score, String major) {\n        // TODO: 在此处补充核心实现逻辑\n}\n@Override\npublic String toString() {\n        // TODO: 在此处补充核心实现逻辑\n}\n}\npublic class Main {\npublic static void main(String[] args) {\n        double[] sc = {85, 90, 95};\n        // TODO: 在此处补充核心实现逻辑\n    }\n}",
+    "solutionCode": "class Student {\n    String name;\n    int age;\n    double[] score;\n\n    public Student(String name, int age, double[] score) {\n        this.name = name;\n        this.age = age;\n        this.score = score;\n    }\n\n    public double calculateAverageScore() {\n        double sum = 0;\n        for (double s : score) {\n            sum += s;\n        }\n        return sum / score.length;\n    }\n\n    @Override\n    public String toString() {\n        return \"Student{name='\" + name + \"', age=\" + age\n                + \", average score=\" + calculateAverageScore() + \"}\";\n    }\n}\n\nclass UniversityStudent extends Student {\n    String major;\n\n    public UniversityStudent(String name, int age, double[] score, String major) {\n        super(name, age, score);\n        this.major = major;\n    }\n\n    @Override\n    public String toString() {\n        return \"UniversityStudent{major='\" + major + \"', super=\" + super.toString() + \"}\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        double[] sc = {85, 90, 95};\n        UniversityStudent u = new UniversityStudent(\"张三\", 20, sc, \"计算机\");\n        System.out.println(u);\n    }\n}\n",
+    "skeletonCode": "class Student {\n    private String id;\n    private String name;\n    private int age;\n    // TODO: 构造方法、getter/setter 与输出信息方法\n}\n\n// TODO: 编写 UniversityStudent 继承 Student 并新增 major 属性\n\npublic class Main {\n    public static void main(String[] args) {\n        // TODO: 创建学生与大学生对象并打印信息\n    }\n}\n",
     "parsons": {
       "blocks": [
         {
           "id": "b1",
-          "code": "class Student {\nString name;\nint age;\ndouble[] score;\npublic Student(String name, int age, double[] score) {",
-          "display": "class Student {\nString name;\nint age;\ndouble[] score;\npublic Student(String name, int age, double[] score) {",
+          "code": "class Student {\n    String name;\n    int age;\n    double[] score;\n\n    public Student(String name, int age, double[] score) {",
+          "display": "class Student {\n    String name;\n    int age;\n    double[] score;\n\n    public Student(String name, int age, double[] score) {",
           "indent": 0,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b2",
-          "code": "this.name = name;\nthis.age = age;\nthis.score = score;\n}\npublic double calculateAverageScore() {",
-          "display": "this.name = name;\nthis.age = age;\nthis.score = score;\n}\npublic double calculateAverageScore() {",
-          "indent": 0,
+          "code": "        this.name = name;\n        this.age = age;\n        this.score = score;\n    }\n\n    public double calculateAverageScore() {",
+          "display": "        this.name = name;\n        this.age = age;\n        this.score = score;\n    }\n\n    public double calculateAverageScore() {",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b3",
-          "code": "double sum = 0;\nfor (double s : score) {\nsum += s;\n}\nreturn sum / score.length;",
-          "display": "double sum = 0;\nfor (double s : score) {\nsum += s;\n}\nreturn ____;",
-          "indent": 0,
-          "blankAnswer": "sum / score.length",
-          "distractor": false
-        },
-        {
-          "id": "b4",
-          "code": "}\n@Override\npublic String toString() {\nreturn \"Student{\" +\n\"name='\" + name + '\\'' +",
-          "display": "}\n@Override\npublic String toString() {\nreturn \"____\" +\n\"name='\" + name + '\\'' +",
-          "indent": 0,
-          "blankAnswer": "Student{",
-          "distractor": false
-        },
-        {
-          "id": "b5",
-          "code": "\", age=\" + age +\n\", average score=\" + calculateAverageScore() +\n'}';\n}\n}",
-          "display": "\", age=\" + age +\n\", average score=\" + calculateAverageScore() +\n'}';\n}\n}",
-          "indent": 0,
+          "code": "        double sum = 0;\n        for (double s : score) {\n            sum += s;\n        }\n        return sum / score.length;",
+          "display": "        double sum = 0;\n        for (double s : score) {\n            sum += s;\n        }\n        return sum / score.length;",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
+          "id": "b4",
+          "code": "    }\n\n    @Override\n    public String toString() {\n        return \"Student{name='\" + name + \"', age=\" + age",
+          "display": "    }\n\n    @Override\n    public String toString() {\n        return \"Student{name='\" + name + \"', age=\" + age",
+          "indent": 1,
+          "blankAnswer": null,
+          "distractor": false
+        },
+        {
+          "id": "b5",
+          "code": "                + \", average score=\" + calculateAverageScore() + \"}\";\n    }\n}\n\nclass UniversityStudent extends Student {",
+          "display": "                + \", average score=\" + calculateAverageScore() + \"}\";\n    }\n}\n\nclass UniversityStudent extends ____ {",
+          "indent": 3,
+          "blankAnswer": "Student",
+          "distractor": false
+        },
+        {
           "id": "b6",
-          "code": "class UniversityStudent extends Student {\nString major;\npublic UniversityStudent(String name, int age, double[] score, String major) {\nsuper(name, age, score);\nthis.major = major;",
-          "display": "class UniversityStudent extends Student {\nString major;\npublic UniversityStudent(String name, int age, double[] score, String major) {\nsuper(name, age, score);\nthis.major = major;",
-          "indent": 0,
+          "code": "    String major;\n\n    public UniversityStudent(String name, int age, double[] score, String major) {\n        super(name, age, score);\n        this.major = major;",
+          "display": "    String major;\n\n    public UniversityStudent(String name, int age, double[] score, String major) {\n        super(name, age, score);\n        this.major = major;",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b7",
-          "code": "}\n@Override\npublic String toString() {\nreturn \"UniversityStudent{\" +\n\"major='\" + major + '\\'' +",
-          "display": "}\n@Override\npublic String toString() {\nreturn \"UniversityStudent{\" +\n\"major='\" + major + '\\'' +",
-          "indent": 0,
+          "code": "    }\n\n    @Override\n    public String toString() {\n        return \"UniversityStudent{major='\" + major + \"', super=\" + super.toString() + \"}\";",
+          "display": "    }\n\n    @Override\n    public String toString() {\n        return \"UniversityStudent{major='\" + major + \"', super=\" + super.toString() + \"}\";",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b8",
-          "code": "\", super=\" + super.toString() +\n'}';\n}\n}\npublic class Main {",
-          "display": "\", super=\" + super.toString() +\n'}';\n}\n}\npublic class Main {",
-          "indent": 0,
+          "code": "    }\n}\n\npublic class Main {\n    public static void main(String[] args) {",
+          "display": "    }\n}\n\npublic class Main {\n    public static void main(String[] args) {",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "b9",
-          "code": "public static void main(String[] args) {\n        double[] sc = {85, 90, 95};\n        UniversityStudent u = new UniversityStudent(\"张三\", 20, sc, \"计算机\");\n        System.out.println(u);\n    }",
-          "display": "public static void main(String[] args) {\n        double[] sc = {85, 90, 95};\n        UniversityStudent u = new UniversityStudent(\"张三\", 20, sc, \"计算机\");\n        System.out.println(u);\n    }",
-          "indent": 0,
-          "blankAnswer": null,
-          "distractor": false
-        },
-        {
-          "id": "b10",
-          "code": "}",
-          "display": "}",
-          "indent": 0,
+          "code": "        double[] sc = {85, 90, 95};\n        UniversityStudent u = new UniversityStudent(\"张三\", 20, sc, \"计算机\");\n        System.out.println(u);\n    }\n}",
+          "display": "        double[] sc = {85, 90, 95};\n        UniversityStudent u = new UniversityStudent(\"张三\", 20, sc, \"计算机\");\n        System.out.println(u);\n    }\n}",
+          "indent": 2,
           "blankAnswer": null,
           "distractor": false
         }
@@ -4088,21 +4490,21 @@
       "distractors": [
         {
           "id": "d1",
-          "code": "public static int main(String args)",
-          "display": "public static int main(String args)",
+          "code": "Student(id, name, age);",
+          "display": "Student(id, name, age);",
           "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "main 方法返回值必须是 void，且参数为 String[] args"
+          "reason": "子类构造中不能直接写父类名调用构造，必须用 super(...) 且位于第一行"
         },
         {
           "id": "d2",
-          "code": "System.out.print(\"错误类型\")",
-          "display": "System.out.print(\"错误类型\")",
-          "indent": 2,
+          "code": "private String major; // 外部直接 s.major 访问",
+          "display": "private String major; // 外部直接 s.major 访问",
+          "indent": 1,
           "blankAnswer": null,
           "distractor": true,
-          "reason": "语句末尾缺少英文分号 ;"
+          "reason": "private 成员不能在类外直接访问，应通过 public 的 getter 或重写方法输出"
         }
       ]
     },
@@ -4110,7 +4512,13 @@
     "stdin": "",
     "expectedContains": [],
     "xp": 110,
-    "isExtension": false
+    "isExtension": false,
+    "hints": [
+      "定义 Student 类（学号 id、姓名 name、年龄 age），提供构造方法、getter/setter 与展示方法。",
+      "定义 UniversityStudent 继承 Student，新增专业 major 属性，构造中用 super(id, name, age) 初始化父类字段。",
+      "在 Main 类中分别实例化 Student 与 UniversityStudent 对象，调用输出方法核对全部属性。"
+    ],
+    "explanation": "当父类属性设为 private 时，子类不能直接读写父类私有字段，必须通过 super(...) 传参构造并通过父类的 getter 或 super.show() 复用父类逻辑。保持清晰缩进也能大幅减少括号配对错误。"
   },
   {
     "id": "ext-lab-1",
@@ -4124,49 +4532,78 @@
     "solutionCode": "import java.util.HashMap;\n\npublic class LootCounter {\n    public static void main(String[] args) {\n        String[] drops = {\"宝石\", \"药水\", \"宝石\", \"金币\", \"宝石\"};\n        HashMap<String, Integer> map = new HashMap<>();\n        for (String item : drops) {\n            map.put(item, map.getOrDefault(item, 0) + 1);\n        }\n        System.out.println(\"掉落统计: \" + map);\n        System.out.println(\"宝石数量: \" + map.get(\"宝石\"));\n    }\n}",
     "skeletonCode": "import java.util.HashMap;\n\npublic class LootCounter {\n    public static void main(String[] args) {\n        String[] drops = {\"宝石\", \"药水\", \"宝石\", \"金币\", \"宝石\"};\n        HashMap<String, Integer> map = new HashMap<>();\n        // TODO: 遍历 drops 并使用 map.getOrDefault 累加次数\n        System.out.println(\"宝石数量: \" + map.get(\"宝石\"));\n    }\n}",
     "parsons": {
+      "wrapperPrefix": "import java.util.HashMap;\n\npublic class LootCounter {\n    public static void main(String[] args) {\n        String[] drops = {\"宝石\", \"药水\", \"宝石\", \"金币\", \"宝石\"};",
+      "wrapperSuffix": "    }\n}",
       "blocks": [
         {
           "id": "el1_1",
-          "code": "HashMap<String, Integer> map = new HashMap<>();",
-          "display": "HashMap<String, Integer> map = new HashMap<>();",
+          "code": "        HashMap<String, Integer> map = new HashMap<>();",
+          "display": "        HashMap<String, Integer> map = new HashMap<>();",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "el1_2",
-          "code": "for (String item : drops) {",
-          "display": "for (String item : drops) {",
+          "code": "        for (String item : drops) {",
+          "display": "        for (String item : drops) {",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "el1_3",
-          "code": "    map.put(item, map.getOrDefault(item, 0) + 1);",
-          "display": "map.put(item, map.getOrDefault(item, ____) + 1);",
+          "code": "            map.put(item, map.getOrDefault(item, 0) + 1);",
+          "display": "            map.put(item, map.getOrDefault(item, ____) + 1);",
           "indent": 3,
           "blankAnswer": "0",
           "distractor": false
         },
         {
           "id": "el1_4",
-          "code": "}",
-          "display": "}",
+          "code": "        }",
+          "display": "        }",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
         },
         {
           "id": "el1_5",
-          "code": "System.out.println(\"宝石数量: \" + map.get(\"宝石\"));",
-          "display": "System.out.println(\"宝石数量: \" + map.get(\"宝石\"));",
+          "code": "        System.out.println(\"掉落统计: \" + map);",
+          "display": "        System.out.println(\"掉落统计: \" + map);",
           "indent": 2,
           "blankAnswer": null,
           "distractor": false
+        },
+        {
+          "id": "el1_6",
+          "code": "        System.out.println(\"宝石数量: \" + map.get(\"宝石\"));",
+          "display": "        System.out.println(\"宝石数量: \" + map.get(\"____\"));",
+          "indent": 2,
+          "blankAnswer": "宝石",
+          "distractor": false
         }
       ],
-      "distractors": []
+      "distractors": [
+        {
+          "id": "el1_d1",
+          "code": "            map.put(item, map.get(item) + 1);",
+          "display": "            map.put(item, map.get(item) + 1);",
+          "indent": 3,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "键首次出现时 map.get(item) 返回 null，直接 + 1 会抛出 NullPointerException，应使用 getOrDefault(item, 0)"
+        },
+        {
+          "id": "el1_d2",
+          "code": "        HashMap<String, int> map = new HashMap<>();",
+          "display": "        HashMap<String, int> map = new HashMap<>();",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "Java 泛型不能使用基本类型 int，必须使用包装类 Integer"
+        }
+      ]
     },
     "oopChecks": [],
     "stdin": "",
@@ -4174,7 +4611,13 @@
       "3"
     ],
     "xp": 100,
-    "isExtension": true
+    "isExtension": true,
+    "hints": [
+      "导入 java.util.HashMap，创建 HashMap<String, Integer> map = new HashMap<>() 记录物品名到次数的映射。",
+      "用增强 for 循环遍历 drops 数组，核心一行：map.put(item, map.getOrDefault(item, 0) + 1)。",
+      "循环结束后分别打印整个 map 以及 map.get(\"宝石\") 的统计结果。"
+    ],
+    "explanation": "词频/掉落统计是 HashMap 最常用的实战场景。getOrDefault(key, 0) 能在键首次出现时安全返回默认值 0，省去了繁琐的 if (map.containsKey(item)) 判断，代码简洁且不易触发空指针。"
   },
   {
     "id": "ext-lab-2",
@@ -4188,25 +4631,46 @@
     "solutionCode": "import java.util.*;\n\nrecord HeroCard(String name, int power) {}\n\npublic class ModernJavaDemo {\n    public static void main(String[] args) {\n        List<HeroCard> list = new ArrayList<>(List.of(\n            new HeroCard(\"史莱姆\", 15),\n            new HeroCard(\"圣光骑士\", 85),\n            new HeroCard(\"烈焰法师\", 92)\n        ));\n        list.removeIf(h -> h.power() < 50);\n        list.forEach(h -> System.out.println(h.name() + \":\" + h.power()));\n    }\n}",
     "skeletonCode": "import java.util.*;\n\nrecord HeroCard(String name, int power) {}\n\npublic class ModernJavaDemo {\n    public static void main(String[] args) {\n        List<HeroCard> list = new ArrayList<>(List.of(\n            new HeroCard(\"史莱姆\", 15),\n            new HeroCard(\"圣光骑士\", 85),\n            new HeroCard(\"烈焰法师\", 92)\n        ));\n        // TODO: 用 removeIf 与 Lambda 过滤战力 < 50 的角色并打印\n    }\n}",
     "parsons": {
+      "wrapperPrefix": "import java.util.*;\n\nrecord HeroCard(String name, int power) {}\n\npublic class ModernJavaDemo {\n    public static void main(String[] args) {\n        List<HeroCard> list = new ArrayList<>(List.of(\n            new HeroCard(\"史莱姆\", 15),\n            new HeroCard(\"圣光骑士\", 85),\n            new HeroCard(\"烈焰法师\", 92)\n        ));",
+      "wrapperSuffix": "    }\n}",
       "blocks": [
         {
           "id": "el2_1",
-          "code": "list.removeIf(h -> h.power() < 50);",
-          "display": "list.removeIf(h -> h.power() < ____);",
+          "code": "        list.removeIf(h -> h.power() < 50);",
+          "display": "        list.removeIf(h -> h.power() < ____);",
           "indent": 2,
           "blankAnswer": "50",
           "distractor": false
         },
         {
           "id": "el2_2",
-          "code": "list.forEach(h -> System.out.println(h.name() + \":\" + h.power()));",
-          "display": "list.forEach(h -> System.out.println(h.name() + \":\" + h.power()));",
+          "code": "        list.forEach(h -> System.out.println(h.name() + \":\" + h.power()));",
+          "display": "        list.forEach(h -> System.out.println(h.____() + \":\" + h.power()));",
           "indent": 2,
-          "blankAnswer": null,
+          "blankAnswer": "name",
           "distractor": false
         }
       ],
-      "distractors": []
+      "distractors": [
+        {
+          "id": "el2_d1",
+          "code": "        list.removeIf(h -> h.getPower() < 50);",
+          "display": "        list.removeIf(h -> h.getPower() < 50);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "record 自动生成的访问器与字段同名（power()），不带 get 前缀"
+        },
+        {
+          "id": "el2_d2",
+          "code": "        list.removeIf(h => h.power() < 50);",
+          "display": "        list.removeIf(h => h.power() < 50);",
+          "indent": 2,
+          "blankAnswer": null,
+          "distractor": true,
+          "reason": "Java 的 Lambda 箭头是 ->，不是 JavaScript 的 =>"
+        }
+      ]
     },
     "oopChecks": [],
     "stdin": "",
@@ -4214,6 +4678,12 @@
       "圣光骑士"
     ],
     "xp": 110,
-    "isExtension": true
+    "isExtension": true,
+    "hints": [
+      "使用 Java 16+ 的 record HeroCard(String name, int power) {} 一行声明不可变数据类（自动生成构造与访问器 name()/power()）。",
+      "用 list.removeIf(h -> h.power() < 50) 借助 Lambda 表达式过滤掉战力低于 50 的卡片。",
+      "用 list.forEach(h -> System.out.println(...)) 遍历输出保留下来的高战力英雄。"
+    ],
+    "explanation": "现代 Java 用 record 消除了传统数据类的样板代码（构造、getter、equals、toString 全自动生成），再结合集合的 removeIf 和 forEach + Lambda 表达式，让数据筛选和遍历既简短又高可读。"
   }
 ]

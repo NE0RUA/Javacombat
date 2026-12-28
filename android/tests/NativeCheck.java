@@ -58,7 +58,7 @@ class NativeCheck {
             }
             String tests="""
                 var examples=labs.filter(function(l){return l.mode==='console_oop'&&!l.solutionCode.includes('请根据题干要求')});
-                if(examples.length!==24||arena.length!==11||papers.length!==21||question.length!==641||labs.length!==38||catalog.reduce(function(n,u){return n+u.cards.length},0)!==48)throw Error('catalog');
+                if(examples.length!==29||arena.length!==11||papers.length!==21||question.length!==641||labs.length!==38||catalog.reduce(function(n,u){return n+u.cards.length},0)!==48)throw Error('catalog');
                 arena.concat(examples).forEach(function(l){
                    var data=JSON.stringify({code:l.solutionCode,level:l.grid?l:null,input:initial(l)});
                    var r=JSON.parse(execute(data));
@@ -70,7 +70,7 @@ class NativeCheck {
                     if(!run(code,l).passed)throw Error('Puzzle '+l.id);
                 });
                 if(run("class Main {public static void main(String[] args){while(true){}}}",null,"").passed)throw Error("limit");
-                "Passed 11 arenas, 11 puzzles, 24 labs, loop limit and content counts"
+                "Passed 11 arenas, 11 puzzles, 29 labs, loop limit and content counts"
                 """;
             System.out.println(cx.evaluateString(env,tests,"tests",1,null));
             checkAndroidIcuRegexes();

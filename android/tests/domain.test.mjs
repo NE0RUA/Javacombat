@@ -47,8 +47,13 @@ test('all reference strategies and completed blocks reach the goals',()=>{
 })
 test('complete console references',()=>{
  const examples=labs.filter(l=>l.mode==='console_oop'&&!l.solutionCode.includes('请根据题干要求'))
- assert.equal(examples.length,24)
- for(const l of examples){const r=run(l.solutionCode,null,initial(l));assert.ok(r.passed,l.id+' '+r.error)}
+ assert.equal(examples.length,29)
+ for(const l of examples){
+  const r=run(l.solutionCode,null,initial(l));assert.ok(r.passed,l.id+' '+r.error)
+  const p=l.parsons
+  const assembled=[...(p.wrapperPrefix?[p.wrapperPrefix]:[]),...p.blocks.map(b=>b.blankAnswer!=null&&b.display.includes('____')?b.display.replace('____',String(b.blankAnswer)):b.code),...(p.wrapperSuffix?[p.wrapperSuffix]:[])].join('\n')
+  const rp=run(assembled,null,initial(l));assert.ok(rp.passed,'parsons '+l.id+' '+rp.error)
+ }
 })
 test('unbounded loops and invalid division are stopped',()=>{
  const program=s=>run('class Main{ public static void main(String[] args){'+s+'}}')

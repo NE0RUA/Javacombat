@@ -87,7 +87,8 @@
       "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "本关是 Java 入门第一战：先用 System.out.println(...) 打印欢迎语，再依次调用 hero.moveRight(步数) 与 hero.collectGem() 收集沿途宝石并抵达传送门。牢记每条 Java 语句末尾必须加英文分号 ;。"
   },
   {
     "id": "arena-1-2",
@@ -194,7 +195,8 @@
       "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "本关练习顺序控制与基本交互 API：先向上绕过墙体障碍，走到宝石格调用 hero.collectGem()，接近史莱姆后调用 hero.attack() 击败守卫，最后步入传送门。按地图坐标一步步拆解移动方向就不会撞墙。"
   },
   {
     "id": "arena-2-1",
@@ -282,7 +284,8 @@
       "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "拆解四位数 1221 的千/百/十/个位分别使用 /1000、/100%10、/10%10、%10。当千位等于个位且百位等于十位时判定为回文数，调用 hero.unlockDoor(1221) 即可开启密门通关。"
   },
   {
     "id": "arena-2-2",
@@ -364,7 +367,8 @@
       "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "重复执行「前进 + 拾取宝石」动作时，用 for (int i = 0; i < 4; i++) 替代四段复制粘贴的代码，既能把代码行数压缩到 3★ 最佳行数以内，也体现了循环结构的核心价值。"
   },
   {
     "id": "arena-2-3",
@@ -440,7 +444,8 @@
       "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "二维方阵蛇形清扫考察外层循环控制行、内层循环控制列的嵌套思维。偶数行向右走、奇数行向左走（或按固定步数折返），每到达宝石格即收集，最后顺利抵达右下角终点。"
   },
   {
     "id": "arena-3-1",
@@ -522,7 +527,8 @@
       "wrapperPrefix": "class Warrior { String name; int power; Warrior(String n, int p) { this.name=n; this.power=p; } void charge(Hero h) { h.say(name); for(int i=0;i<power;i++) h.attack(\"right\"); } }\npublic class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "本关演示面向对象基础：先定义 Warrior 类包含 name、power 两个属性和构造方法（用 this.name = name 区分同名形参），在 run 中用 new Warrior(...) 实例化战士并借用其战力击败强敌。"
   },
   {
     "id": "arena-3-2",
@@ -610,7 +616,8 @@
       "wrapperPrefix": "class VaultAccount { private int balance; VaultAccount(int i){balance=i;} void deposit(int a){balance+=a;} void withdraw(int a){balance-=a;} int getBalance(){return balance;} }\npublic class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "通过将余额 balance 设为 private，外部代码无法直接篡改金库余额，必须通过 deposit() 充值并用 getBalance() 查询余额。将查询到的余额作为密码传入 unlockDoor() 即可体现封装的安全性。"
   },
   {
     "id": "arena-4-1",
@@ -692,7 +699,8 @@
       "wrapperPrefix": "class Fighter{String title;Fighter(String t){title=t;}void strike(Hero h){h.attack(\"right\");}} class Knight extends Fighter{Knight(String t){super(t);} @Override void strike(Hero h){h.say(title); super.strike(h); super.strike(h);}}\npublic class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "子类 Knight 使用 extends 继承父类 Fighter，构造方法首行通过 super(...) 复用父类初始化逻辑，并用 @Override 重写攻击/战力计算方法。实例化 Knight 后即可凭增强战力突破关卡。"
   },
   {
     "id": "arena-4-2",
@@ -781,7 +789,8 @@
       "wrapperPrefix": "import javacombat.arena.*;\nclass FireDragon extends Companion implements Elemental{public FireDragon(){super(\"火龙\",\"fire\");} public void skill(Hero h){cast(h);} public void cast(Hero h){h.attack(\"right\");}}\nclass IceWolf extends Companion implements Elemental{public IceWolf(){super(\"冰狼\",\"ice\");} public void skill(Hero h){cast(h);} public void cast(Hero h){h.attack(\"right\");}}\npublic class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": false
+    "isExtension": false,
+    "explanation": "本关把抽象类（Companion）与接口（Elemental）结合：FireDragon 和 IceWolf 既继承同伴共性又实现元素技能接口，使用父类/接口类型统一调度不同元素同伴完成协同作战。"
   },
   {
     "id": "arena-e1-1",
@@ -847,7 +856,8 @@
       "wrapperPrefix": "import java.util.ArrayList;\npublic class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": true
+    "isExtension": true,
+    "explanation": "ArrayList<String> 是可动态扩容的泛型集合：每次拾取战利品时调用 bag.add(...) 存入背包，最后通过 bag.size() 获取实际收集数量，避免定长数组下标越界或空间浪费。"
   },
   {
     "id": "arena-e3-1",
@@ -927,6 +937,7 @@
       "wrapperPrefix": "public class HeroAction {\n    public void run(Hero hero) {",
       "wrapperSuffix": "    }\n}"
     },
-    "isExtension": true
+    "isExtension": true,
+    "explanation": "二分查找要求数组有序，每次取中点 mid = left + (right - left) / 2 比较 energy[mid] 与目标值 42：小了就收缩左边界 left = mid + 1，大了就收缩右边界 right = mid - 1，时间复杂度仅 O(log n)。"
   }
 ]

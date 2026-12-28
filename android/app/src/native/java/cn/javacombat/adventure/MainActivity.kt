@@ -3325,9 +3325,13 @@ class MainActivity : Activity() {
         val puzzleObj = item?.optJSONObject("parsons")
         val hintText = when {
             item == null -> ""
-            arena -> item.arr("hints").strings().mapIndexed { i, h -> "${i + 1}. $h" }.joinToString("\n")
-            else -> item.arr("expectedContains").strings().takeIf { it.isNotEmpty() }?.joinToString("  |  ")?.let { "建议包含关键词：$it" }.orEmpty()
+            else -> {
+                val steps = item.arr("hints").strings().mapIndexed { i, h -> "${i + 1}. $h" }
+                val kw = if (!arena) item.arr("expectedContains").strings().takeIf { it.isNotEmpty() }?.joinToString("  |  ")?.let { "核心关键词：$it" } else null
+                (steps + listOfNotNull(kw)).joinToString("\n")
+            }
         }
+        val explanationText = item?.optString("explanation").orEmpty().trim()
         val isCompleted = item != null && user.obj(if (arena) "passed" else "practiced").optBoolean(id)
         val baseXp = if (arena) item?.optInt("xp", 50) ?: 50 else 5
 
@@ -3336,6 +3340,7 @@ class MainActivity : Activity() {
             else -> 2 // 1=积木拼装, 2=真Java/骨架, 3=白板 (1.5x XP)
         }
         var hintsOpen = false
+        var explainOpen = false
 
         fun buildEditor(leftHost: Column, rightHost: Column, splitMode: Boolean) {
             val ctx = this@MainActivity
@@ -3408,35 +3413,72 @@ class MainActivity : Activity() {
 
             val hintBox = TextView(ctx).apply {
                 visibility = if (hintsOpen) View.VISIBLE else View.GONE
-                text = hintText
+                text = "💡 解题引导\n$hintText"
                 textSize = 12f
                 setTextColor(palette.amber)
-                setLineSpacing(0f, 1.35f)
+                setLineSpacing(0f, 1.38f)
                 setPadding(dp(11), dp(9), dp(11), dp(9))
                 background = shape(palette.amberBg, 13, (0x55 shl 24) or (palette.amber and 0x00FFFFFF))
             }
-            if (hintText.isNotBlank()) {
-                val hintToggle = TextView(ctx).apply {
-                    text = if (hintsOpen) "🙈 收起提示" else "💡 查看提示"
-                    textSize = 11f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(palette.amber)
-                    setPadding(dp(9), dp(4), dp(9), dp(4))
-                    background = shape(palette.amberBg, 99, (0x44 shl 24) or (palette.amber and 0x00FFFFFF))
-                    attachPressSpring { motion }
-                    setOnClickListener {
-                        hintsOpen = !hintsOpen
-                        hintBox.visibility = if (hintsOpen) View.VISIBLE else View.GONE
-                        text = if (hintsOpen) "🙈 收起提示" else "💡 查看提示"
-                        SoundFx.play(Sfx.TICK)
-                    }
+            val explainBox = TextView(ctx).apply {
+                visibility = if (explainOpen) View.VISIBLE else View.GONE
+                text = "📘 做题解析\n$explanationText"
+                textSize = 12f
+                setTextColor(palette.sky)
+                setLineSpacing(0f, 1.38f)
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+                background = shape(palette.skyBg, 13, (0x55 shl 24) or (palette.sky and 0x00FFFFFF))
+            }
+            if (hintText.isNotBlank() || explanationText.isNotBlank()) {
+                val guideRow = LinearLayout(ctx).apply {
+                    orientation = 0
+                    gravity = Gravity.CENTER_VERTICAL
                 }
-                bubbleCard.addView(hintToggle, LinearLayout.LayoutParams(W, W).apply { topMargin = dp(8) })
+                if (hintText.isNotBlank()) {
+                    val hintToggle = TextView(ctx).apply {
+                        text = if (hintsOpen) "🙈 收起引导" else "💡 解题引导"
+                        textSize = 11f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(palette.amber)
+                        setPadding(dp(9), dp(4), dp(9), dp(4))
+                        background = shape(palette.amberBg, 99, (0x44 shl 24) or (palette.amber and 0x00FFFFFF))
+                        attachPressSpring { motion }
+                        setOnClickListener {
+                            hintsOpen = !hintsOpen
+                            hintBox.visibility = if (hintsOpen) View.VISIBLE else View.GONE
+                            text = if (hintsOpen) "🙈 收起引导" else "💡 解题引导"
+                            SoundFx.play(Sfx.TICK)
+                        }
+                    }
+                    guideRow.addView(hintToggle, LinearLayout.LayoutParams(W, W).apply { marginEnd = dp(6) })
+                }
+                if (explanationText.isNotBlank()) {
+                    val explainToggle = TextView(ctx).apply {
+                        text = if (explainOpen) "🙈 收起解析" else "📘 做题解析"
+                        textSize = 11f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(palette.sky)
+                        setPadding(dp(9), dp(4), dp(9), dp(4))
+                        background = shape(palette.skyBg, 99, (0x44 shl 24) or (palette.sky and 0x00FFFFFF))
+                        attachPressSpring { motion }
+                        setOnClickListener {
+                            explainOpen = !explainOpen
+                            explainBox.visibility = if (explainOpen) View.VISIBLE else View.GONE
+                            text = if (explainOpen) "🙈 收起解析" else "📘 做题解析"
+                            SoundFx.play(Sfx.TICK)
+                        }
+                    }
+                    guideRow.addView(explainToggle, LinearLayout.LayoutParams(W, W))
+                }
+                bubbleCard.addView(guideRow, LinearLayout.LayoutParams(W, W).apply { topMargin = dp(8) })
             }
             missionWrap.addView(bubbleCard, LinearLayout.LayoutParams(0, W, 1f))
             leftHost.addView(missionWrap, LinearLayout.LayoutParams(F, W))
             if (hintText.isNotBlank()) {
                 leftHost.addView(hintBox, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
+            }
+            if (explanationText.isNotBlank()) {
+                leftHost.addView(explainBox, LinearLayout.LayoutParams(F, W).apply { topMargin = dp(8) })
             }
 
             if (!arena) {
@@ -4016,7 +4058,17 @@ class MainActivity : Activity() {
                     attachPressSpring { motion }
                     setOnClickListener {
                         val sol = item.optString("solutionCode").trimEnd('\n', '\r')
-                        GlassSheetDialog.showSheet(ctx, "参考源码", "$mainClassName.java · 点击底部一键载入", dark, motion) { host, d ->
+                        GlassSheetDialog.showSheet(ctx, "参考答案与解析", "$mainClassName.java · 点击底部一键载入", dark, motion) { host, d ->
+                            if (explanationText.isNotBlank()) {
+                                host.addView(TextView(ctx).apply {
+                                    text = "📘 做题解析\n$explanationText"
+                                    textSize = 12f
+                                    setTextColor(palette.sky)
+                                    setLineSpacing(0f, 1.38f)
+                                    setPadding(dp(11), dp(9), dp(11), dp(9))
+                                    background = shape(palette.skyBg, 13, (0x44 shl 24) or (palette.sky and 0x00FFFFFF))
+                                }, LinearLayout.LayoutParams(F, W).apply { bottomMargin = dp(8) })
+                            }
                             val lines = sol.lines()
                             val ideBox = LinearLayout(ctx).apply {
                                 orientation = 0
