@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Play, Pause, SkipForward, Lightbulb, Star, RotateCcw, Code2, Blocks, ChevronRight, GraduationCap } from 'lucide-vue-next'
+import { Play, Pause, SkipForward, Lightbulb, BookOpen, Star, RotateCcw, Code2, Blocks, ChevronRight, GraduationCap } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import type { ArenaLevel, ErrorDiagnostic } from '../types'
 import MonacoJavaEditor from '../components/MonacoJavaEditor.vue'
@@ -24,6 +24,7 @@ const stdout = ref('')
 const diagnostic = ref<ErrorDiagnostic | null>(null)
 const resultInfo = ref<any>(null)
 const showHints = ref(false)
+const showExplanation = ref(false)
 
 // Playback state
 const events = ref<any[]>([])
@@ -255,13 +256,20 @@ async function runJudge(customCode?: string) {
           </option>
         </select>
         <button class="jc-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1" @click="showHints = !showHints">
-          <Lightbulb class="w-3.5 h-3.5 text-amber-400" /> 提示
+          <Lightbulb class="w-3.5 h-3.5 text-amber-400" /> {{ showHints ? '收起引导' : '解题引导' }}
+        </button>
+        <button v-if="level.explanation" class="jc-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1" @click="showExplanation = !showExplanation">
+          <BookOpen class="w-3.5 h-3.5 text-sky-400" /> {{ showExplanation ? '收起解析' : '做题解析' }}
         </button>
       </div>
     </div>
 
     <div v-if="showHints" class="jc-card-subtle p-3 text-xs space-y-1 border-amber-500/40 animate-pop">
-      <div v-for="(h, i) in level.hints" :key="i" class="text-amber-300">💡 提示 {{ i + 1 }}：{{ h }}</div>
+      <div v-for="(h, i) in level.hints" :key="i" class="text-amber-300">💡 引导 {{ i + 1 }}：{{ h }}</div>
+    </div>
+    <div v-if="showExplanation && level.explanation" class="jc-card-subtle p-3 text-xs space-y-1 border-sky-500/40 animate-pop">
+      <div class="font-bold text-sky-400">📘 做题解析</div>
+      <div class="leading-relaxed">{{ level.explanation }}</div>
     </div>
 
     <!-- Split Workspace -->

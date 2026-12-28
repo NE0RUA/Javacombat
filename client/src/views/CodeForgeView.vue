@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { CheckCircle2, XCircle, Monitor, FolderTree, Database, Terminal, Blocks, Code2, FileCode } from 'lucide-vue-next'
+import { CheckCircle2, XCircle, Monitor, FolderTree, Database, Terminal, Blocks, Code2, FileCode, Lightbulb, BookOpen } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import type { LabItem, ErrorDiagnostic } from '../types'
 import MonacoJavaEditor from '../components/MonacoJavaEditor.vue'
@@ -21,6 +21,8 @@ const stdin = ref('')
 const running = ref(false)
 const result = ref<any>(null)
 const diagnostic = ref<ErrorDiagnostic | null>(null)
+const showHints = ref(false)
+const showExplanation = ref(false)
 
 async function loadLabs() {
   labs.value = await fetch('/api/labs').then(r => r.json())
@@ -31,6 +33,8 @@ async function loadLabs() {
     applyTier(tier.value)
     result.value = null
     diagnostic.value = null
+    showHints.value = false
+    showExplanation.value = false
   }
 }
 
@@ -107,9 +111,35 @@ async function runCode(customCode?: string, launchDesktop = false) {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <!-- Left: Prompt + 3-Tier Editor -->
       <div class="lg:col-span-7 space-y-3">
-        <div class="jc-card p-4 text-sm leading-relaxed">
-          <div class="font-bold text-amber-400 text-xs mb-1">📜 实训任务要求</div>
+        <div class="jc-card p-4 text-sm leading-relaxed space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-amber-400 text-xs">📜 实训任务要求</div>
+            <div class="flex items-center gap-1.5">
+              <button
+                v-if="lab.hints?.length"
+                class="jc-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 text-amber-400"
+                @click="showHints = !showHints"
+              >
+                <Lightbulb class="w-3.5 h-3.5" /> {{ showHints ? '收起引导' : '解题引导' }}
+              </button>
+              <button
+                v-if="lab.explanation"
+                class="jc-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 text-sky-400"
+                @click="showExplanation = !showExplanation"
+              >
+                <BookOpen class="w-3.5 h-3.5" /> {{ showExplanation ? '收起解析' : '做题解析' }}
+              </button>
+            </div>
+          </div>
           <p class="whitespace-pre-line">{{ lab.prompt }}</p>
+          <div v-if="showHints && lab.hints?.length" class="jc-card-subtle p-3 text-xs space-y-1.5 border border-amber-500/30 rounded-xl">
+            <div class="font-bold text-amber-400">💡 解题引导</div>
+            <div v-for="(h, i) in lab.hints" :key="i" class="text-amber-300/95 leading-relaxed">{{ i + 1 }}. {{ h }}</div>
+          </div>
+          <div v-if="showExplanation && lab.explanation" class="jc-card-subtle p-3 text-xs space-y-1 border border-sky-500/30 rounded-xl">
+            <div class="font-bold text-sky-400">📘 做题解析</div>
+            <p class="leading-relaxed whitespace-pre-line">{{ lab.explanation }}</p>
+          </div>
         </div>
 
         <div class="jc-card p-4 space-y-3">

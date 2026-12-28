@@ -132,6 +132,8 @@ export interface LabItem {
   parsons: ParsonsData
   stdin: string
   expectedContains: string[]
+  hints?: string[]
+  explanation?: string
   xp: number
   isExtension: boolean
   progress?: any
@@ -151,6 +153,7 @@ export interface ArenaLevel {
   doors: { x: number; y: number; code: number }[]
   enemies: { x: number; y: number; name: string; hp: number; kind: string }[]
   hints: string[]
+  explanation?: string
   starterCode: string
   solutionCode: string
   parsons: ParsonsData
