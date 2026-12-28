@@ -23,6 +23,7 @@ function resolveAssetsDir() {
 }
 
 const COCO_ASSETS_DIR = resolveAssetsDir()
+const MOBILE_ART_DIR = path.join(STUDIO_DIR, 'assets', 'mobile-art')
 const CLIENT_DIST = path.join(STUDIO_DIR, 'client', 'dist')
 
 function loadJson(file) {
@@ -80,11 +81,14 @@ function createApp(dbPath) {
 
   // Health check for single-instance launcher
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, app: 'JavaCombat', version: '1.1.0' })
+    res.json({ ok: true, app: 'JavaCombat', version: '1.2.0' })
   })
 
   // Static mounts
   app.use('/media', express.static(MEDIA_DIR))
+  if (fs.existsSync(MOBILE_ART_DIR)) {
+    app.use('/mobile-art', express.static(MOBILE_ART_DIR))
+  }
   if (fs.existsSync(COCO_ASSETS_DIR)) {
     app.use('/coco-assets', express.static(COCO_ASSETS_DIR))
   }
@@ -368,10 +372,22 @@ function createApp(dbPath) {
 
     const xpGain = correct ? (usedHint ? 8 : 20) : 4
     const reward = awardXp(db, xpGain)
+    const { byId, firstByUnit } = buildCardIndex()
+    const kpEntry = (q.kpId && byId.get(q.kpId)) || firstByUnit.get(q.unitId) || null
+    const kpCard = kpEntry ? {
+      id: kpEntry.card.id,
+      unitId: kpEntry.unit.id,
+      unitTitle: kpEntry.unit.title,
+      title: kpEntry.card.title,
+      examTag: kpEntry.card.examTag || '',
+      plainExplain: kpEntry.card.plainExplain || '',
+      trap: kpEntry.card.trap || '',
+    } : null
     res.json({
       correct,
       expected: q.answer,
       explanation: q.explanation,
+      kpCard,
       keywords: q.keywords || [],
       progress: next,
       reward,
@@ -436,6 +452,8 @@ function createApp(dbPath) {
         id: q.id,
         type: q.type,
         stem: q.stem,
+        options: q.options || [],
+        images: q.images || [],
         wrongCount: row.wrong_count,
         answer: q.answer,
         explanation: q.explanation,
@@ -569,7 +587,7 @@ function createApp(dbPath) {
   if (fs.existsSync(CLIENT_DIST)) {
     app.use(express.static(CLIENT_DIST))
     app.use((req, res, next) => {
-      if (req.method === 'GET' && !req.path.startsWith('/api/') && !req.path.startsWith('/media/') && !req.path.startsWith('/coco-assets/')) {
+      if (req.method === 'GET' && !req.path.startsWith('/api/') && !req.path.startsWith('/media/') && !req.path.startsWith('/coco-assets/') && !req.path.startsWith('/mobile-art/')) {
         return res.sendFile(path.join(CLIENT_DIST, 'index.html'))
       }
       next()

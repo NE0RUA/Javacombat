@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import type { ArenaLevel } from '../types'
+import { heroAvatarUrl, ENEMY_AVATAR_URLS } from '../utils/avatars'
 
 export interface ArenaAnimEvent {
   seq: number
@@ -48,6 +49,12 @@ const props = withDefaults(defineProps<{
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const heroImg = new Image()
+const enemyImgs: Record<string, HTMLImageElement> = {}
+for (const [k, url] of Object.entries(ENEMY_AVATAR_URLS)) {
+  const img = new Image()
+  img.src = url
+  enemyImgs[k] = img
+}
 let rafId = 0
 let lastTs = 0
 let clock = 0
@@ -196,7 +203,7 @@ function handleEvent(ev: ArenaAnimEvent | null | undefined) {
   }
 }
 
-watch(() => props.heroAvatar, (av) => { heroImg.src = `/coco-assets/pages/play/${av}` }, { immediate: true })
+watch(() => props.heroAvatar, (av) => { heroImg.src = heroAvatarUrl(av) }, { immediate: true })
 watch(() => props.level?.id, () => {
   particles = []; slashes = []; rings = []; popups = []; afterImages = []
   confettiFired = false
@@ -476,11 +483,20 @@ function draw(dt: number) {
     ctx.save()
     ctx.translate(cx, cy)
     ctx.scale(breath, 2 - breath)
-    ctx.font = `${Math.round(tileSize * 0.46)}px sans-serif`
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    const icon = e.kind === 'boss' ? '🐉' : (e.kind === 'golem' ? '🤖' : (e.kind === 'knight' ? '🛡️' : '👾'))
-    ctx.fillText(icon, 0, 2)
+    const eImg = enemyImgs[e.kind] || enemyImgs.slime
+    if (eImg && eImg.complete && eImg.naturalWidth > 0) {
+      const r = tileSize * 0.36
+      ctx.beginPath()
+      ctx.arc(0, 0, r, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.drawImage(eImg, -r, -r, r * 2, r * 2)
+    } else {
+      ctx.font = `${Math.round(tileSize * 0.46)}px sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      const icon = e.kind === 'boss' ? '🐉' : (e.kind === 'golem' ? '🤖' : (e.kind === 'knight' ? '🛡️' : '👾'))
+      ctx.fillText(icon, 0, 2)
+    }
     ctx.restore()
 
     const curHp = props.enemiesHp?.[k] ?? e.hp

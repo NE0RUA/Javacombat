@@ -1,3 +1,4 @@
+import { DEFAULT_AVATAR, normalizeHeroAvatar } from '../utils/avatars'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { CurriculumUnit, Profile } from '../types'
@@ -7,7 +8,7 @@ export const useGameStore = defineStore('game', () => {
   const profile = ref<Profile>({
     id: 1,
     name: '见习魔导士',
-    avatar: 'duck_anya.png',
+    avatar: DEFAULT_AVATAR,
     level: 1,
     xp: 0,
     theme: 'dark',
@@ -34,7 +35,7 @@ export const useGameStore = defineStore('game', () => {
 
   async function bootstrap() {
     const data = await fetch('/api/bootstrap').then(r => r.json())
-    profile.value = data.profile
+    profile.value = { ...data.profile, avatar: normalizeHeroAvatar(data.profile?.avatar) }
     dueCount.value = data.dueCount
     readiness.value = data.readiness
     totalQuestions.value = data.totalQuestions

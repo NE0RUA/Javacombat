@@ -6,6 +6,7 @@ import { useGameStore } from '../stores/gameStore'
 import type { CurriculumUnit } from '../types'
 import MicroBriefing from '../components/MicroBriefing.vue'
 import { sfx } from '../utils/sfx'
+import { heroAvatarUrl, ARENA_BANNER_URL } from '../utils/avatars'
 
 const store = useGameStore()
 const router = useRouter()
@@ -41,7 +42,7 @@ function openBriefing(u: CurriculumUnit) {
       style="background: radial-gradient(60% 100% at 15% 0%, rgba(10,132,255,0.16), transparent 62%), radial-gradient(50% 90% at 88% 12%, rgba(94,92,230,0.18), transparent 60%), linear-gradient(135deg, rgba(16,19,31,0.96) 0%, rgba(13,15,24,0.95) 58%, rgba(24,18,34,0.94) 100%);"
     >
       <img
-        :src="'/coco-assets/pages/courses/banners/arena-dueling-grounds.png'"
+        :src="ARENA_BANNER_URL"
         class="pointer-events-none absolute right-0 top-0 h-full w-[48%] object-cover opacity-30 hidden md:block"
         style="mask-image: linear-gradient(to left, rgba(0,0,0,0.72), transparent 92%); -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.72), transparent 92%);"
         alt=""
@@ -222,7 +223,7 @@ function openBriefing(u: CurriculumUnit) {
       <Transition name="modal-fade">
         <div v-if="showOnboarding" class="fixed inset-0 !m-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
           <div class="jc-modal-body miuix-sheet max-w-lg w-full p-6 text-center">
-            <img :src="'/coco-assets/pages/play/duck_anya.png'" class="w-16 h-16 mx-auto rounded-2xl border-2 border-amber-400 mb-3 bg-slate-900 shadow-lg" />
+            <img :src="heroAvatarUrl(store.profile.avatar)" class="w-16 h-16 mx-auto rounded-2xl border-2 border-amber-400 mb-3 bg-slate-900 shadow-lg" />
             <h2 class="text-xl font-black mb-2 text-white">欢迎来到 JavaCombat！</h2>
             <p class="text-sm jc-muted leading-relaxed mb-5">
               零基础也能轻松上手：先在 <strong>8 步启蒙学院</strong>认熟英文词、符号、if/else 与循环，再去 <strong>2D 战场</strong>用积木或真 Java 闯关，最后冲刺 <strong>RPG 试炼</strong>与 <strong>模考高塔</strong>拿高分！

@@ -389,7 +389,7 @@ onMounted(() => {
     iconLoaded = true
     iconOffscreen = null
   }
-  img.src = '/coco-assets/pages/play/duck_anya.png'
+  img.src = '/mobile-art/characters/char_whale.png'
 
   bgTimeoutId = window.setTimeout(() => onBgReady(), 160)
   rafId = requestAnimationFrame(tick)

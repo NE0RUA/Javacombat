@@ -3,7 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   BookOpen, Swords, Flame, AlertTriangle, Trash2, Star,
-  ChevronDown, ChevronUp, Lightbulb, Code2, Target, X,
+  ChevronDown, ChevronUp, Lightbulb, Code2, Target, X, ZoomIn,
 } from 'lucide-vue-next'
 import { TYPE_LABELS, type Question, type FavoriteCardItem, type WrongKpItem } from '../types'
 import { useGameStore } from '../stores/gameStore'
@@ -22,6 +22,8 @@ const loading = ref(true)
 const clearing = ref(false)
 const showClearConfirm = ref(false)
 const expandedKps = ref<Set<string>>(new Set())
+const expandedDueIds = ref<Set<string>>(new Set())
+const zoomImg = ref<string | null>(null)
 
 const PITFALLS = [
   'javac.exe 是编译器，java.exe 是解释执行器；编译生成 .class 字节码，运行不加 .class 后缀。',
@@ -73,6 +75,23 @@ async function toggleFav(cardId: string, unitId: number) {
   await store.toggleFavoriteCard(cardId, unitId)
   const fav = await fetch('/api/favorites/cards').then(x => x.json())
   favorites.value = fav.items || []
+}
+
+function toggleDueExpand(qid: string) {
+  sfx.click()
+  const copy = new Set(expandedDueIds.value)
+  if (copy.has(qid)) copy.delete(qid)
+  else copy.add(qid)
+  expandedDueIds.value = copy
+}
+
+function formatAnswer(ans: any, options?: { key: string; text: string }[]): string {
+  if (typeof ans === 'boolean') return ans ? '正确 (√)' : '错误 (×)'
+  if (options?.length) {
+    const m = options.find(o => o.key.toUpperCase() === String(ans || '').toUpperCase())
+    if (m) return `${m.key} · ${m.text}`
+  }
+  return String(ans ?? '')
 }
 
 function toggleKpExpand(kpId: string) {
@@ -169,14 +188,49 @@ function cellColor(val: number | null) {
       <h2 class="font-bold text-base">待净化破绽列表（{{ due.length }}）</h2>
       <div v-if="loading" class="text-xs jc-muted">加载中...</div>
       <div v-else-if="!due.length" class="text-sm jc-muted py-6 text-center">太棒了！目前没有待复习错题，去挑战更多圣殿或模考卷吧！</div>
-      <div v-else class="space-y-2 max-h-96 overflow-y-auto">
-        <div v-for="q in due" :key="q.id" class="jc-card-subtle p-3 flex items-center justify-between gap-3 text-xs">
-          <div class="min-w-0 flex-1">
-            <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold mr-2">{{ TYPE_LABELS[q.type] }}</span>
-            <span class="jc-muted mr-2">单元 {{ q.unitId }}</span>
-            <span class="truncate">{{ q.stem.slice(0, 75) }}</span>
+      <div v-else class="space-y-2 max-h-[30rem] overflow-y-auto pr-1">
+        <div v-for="q in due" :key="q.id" class="jc-card-subtle p-3 space-y-2 text-xs">
+          <button class="w-full flex items-center justify-between gap-3 text-left" @click="toggleDueExpand(q.id)">
+            <div class="min-w-0 flex-1">
+              <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold mr-2">{{ TYPE_LABELS[q.type] }}</span>
+              <span class="jc-muted mr-2">单元 {{ q.unitId }}</span>
+              <span>{{ expandedDueIds.has(q.id) ? q.stem : (q.stem.slice(0, 80) + (q.stem.length > 80 ? '…' : '')) }}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-amber-400 font-mono">错 {{ q.progress?.wrong_count || 0 }} 次</span>
+              <span class="text-sky-400 text-[11px] flex items-center gap-0.5">
+                <ChevronUp v-if="expandedDueIds.has(q.id)" class="w-3.5 h-3.5" />
+                <ChevronDown v-else class="w-3.5 h-3.5" />
+                {{ expandedDueIds.has(q.id) ? '收起' : '看解析' }}
+              </span>
+            </div>
+          </button>
+          <div v-if="expandedDueIds.has(q.id)" class="pt-2 border-t border-white/10 space-y-2">
+            <div v-if="q.images?.length" class="flex flex-wrap gap-2">
+              <div
+                v-for="img in q.images"
+                :key="img"
+                class="relative inline-block rounded-lg overflow-hidden border border-slate-600 bg-white p-1 cursor-zoom-in"
+                @click="zoomImg = img"
+              >
+                <img :src="img" class="max-h-40 object-contain" alt="原卷代码截图" />
+                <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] flex items-center gap-0.5">
+                  <ZoomIn class="w-3 h-3" /> 放大
+                </span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">正确答案：{{ formatAnswer(q.answer, q.options) }}</span>
+              <span v-if="q.kpTitle" class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">考点：{{ q.kpTitle }}</span>
+            </div>
+            <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/25 flex items-start gap-2 leading-relaxed">
+              <Lightbulb class="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <strong class="text-amber-300">本题解析：</strong>
+                <span v-html="renderRichText(q.explanation)" />
+              </div>
+            </div>
           </div>
-          <span class="text-amber-400 font-mono shrink-0">错 {{ q.progress?.wrong_count || 0 }} 次</span>
         </div>
       </div>
     </section>
@@ -342,15 +396,40 @@ function cellColor(val: number | null) {
               <ChevronDown v-else class="w-3.5 h-3.5" />
               {{ expandedKps.has(kp.kpId) ? '收起涉及的错题' : `展开涉及的 ${kp.wrongQuestionCount} 道错题` }}
             </button>
-            <div v-if="expandedKps.has(kp.kpId)" class="mt-2 space-y-1.5">
-              <div v-for="q in kp.questions" :key="q.id" class="p-2.5 rounded-lg bg-slate-900/50 border border-slate-700/60 flex items-start justify-between gap-3 text-xs">
-                <div class="min-w-0 flex-1 space-y-0.5">
-                  <div>
+            <div v-if="expandedKps.has(kp.kpId)" class="mt-2 space-y-2">
+              <div v-for="q in kp.questions" :key="q.id" class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/70 space-y-2 text-xs">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0 flex-1 leading-relaxed">
                     <span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold mr-2">{{ TYPE_LABELS[q.type] }}</span>
-                    <span>{{ q.stem.slice(0, 120) }}{{ q.stem.length > 120 ? '…' : '' }}</span>
+                    <span class="whitespace-pre-line">{{ q.stem }}</span>
+                  </div>
+                  <span class="text-rose-400 font-mono font-bold shrink-0">错 {{ q.wrongCount }} 次</span>
+                </div>
+                <div v-if="q.images?.length" class="flex flex-wrap gap-2">
+                  <div
+                    v-for="img in q.images"
+                    :key="img"
+                    class="relative inline-block rounded-lg overflow-hidden border border-slate-600 bg-white p-1 cursor-zoom-in"
+                    @click="zoomImg = img"
+                  >
+                    <img :src="img" class="max-h-40 object-contain" alt="原卷代码截图" />
+                    <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] flex items-center gap-0.5">
+                      <ZoomIn class="w-3 h-3" /> 放大
+                    </span>
                   </div>
                 </div>
-                <span class="text-rose-400 font-mono font-bold shrink-0">错 {{ q.wrongCount }} 次</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">
+                    正确答案：{{ formatAnswer(q.answer, q.options) }}
+                  </span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/25 flex items-start gap-2 leading-relaxed">
+                  <Lightbulb class="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <strong class="text-amber-300">本题解析：</strong>
+                    <span v-html="renderRichText(q.explanation)" />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -396,6 +475,15 @@ function cellColor(val: number | null) {
               >{{ clearing ? '清空中...' : '确认清空' }}</button>
             </div>
           </div>
+        </div>
+      </Transition>
+    </Teleport>
+    <!-- Zoom Image Modal -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div v-if="zoomImg" class="fixed inset-0 !m-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-6" @click="sfx.modalClose(); zoomImg = null">
+          <img :src="zoomImg" class="jc-modal-body max-w-full max-h-[90vh] bg-white p-2 rounded-2xl shadow-2xl" />
+          <button class="fixed top-5 right-5 p-2 rounded-full bg-white/15 border border-white/15 text-white hover:bg-white/25" @click.stop="sfx.modalClose(); zoomImg = null"><X class="w-5 h-5" /></button>
         </div>
       </Transition>
     </Teleport>

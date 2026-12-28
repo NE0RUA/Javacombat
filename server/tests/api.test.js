@@ -38,8 +38,10 @@ async function run() {
     assert.equal(r.extensions.length, 3)
     console.log('  [PASS] GET /api/curriculum (9 mainline + 3 extensions)')
 
-    const imgRes = await fetch(`${base}/coco-assets/pages/play/duck_anya.png`)
+    const imgRes = await fetch(`${base}/mobile-art/characters/char_whale.png`)
     assert.equal(imgRes.status, 200)
+    const bossRes = await fetch(`${base}/mobile-art/characters/boss_dragon.png`)
+    assert.equal(bossRes.status, 200)
     const mediaRes = await fetch(`${base}/media/p4_image8.png`)
     assert.equal(mediaRes.status, 200)
     console.log('  [PASS] static /coco-assets and /media mounted')
@@ -60,6 +62,8 @@ async function run() {
     }).then(x => x.json())
     assert.equal(ans.correct, false)
     assert.equal(ans.progress.status, 'review')
+    assert.ok(ans.explanation && ans.explanation.length > 10, 'wrong answer should include vivid explanation')
+    assert.ok(ans.kpCard && ans.kpCard.title, 'wrong answer should include matched kpCard')
 
     const due = await fetch(`${base}/api/grimoire/due`).then(x => x.json())
     assert.ok(due.some(q => q.id === sampleMcq.id))

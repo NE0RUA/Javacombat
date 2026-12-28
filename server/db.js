@@ -11,7 +11,7 @@ function openDb(dbPath = process.env.JAVACOMBAT_DB_PATH || DEFAULT_DB_PATH) {
     CREATE TABLE IF NOT EXISTS profile (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       name TEXT NOT NULL DEFAULT '见习魔导士',
-      avatar TEXT NOT NULL DEFAULT 'duck_anya.png',
+      avatar TEXT NOT NULL DEFAULT 'char_whale.png',
       level INTEGER NOT NULL DEFAULT 1,
       xp INTEGER NOT NULL DEFAULT 0,
       theme TEXT NOT NULL DEFAULT 'dark',
@@ -71,9 +71,11 @@ function openDb(dbPath = process.env.JAVACOMBAT_DB_PATH || DEFAULT_DB_PATH) {
     );
   `)
 
-  const existing = db.prepare('SELECT id FROM profile WHERE id = 1').get()
+  const existing = db.prepare('SELECT id, avatar FROM profile WHERE id = 1').get()
   if (!existing) {
     db.prepare('INSERT INTO profile (id, updated_at) VALUES (1, ?)').run(Date.now())
+  } else if (!existing.avatar || /^duck_|^boss_dragon\.png$/i.test(existing.avatar)) {
+    db.prepare("UPDATE profile SET avatar = 'char_whale.png', updated_at = ? WHERE id = 1").run(Date.now())
   }
   return db
 }

@@ -4,6 +4,7 @@ const crypto = require('node:crypto')
 const { execFileSync } = require('node:child_process')
 
 const STUDIO_DIR = path.resolve(__dirname, '..')
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(STUDIO_DIR, 'package.json'), 'utf8')).version || '1.2.0'
 const RELEASE_DIR = path.join(STUDIO_DIR, 'release')
 const STAGING_DIR = path.join(RELEASE_DIR, '_staging')
 const PAYLOAD_DIR = path.join(STAGING_DIR, 'payload')
@@ -92,8 +93,10 @@ function runPowerShell(script) {
 }
 
 function generateIcon(outIco) {
-  log('Generating multi-resolution javacombat.ico from duck_anya.png ...')
-  const srcPng = path.join(COCO_SRC_ROOT, 'pages/play/duck_anya.png')
+  log('Generating multi-resolution javacombat.ico from char_whale.png ...')
+  const srcPng = fs.existsSync(path.join(STUDIO_DIR, 'assets', 'mobile-art', 'characters', 'char_whale.png'))
+    ? path.join(STUDIO_DIR, 'assets', 'mobile-art', 'characters', 'char_whale.png')
+    : path.join(COCO_SRC_ROOT, 'pages/play/duck_anya.png')
   if (!fs.existsSync(srcPng)) throw new Error(`Missing source icon PNG: ${srcPng}`)
   const py = `
 from PIL import Image
@@ -332,14 +335,21 @@ function main() {
     fs.copyFileSync(path.join(STUDIO_DIR, 'java-sdk', 'lib', jar), path.join(appDir, 'java-sdk', 'lib', jar))
   }
 
-  // Copy only the 13 referenced CodeCombat PNG assets
-  const assetsDst = path.join(appDir, 'assets', 'coco-assets')
-  for (const rel of REFERENCED_COCO_ASSETS) {
-    const src = path.join(COCO_SRC_ROOT, rel)
-    const dst = path.join(assetsDst, rel)
-    if (!fs.existsSync(src)) throw new Error(`Missing referenced coco asset: ${src}`)
-    fs.mkdirSync(path.dirname(dst), { recursive: true })
-    fs.copyFileSync(src, dst)
+  // Copy bundled mobile-art character, boss, enemy, and banner PNG assets
+  const mobileArtSrc = path.join(STUDIO_DIR, 'assets', 'mobile-art')
+  if (!fs.existsSync(mobileArtSrc)) throw new Error(`Missing mobile-art directory: ${mobileArtSrc}`)
+  copyDirFiltered(mobileArtSrc, path.join(appDir, 'assets', 'mobile-art'))
+
+  // Optionally copy legacy CodeCombat PNG assets if present locally
+  if (fs.existsSync(COCO_SRC_ROOT)) {
+    const assetsDst = path.join(appDir, 'assets', 'coco-assets')
+    for (const rel of REFERENCED_COCO_ASSETS) {
+      const src = path.join(COCO_SRC_ROOT, rel)
+      if (!fs.existsSync(src)) continue
+      const dst = path.join(assetsDst, rel)
+      fs.mkdirSync(path.dirname(dst), { recursive: true })
+      fs.copyFileSync(src, dst)
+    }
   }
 
   // 5. Build native desktop client (JavaCombat.exe + WebView2 DLLs) & copy into payload
@@ -379,7 +389,7 @@ function main() {
   ], { stdio: 'inherit' })
 
   // 8. Concatenate stub + payload.zip + 24-byte footer -> final Setup EXE
-  const setupExe = path.join(RELEASE_DIR, 'JavaCombat-Setup-v1.1-Win64.exe')
+  const setupExe = path.join(RELEASE_DIR, `JavaCombat-Setup-v${PKG_VERSION}-Win64.exe`)
   log('Assembling single-file installer EXE ...')
   appendPayloadWithFooter(stubExe, payloadZip, setupExe)
 
@@ -398,7 +408,9 @@ function main() {
   log('==========================================================')
   log(`Setup EXE:     ${setupExe}`)
   log(`  Size:        ${fmtMB(fs.statSync(setupExe).size)}`)
-  log(`  SHA-256:     ${sha256File(setupExe)}`)
+  const exeSha = sha256File(setupExe)
+  fs.writeFileSync(path.join(RELEASE_DIR, 'SHA256SUMS.txt'), `${exeSha}  ${path.basename(setupExe)}\n`, 'utf8')
+  log(`  SHA-256:     ${exeSha}`)
   log('==========================================================')
 }
 

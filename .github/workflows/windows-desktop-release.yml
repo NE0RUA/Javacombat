@@ -1,0 +1,153 @@
+name: Windows Desktop Build & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (e.g. v1.2.0)'
+        required: false
+        default: 'v1.2.0'
+      publish_release:
+        description: 'Publish GitHub Release'
+        type: boolean
+        required: false
+        default: true
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+      - 'desktop-v*'
+    paths:
+      - 'assets/**'
+      - 'client/**'
+      - 'data/**'
+      - 'java-sdk/**'
+      - 'server/**'
+      - 'tools/**'
+      - 'package.json'
+      - '.github/workflows/windows-desktop-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    env:
+      JAVA_TOOL_OPTIONS: '-Dfile.encoding=UTF-8'
+
+    steps:
+      - name: Checkout repository (SHA-256 object format)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf ./* ./.[!.]* ./..?* 2>/dev/null || true
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+          git rev-parse HEAD
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup JDK 27
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '27'
+
+      - name: Setup Python & Pillow (for ICO icon generation)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Pillow
+        shell: bash
+        run: python -m pip install --upgrade pip pillow
+
+      - name: Install root & client dependencies
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix client --no-audit --no-fund
+
+      - name: Build Java SDK & Vue client
+        shell: bash
+        run: |
+          npm run build:sdk
+          npm run build:client
+
+      - name: Run bank verification & server tests
+        shell: bash
+        run: |
+          python tools/ingest/verify_bank.py
+          npm test
+
+      - name: Package Windows Setup EXE
+        id: pkg
+        shell: bash
+        run: |
+          npm run package
+          VERSION=$(node -p "require('./package.json').version")
+          EXE_NAME="JavaCombat-Setup-v${VERSION}-Win64.exe"
+          EXE_PATH="release/${EXE_NAME}"
+          test -f "$EXE_PATH"
+          SHA256=$(awk '{print $1}' release/SHA256SUMS.txt)
+          SIZE_BYTES=$(stat -c%s "$EXE_PATH")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "exe_name=${EXE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "exe_path=${EXE_PATH}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+          echo "size_bytes=${SIZE_BYTES}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Windows Setup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JavaCombat-Setup-v${{ steps.pkg.outputs.version }}-Win64
+          path: |
+            ${{ steps.pkg.outputs.exe_path }}
+            release/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+          EXE_NAME: ${{ steps.pkg.outputs.exe_name }}
+          EXE_PATH: ${{ steps.pkg.outputs.exe_path }}
+          SHA256: ${{ steps.pkg.outputs.sha256 }}
+          SIZE_BYTES: ${{ steps.pkg.outputs.size_bytes }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "${{ inputs.release_tag }}" ]; then
+            TAG="${{ inputs.release_tag }}"
+          else
+            TAG="v${VERSION}"
+          fi
+          cat > release_notes.md <<EOF
+          ## JavaCombat Desktop v${VERSION} (Windows x64)
+
+          - 自动构建自 \`${GITHUB_SHA::7}\`（\`${GITHUB_REF_NAME}\`）
+          - 角色与 Boss 头像已同步为 mobile 分支最新原创美术资源（6 位可选角色 + 统一 Boss 白龙 + 2D 战场敌人贴图）
+          - 刷题答错即刻展示「本题通俗生动解析 + 关联核心考点」，并在「封印魔典」错题本中同步展示每道错题的标准答案与专属解析
+          - 文件：\`${EXE_NAME}\`（\`${SIZE_BYTES}\` bytes）
+          - SHA-256：\`${SHA256}\`
+          EOF
+          if gh release view "$TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$EXE_PATH" release/SHA256SUMS.txt --repo "${GITHUB_REPOSITORY}" --clobber
+            gh release edit "$TAG" --repo "${GITHUB_REPOSITORY}" --notes-file release_notes.md
+          else
+            gh release create "$TAG" "$EXE_PATH" release/SHA256SUMS.txt \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "$GITHUB_SHA" \
+              --title "JavaCombat Desktop v${VERSION} (Windows x64)" \
+              --notes-file release_notes.md
+          fi

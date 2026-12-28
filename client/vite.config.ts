@@ -9,6 +9,7 @@ export default defineConfig({
       '/api': 'http://localhost:3000',
       '/media': 'http://localhost:3000',
       '/coco-assets': 'http://localhost:3000',
+      '/mobile-art': 'http://localhost:3000',
     },
   },
   build: {

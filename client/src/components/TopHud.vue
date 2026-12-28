@@ -4,17 +4,14 @@ import { useRoute } from 'vue-router'
 import { Map, BookOpen, Trophy, Swords, Volume2, VolumeX, Music, X, Code2, GraduationCap } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import { sfx, isBgmEnabled, setBgmEnabled } from '../utils/sfx'
+import { HERO_PROFILES, DEFAULT_AVATAR, heroAvatarUrl } from '../utils/avatars'
 
 const store = useGameStore()
 const route = useRoute()
 const showAvatarPicker = ref(false)
 const bgmOn = ref(isBgmEnabled())
 
-const AVATARS = [
-  'duck_anya.png', 'duck_okar.png', 'duck_hattori.png', 'duck_ida.png',
-  'duck_amara.png', 'duck_arryn.png', 'duck_illia.png', 'duck_omarn.png',
-  'duck_pender.png', 'duck_ritic.png', 'duck_senick.png', 'duck_nalfar.png',
-]
+const HEROES = HERO_PROFILES
 
 const xpPercent = computed(() => {
   const lvl = store.profile.level
@@ -62,8 +59,8 @@ const navItems = [
     <div class="max-w-[1440px] mx-auto px-4 h-[72px] flex items-center justify-between gap-3">
       <RouterLink to="/" class="flex items-center gap-2.5 shrink-0" @click="sfx.click()">
         <img
-          :src="'/coco-assets/pages/play/duck_anya.png'"
-          class="w-9 h-9 rounded-[11px] object-cover bg-slate-900 border border-white/20 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.75)]"
+          :src="heroAvatarUrl(DEFAULT_AVATAR)"
+          class="w-9 h-9 rounded-[11px] object-cover object-top bg-slate-900 border border-white/20 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.75)]"
           alt="JavaCombat"
         />
         <div class="hidden sm:block leading-tight">
@@ -119,8 +116,8 @@ const navItems = [
           @click="sfx.modalOpen(); showAvatarPicker = true"
         >
           <img
-            :src="`/coco-assets/pages/play/${store.profile.avatar}`"
-            class="w-7 h-7 rounded-full object-cover bg-slate-800 border border-amber-400/50"
+            :src="heroAvatarUrl(store.profile.avatar)"
+            class="w-7 h-7 rounded-full object-cover object-top bg-slate-800 border border-amber-400/50"
             alt="hero"
           />
           <div class="hidden md:flex flex-col items-start leading-none">
@@ -142,16 +139,20 @@ const navItems = [
             <h3 class="font-bold text-lg">选择你的战纪英雄头像</h3>
             <button class="p-1 jc-muted hover:text-rose-400" @click="sfx.modalClose(); showAvatarPicker = false"><X class="w-5 h-5" /></button>
           </div>
-          <div class="grid grid-cols-4 gap-3">
+          <div class="grid grid-cols-3 gap-3">
             <button
-              v-for="av in AVATARS"
-              :key="av"
-              class="p-1.5 rounded-xl border-2 hover:scale-105"
+              v-for="hero in HEROES"
+              :key="hero.file"
+              class="p-2 rounded-2xl border-2 hover:scale-[1.03] flex flex-col items-center gap-1.5"
               style="transition: transform 0.24s var(--ease-ios-spring), border-color 0.2s var(--ease-ios), background-color 0.2s var(--ease-ios);"
-              :class="store.profile.avatar === av ? 'border-amber-400 bg-amber-500/15' : 'border-transparent jc-card-subtle'"
-              @click="pickAvatar(av)"
+              :class="store.profile.avatar === hero.file ? 'border-amber-400 bg-amber-500/15' : 'border-transparent jc-card-subtle'"
+              @click="pickAvatar(hero.file)"
             >
-              <img :src="`/coco-assets/pages/play/${av}`" class="w-full aspect-square object-cover rounded-lg" />
+              <img :src="heroAvatarUrl(hero.file)" class="w-full aspect-square object-cover object-top rounded-xl bg-slate-900/60" :alt="hero.name" />
+              <div class="text-center leading-tight">
+                <div class="text-xs font-bold text-white">{{ hero.name }}</div>
+                <div class="text-[10px] jc-muted">{{ hero.title }}</div>
+              </div>
             </button>
           </div>
         </div>

@@ -44,6 +44,8 @@ export interface WrongKpItem {
     id: string
     type: QuestionType
     stem: string
+    options?: QuestionOption[]
+    images?: string[]
     wrongCount: number
     answer: any
     explanation: string

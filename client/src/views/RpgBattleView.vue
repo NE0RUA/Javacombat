@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Shield, Flame, Eye, BookOpen, RotateCcw, ZoomIn, X, ChevronRight, Code2, Check, X as XIcon, Star } from 'lucide-vue-next'
+import { Shield, Flame, Eye, BookOpen, RotateCcw, ZoomIn, X, ChevronRight, Code2, Check, X as XIcon, Star, Lightbulb, AlertTriangle } from 'lucide-vue-next'
 import { useGameStore } from '../stores/gameStore'
 import { TYPE_LABELS, type Question } from '../types'
 import { renderRichText } from '../utils/richText'
 import { sfx } from '../utils/sfx'
+import { heroAvatarUrl, BOSS_AVATAR_URL, BOSS_NAME } from '../utils/avatars'
 
 const store = useGameStore()
 const route = useRoute()
@@ -87,21 +88,7 @@ const bossPopup = ref<{ key: number; text: string; color: string } | null>(null)
 const heroPopup = ref<{ key: number; text: string } | null>(null)
 let fxSeq = 0
 
-const BOSS_AVATARS: Record<number, string> = {
-  1: 'duck_nalfar.png',
-  2: 'duck_okar.png',
-  3: 'duck_hattori.png',
-  4: 'duck_ritic.png',
-  5: 'duck_omarn.png',
-  6: 'duck_pender.png',
-  8: 'duck_senick.png',
-  11: 'duck_arryn.png',
-  12: 'duck_illia.png',
-}
-const bossAvatar = computed(() => {
-  const uid = Number(route.params.unitId)
-  return `/coco-assets/pages/play/${BOSS_AVATARS[uid] || 'duck_nalfar.png'}`
-})
+const bossAvatar = computed(() => BOSS_AVATAR_URL)
 
 function triggerHeroStrike(dmg: number, isCrit: boolean) {
   fxSeq += 1
@@ -198,6 +185,15 @@ async function submitAnswer(ans: any, selfRating?: string, forceCorrect?: boolea
     triggerBossStrike()
     sfx.hurt()
   }
+}
+
+function formatExpectedAnswer(expected: any, q: Question | null): string {
+  if (typeof expected === 'boolean') return expected ? '正确 (√)' : '错误 (×)'
+  if (q && (q.type === 'mcq' || q.type === 'bug_hunt') && q.options?.length) {
+    const matched = q.options.find(o => o.key.toUpperCase() === String(expected || '').toUpperCase())
+    if (matched) return `${matched.key} · ${matched.text}`
+  }
+  return String(expected ?? '')
 }
 
 function nextQuestion() {
@@ -400,7 +396,7 @@ watch(() => [route.params.unitId, filterType.value], loadQuestions)
     </div>
 
     <div v-else-if="finished" class="jc-card p-10 text-center space-y-4 animate-pop">
-      <img :src="'/coco-assets/pages/play/duck_anya.png'" class="w-20 h-20 mx-auto rounded-2xl border-2 border-amber-400" />
+      <img :src="heroAvatarUrl(store.profile.avatar)" class="w-20 h-20 mx-auto rounded-2xl object-cover object-top border-2 border-amber-400 bg-slate-900" />
       <h2 class="text-2xl font-black text-amber-400">试炼通关！</h2>
       <p class="text-sm jc-muted">已完成本轮 {{ questions.length }} 道真题交锋，错题与使用提示的题已自动封入「封印魔典」供考前追击。</p>
       <div class="flex justify-center gap-3 pt-2">
@@ -416,7 +412,7 @@ watch(() => [route.params.unitId, filterType.value], loadQuestions)
           <!-- Hero Side -->
           <div class="md:col-span-4 flex items-center gap-3 relative">
             <div class="relative shrink-0" :class="heroAnim || 'animate-float-idle'">
-              <img :src="`/coco-assets/pages/play/${store.profile.avatar}`" class="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-400 shadow-lg bg-slate-900" alt="Hero" />
+              <img :src="heroAvatarUrl(store.profile.avatar)" class="w-16 h-16 rounded-2xl object-cover object-top border-2 border-emerald-400 shadow-lg bg-slate-900" alt="Hero" />
               <div v-if="heroPopup" :key="heroPopup.key" class="pointer-events-none absolute left-1/2 -top-2 font-black text-base text-rose-400 whitespace-nowrap animate-dmg-float drop-shadow">
                 {{ heroPopup.text }}
               </div>
@@ -451,7 +447,7 @@ watch(() => [route.params.unitId, filterType.value], loadQuestions)
           <div class="md:col-span-4 flex items-center gap-3 flex-row-reverse relative">
             <div class="relative shrink-0" :class="bossAnim || 'animate-float-idle'" style="animation-delay: 0.4s">
               <div v-if="bossShockKey" :key="'ring-'+bossShockKey" class="pointer-events-none absolute left-1/2 top-1/2 w-16 h-16 rounded-full border-2 border-amber-400 animate-shock-ring" />
-              <img :src="bossAvatar" class="w-16 h-16 rounded-2xl object-cover border-2 border-rose-500 shadow-lg bg-slate-900 relative z-10" alt="Boss" />
+              <img :src="bossAvatar" class="w-16 h-16 rounded-2xl object-cover object-top border-2 border-rose-500 shadow-lg bg-slate-900 relative z-10" alt="Boss" />
               <div v-if="bossPopup" :key="bossPopup.key" class="pointer-events-none absolute left-1/2 -top-2 z-20 font-black text-lg whitespace-nowrap animate-dmg-float drop-shadow" :style="{ color: bossPopup.color }">
                 {{ bossPopup.text }}
               </div>
@@ -459,7 +455,7 @@ watch(() => [route.params.unitId, filterType.value], loadQuestions)
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between text-xs mb-1">
                 <span class="font-mono text-slate-300">{{ Math.round((bossHp / bossMaxHp) * 100) }}%</span>
-                <span class="font-bold text-rose-400">编译魔 Boss</span>
+                <span class="font-bold text-rose-400">{{ BOSS_NAME }}</span>
               </div>
               <div class="relative w-full h-3 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
                 <div class="absolute inset-y-0 right-0 bg-white/50 transition-all duration-700" :style="{ width: Math.round((bossHp / bossMaxHp) * 100) + '%' }" />
@@ -631,15 +627,59 @@ watch(() => [route.params.unitId, filterType.value], loadQuestions)
         <!-- Feedback panel -->
         <div
           v-if="feedback"
-          class="p-4 rounded-xl border space-y-2 animate-pop"
+          class="p-4 rounded-xl border space-y-3 animate-pop"
           :class="feedback.correct ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-rose-500/10 border-rose-500/40'"
         >
-          <div class="font-bold text-sm flex items-center gap-2" :class="feedback.correct ? 'text-emerald-400' : 'text-rose-400'">
-            <Check v-if="feedback.correct" class="w-5 h-5" />
-            <XIcon v-else class="w-5 h-5" />
-            <span>{{ feedback.correct ? '漂亮命中！' : `回答有误，正确答案：${typeof feedback.expected === 'boolean' ? (feedback.expected ? '正确 (√)' : '错误 (×)') : feedback.expected}` }}</span>
+          <div class="font-bold text-sm flex items-start gap-2" :class="feedback.correct ? 'text-emerald-400' : 'text-rose-400'">
+            <Check v-if="feedback.correct" class="w-5 h-5 shrink-0 mt-0.5" />
+            <XIcon v-else class="w-5 h-5 shrink-0 mt-0.5" />
+            <span>{{ feedback.correct ? '漂亮命中！' : `回答有误，正确答案：${formatExpectedAnswer(feedback.expected, curQ)}` }}</span>
           </div>
-          <p class="text-xs leading-relaxed opacity-90">{{ feedback.explanation }}</p>
+
+          <!-- Instant Question-Specific Vivid Explanation -->
+          <div
+            class="p-3 rounded-xl border text-xs leading-relaxed flex items-start gap-2"
+            :class="feedback.correct ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-100' : 'bg-amber-500/10 border-amber-400/35 text-amber-50'"
+          >
+            <Lightbulb class="w-4 h-4 shrink-0 mt-0.5" :class="feedback.correct ? 'text-emerald-400' : 'text-amber-400'" />
+            <div class="space-y-0.5">
+              <div class="font-extrabold" :class="feedback.correct ? 'text-emerald-300' : 'text-amber-300'">
+                {{ feedback.correct ? '本题速记解析' : '本题通俗解析（已自动收录至封印魔典）' }}
+              </div>
+              <div v-html="renderRichText(feedback.explanation)" />
+            </div>
+          </div>
+
+          <!-- Matched Knowledge Point Card shown immediately on wrong answer -->
+          <div
+            v-if="!feedback.correct && feedback.kpCard"
+            class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs space-y-2"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold text-sky-300 flex items-center gap-1.5">
+                <BookOpen class="w-3.5 h-3.5" />
+                <span>关联考点：{{ feedback.kpCard.title }}</span>
+                <span v-if="feedback.kpCard.examTag" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px]">{{ feedback.kpCard.examTag }}</span>
+              </div>
+              <button
+                v-if="feedback.kpCard.id"
+                class="px-2 py-0.5 rounded-lg border text-[11px] font-bold flex items-center gap-1 transition-all"
+                :class="store.isCardFavorited(feedback.kpCard.id) ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'jc-btn-secondary'"
+                @click="sfx.gem(); store.toggleFavoriteCard(feedback.kpCard.id, feedback.kpCard.unitId)"
+              >
+                <Star class="w-3 h-3" :class="store.isCardFavorited(feedback.kpCard.id) ? 'fill-amber-400 text-amber-400' : ''" />
+                {{ store.isCardFavorited(feedback.kpCard.id) ? '已收藏考点' : '收藏考点' }}
+              </button>
+            </div>
+            <div v-if="feedback.kpCard.plainExplain" class="text-sky-100/90 leading-relaxed">
+              {{ feedback.kpCard.plainExplain }}
+            </div>
+            <div v-if="feedback.kpCard.trap" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 flex items-start gap-1.5">
+              <AlertTriangle class="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+              <span v-html="renderRichText(feedback.kpCard.trap)" />
+            </div>
+          </div>
+
           <div class="flex justify-end pt-1">
             <button class="jc-btn-primary px-5 py-2 text-sm flex items-center gap-1" @click="nextQuestion">
               {{ qIdx >= questions.length - 1 ? '结算战利品 🏆' : '下一回合 (Enter)' }} <ChevronRight class="w-4 h-4" />

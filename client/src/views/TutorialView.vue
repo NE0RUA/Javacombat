@@ -30,6 +30,7 @@ import {
 import ArenaCanvas, { type ArenaAnimEvent } from '../components/ArenaCanvas.vue'
 import ErrorDiagnosticPanel from '../components/ErrorDiagnosticPanel.vue'
 import { sfx } from '../utils/sfx'
+import { heroAvatarUrl } from '../utils/avatars'
 
 const store = useGameStore()
 const router = useRouter()
@@ -1834,7 +1835,7 @@ onBeforeUnmount(() => {
       <!-- Step 8: 4-question confidence check + Graduation -->
       <section v-else key="s8" class="jc-card p-6 space-y-5">
         <div class="text-center space-y-2">
-          <img :src="'/coco-assets/pages/play/' + store.profile.avatar" class="w-16 h-16 mx-auto rounded-2xl border-2 border-amber-400 animate-float-idle" />
+          <img :src="heroAvatarUrl(store.profile.avatar)" class="w-16 h-16 mx-auto rounded-2xl border-2 border-amber-400 animate-float-idle" />
           <h2 class="text-2xl font-black text-amber-400">毕业前 4 道信心小测（已答对 {{ quizCorrectCount }} / {{ GRAD_QUIZ.length }}）</h2>
           <p class="text-xs jc-muted">全部用刚才亲手玩过的内容出题，答完直接进入第一关「Lv.1 积木模式」！</p>
         </div>

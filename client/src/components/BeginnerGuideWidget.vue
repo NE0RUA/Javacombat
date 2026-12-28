@@ -145,7 +145,7 @@ function go(path: string) {
         <aside class="jc-drawer-panel w-full max-w-md h-full miuix-sheet rounded-none rounded-l-[30px] flex flex-col border-l border-amber-500/25 shadow-2xl">
         <div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
           <div class="flex items-center gap-2.5">
-            <img :src="'/coco-assets/pages/play/duck_amara.png'" class="w-9 h-9 rounded-xl border border-amber-400 bg-slate-800 object-cover" />
+            <img :src="'/mobile-art/characters/char_daisy.png'" class="w-9 h-9 rounded-xl border border-amber-400 bg-slate-800 object-cover object-top" />
             <div>
               <div class="font-extrabold text-sm">零基础随身助教</div>
               <div class="text-[11px] jc-muted">忘掉符号意思或卡关时，随时点开我</div>
